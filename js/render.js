@@ -255,7 +255,7 @@ function renderAll(etfs, cal, updatedAt, market, isClosed, isHoliday, meta) {
       ? `<div class="soon-pill today-pill">今日配息</div>`
       : c.soon ? `<div class="soon-pill">快配息囉～</div>` : '';
     const amtHtml = c.amt != null
-      ? `<div class="cal-amt">${c.amt.toFixed(2)} 元</div><div class="cal-ulbl">每單位</div>`
+      ? `<div class="cal-amt">${c.amt.toFixed(3)} 元</div><div class="cal-ulbl">每單位</div>`
       : `<div class="cal-amt" style="color:var(--dim);font-size:14px;font-weight:400;">待公告</div>`;
     return `
     <div class="cal-item ${isToday?'today':c.soon?'soon':''}" data-code="${_homeEsc(c.code)}">
