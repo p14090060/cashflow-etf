@@ -66,11 +66,14 @@ def lines(*args):
 
 
 EVID, EXCL = "data/etf_pool_cache.json", "data/excluded_products.json"
+DIVINFO = "data/dividend_info.json"
 
 
 def _ctx(read):
-    """同一版本的資格依據：read(路徑) → 文字或 None。"""
-    return {"evidence": read(EVID), "excluded": read(EXCL)}
+    """同一版本的資格依據：read(路徑) → 文字或 None。
+    dividend_info：market 配息結果（distribution_result）核對用的同版本原文（json_safe._check_result_binding）；
+    不是 CFI 資格依據，所以 _ctx_differs 不比它。"""
+    return {"evidence": read(EVID), "excluded": read(EXCL), "dividend_info": read(DIVINFO)}
 
 
 def _ctx_differs(a, b):
@@ -202,6 +205,11 @@ def check_outgoing(allowed, base, tip):
             err = err or _valid(path, text, ctx=cx) or _removals(path, text, blob(f"{c}^:{path}"), cx)
             if err:
                 raise GateAbort(f"outgoing commit {c[:8]} 的 {path} 不合格：{err}")
+        if DIVINFO in changed and "data/market.json" in allowed and "data/market.json" not in changed:
+            text = blob(f"{c}:data/market.json")              # 配息結果依據變了：以這個 commit 的 dividend_info 重驗 market
+            err = text is not None and _valid("data/market.json", text, policy=False, ctx=cx)
+            if err:
+                raise GateAbort(f"outgoing commit {c[:8]} 更新 dividend_info 後 market.json 不合格：{err}")
         if EVID in changed or EXCL in changed:                # 依據變了：以新依據重驗允許清單內的 _base／market
             for f in allowed:
                 if Path(f).name in _SET_FILES and f not in changed:

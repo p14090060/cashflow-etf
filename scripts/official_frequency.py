@@ -1260,6 +1260,598 @@ def parse_distribution_decision(body, code, full_name, frequency, url, today):
     return record
 
 
+# ── 官方配息結果綁定評價期（distribution_result，schema 1；契約見 c-official-period-result-implementation/CONTRACT.md）──
+# 只接受已有真原件支持的格式：第17款「評價結果已達標＋預估金額」(estimate) → 「實際配發金額」(actual)，以及現役 no-pay 句型。
+# 欄位一律由保存的主旨／說明原文重新解析交叉核對；不推算下一期、不設有效期；舊 distribution_status 契約不變。
+RESULT_SCHEMA = 1
+RESULT_MAX_PERIODS, RESULT_MAX_UNLINKED, RESULT_MAX_CONFLICTS, RESULT_MAX_TEXT = 6, 4, 4, 8000
+RESULT_CAL_SOURCE = "TWSE 收益分配公告（實際配發金額）"
+_NOPAY_RE = r"評價結果(?:決定(?:本基金)?(?:本次將|當次收益)?(?:不予分配(?:收益)?|收益不予分配)|不進行收益分配之發放)"   # 與 parse_distribution_decision 相同
+_ROC = r"([0-9]{3})/([0-9]{2})/([0-9]{2})"
+_AMT = r"([0-9]{1,4}(?:\.[0-9]{1,6})?)"
+_ITEMS_TAIL = (r"3\.停止受益人名簿記載變更起日期:" + _ROC + r"4\.停止受益人名簿記載變更訖日期:" + _ROC +
+               r"5\.收益分配基準日:" + _ROC + r"6\.除息交易日:" + _ROC + r"7\.收益分配發放日:" + _ROC + r"8\.分配收益標準")
+_EST_RE = re.compile(r"1\.停止受益人名簿記載變更之事由:(.*?)2\.現金收益公布日期:" + _ROC + _ITEMS_TAIL)
+_ACT_RE = re.compile(r"1\.停止受益人名簿記載變更之事由:(.*?)2\.每受益權單位配發金額:新臺幣" + _AMT + r"元。?" + _ITEMS_TAIL)
+_EST_FIELDS = ("valuation_date", "year", "cash_publish_date", "book_close_start", "book_close_end", "record_date",
+               "ex_date", "pay_date", "estimate_amount")
+_ACT_FIELDS = ("year", "book_close_start", "book_close_end", "record_date", "ex_date", "pay_date", "amount")
+_LINK_DATES = ("book_close_start", "book_close_end", "record_date", "ex_date", "pay_date")
+_NOTICE_KEYS = {"stage", "url", "company", "seq", "announced_date", "sha256", "subject", "description", "fields"}
+_PERIOD_KEYS = {"valuation_date", "status", "reason", "no_pay", "estimate", "actual", "conflicts", "correction"}
+_VIEW_KEYS = {"valuation_date", "status", "reason", "announced_date", "ex_date", "record_date", "pay_date", "amount", "source_url",
+              "evidence", "revoked_ex_dates"}
+
+
+class NoticeNotApplicable(ValueError):
+    """Readable notice whose stage is not one of the accepted, original-backed formats."""
+
+
+def _roc_date(y, m, d):
+    return datetime.date(int(y) + 1911, int(m), int(d))
+
+
+def _amount(text):
+    import decimal
+    v = decimal.Decimal(text)
+    if not v.is_finite() or v <= 0 or v > 1000:
+        raise ValueError("amount out of range")
+    return float(v)
+
+
+def _identity_in(full_name, subject):
+    ident = lambda x: _norm(x).replace("證券投資信託", "")
+    return isinstance(full_name, str) and bool(ident(full_name)) and ident(full_name) in ident(subject)
+
+
+def notice_parts(body, url, code):
+    """一份 TWSE 公告詳頁 → (url_parts, subject, description, clause, fact)；身分／事實日不符拋 ValueError。"""
+    p = distribution_url_parts(url, code)
+    if p is None:
+        raise ValueError("notice url")
+    articles = re.findall(r"<article\b[^>]*>(.*?)</article>", body.decode("utf-8", errors="strict"), re.S | re.I)
+    if len(articles) != 1:
+        raise ValueError("notice article missing or ambiguous")
+    rows = Rows(); rows.feed(articles[0])
+    subjects = [r[1] for r in rows.rows if len(r) == 2 and r[0] == "主旨"]
+    descriptions = [r[1] for r in rows.rows if len(r) == 2 and r[0] == "說明"]
+    clauses = [r[i + 1] for r in rows.rows for i, c in enumerate(r[:-1]) if c == "符合條款"]
+    facts = [r[i + 1] for r in rows.rows for i, c in enumerate(r[:-1]) if c == "事實發生日"]
+    if len(subjects) != 1 or len(descriptions) != 1 or len(clauses) != 1 or len(facts) != 1:
+        raise ValueError("notice rows missing or ambiguous")
+    return p, subjects[0], descriptions[0], clauses[0], facts[0]
+
+
+def notice_fields(stage, subject, description, fund_name):
+    """由主旨＋說明原文（已去空白）解析出 fields；格式不符拋 ValueError。Gate 以同一函式交叉核對。"""
+    if not isinstance(subject, str) or not isinstance(description, str) or \
+            not 0 < len(subject) <= RESULT_MAX_TEXT or not 0 < len(description) <= RESULT_MAX_TEXT:
+        raise ValueError("notice text")
+    if re.search(r"\s", subject + description):
+        raise ValueError("notice text not normalized")
+    if not _identity_in(fund_name, subject):
+        raise ValueError("notice fund name")
+    if "更正" in subject:
+        raise ValueError("correction")
+    if stage == "no_pay":
+        first = re.search(r"^1[.．](.*?)2[.．]現金收益公布日期", description)
+        if first is None or "更正" in first[1]:
+            raise ValueError("no-pay section 1")
+        decision = subject + first[1]
+        if not re.search(_NOPAY_RE, decision):
+            raise ValueError("no-pay decision")
+        dates = {_roc_date(*m) for m in re.findall(r"(?<![0-9])([0-9]{3})年([0-9]{1,2})月([0-9]{1,2})日", decision)}
+        dates |= {_roc_date(*m) for m in re.findall(r"(?<![0-9])" + _ROC + r"(?![0-9])", decision)}
+        if len(dates) != 1:
+            raise ValueError("no-pay valuation date")
+        return {"valuation_date": dates.pop().isoformat()}
+    m = (_EST_RE if stage == "estimate" else _ACT_RE if stage == "actual" else None)
+    m = m and m.match(description)
+    if not m:
+        raise ValueError("notice items")
+    first = m.group(1)
+    if "更正" in first or "不予分配" in first or "不分配" in first or "已達收益分配標準" not in first:
+        raise ValueError("notice section 1")
+    g = m.groups()
+    tail = [_roc_date(*g[i:i + 3]) for i in range(len(g) - 15, len(g), 3)]
+    bs, be, rec, ex, pay = tail
+    if not (bs <= be and ex <= rec <= pay):
+        raise ValueError("notice date order")
+    common = {"book_close_start": bs.isoformat(), "book_close_end": be.isoformat(), "record_date": rec.isoformat(),
+              "ex_date": ex.isoformat(), "pay_date": pay.isoformat()}
+    if stage == "estimate":
+        vals = re.findall(r"評價日\(([0-9]{3})年([0-9]{1,2})月([0-9]{1,2})日\)", first)
+        years = re.findall(r"進行([0-9]{3})年度收益分配之評價結果", first)
+        amts = re.findall(r"預估配發金額為新臺幣" + _AMT + r"元", description)
+        if len(vals) != 1 or len(set(years)) != 1 or len(amts) != 1:
+            raise ValueError("estimate valuation/year/amount")
+        val = _roc_date(*vals[0])
+        out = {"valuation_date": val.isoformat(), "year": int(years[0]), "cash_publish_date": _roc_date(*g[1:4]).isoformat()}
+        out.update(common); out["estimate_amount"] = _amount(amts[0])
+        return {k: out[k] for k in _EST_FIELDS}
+    years = re.findall(r"^公告([0-9]{3})年度", subject)
+    if len(years) != 1 or "實際配發金額" not in subject:
+        raise ValueError("actual subject")
+    a1 = re.findall(r"每受益權單位實際配發金額為新臺幣" + _AMT + r"元", first)
+    if len(a1) != 1 or _amount(a1[0]) != _amount(g[1]):
+        raise ValueError("actual amount")
+    out = {"year": int(years[0])}
+    out.update(common); out["amount"] = _amount(g[1])
+    return {k: out[k] for k in _ACT_FIELDS}
+
+
+def parse_distribution_notice(body, code, fund_name, url):
+    """estimate／actual／correction 判讀（no_pay 仍由 parse_distribution_decision 決定）。
+    回傳 notice 或 {"stage": "correction", …}；不屬於已支援格式拋 NoticeNotApplicable；身分壞拋 ValueError。"""
+    p, subject, description, clause, fact = notice_parts(body, url, code)
+    ann = datetime.datetime.strptime(p["date"], "%Y%m%d").date()
+    if fact != "%d/%02d/%02d" % (ann.year - 1911, ann.month, ann.day):
+        raise ValueError("notice fact date mismatch")
+    if not _identity_in(fund_name, subject):
+        raise ValueError("notice full fund name mismatched")
+    sha = hashlib.sha256(body).hexdigest()
+    first = re.search(r"^1[.．](.*?)2[.．]", description)
+    if "更正" in subject or (first is not None and "更正" in first[1]):
+        return {"stage": "correction", "url": url, "sha256": sha, "announced_date": ann.isoformat(), "subject": subject}
+    if clause != "第17款":
+        raise NoticeNotApplicable("clause")
+    for stage in ("estimate", "actual"):
+        try:
+            fields = notice_fields(stage, subject, description, fund_name)
+        except ValueError:
+            continue
+        n = {"stage": stage, "url": url, "company": p["company"], "seq": int(p["seq"]), "announced_date": ann.isoformat(),
+             "sha256": sha, "subject": subject, "description": description, "fields": fields}
+        if stage == "estimate" and not (fields["valuation_date"] <= n["announced_date"] <= fields["cash_publish_date"]):
+            raise ValueError("estimate date order")
+        return n
+    raise NoticeNotApplicable("no accepted stage")
+
+
+def no_pay_notice(body, code, fund_name, url, record):
+    """現役 parser 已接受的 no-pay → 新欄位 notice（評價日由原文重算，須與 record 相同）。"""
+    p, subject, description, _, _ = notice_parts(body, url, code)
+    fields = notice_fields("no_pay", subject, description, fund_name)
+    if fields["valuation_date"] != record["valuation_date"]:
+        raise ValueError("no-pay valuation mismatch")
+    return {"stage": "no_pay", "url": url, "company": p["company"], "seq": int(p["seq"]),
+            "announced_date": record["announced_date"], "sha256": hashlib.sha256(body).hexdigest(),
+            "subject": subject, "description": description, "fields": fields}
+
+
+def _iso_ok(s):
+    try:
+        return isinstance(s, str) and re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", s) is not None and \
+            datetime.date.fromisoformat(s).isoformat() == s
+    except ValueError:
+        return False
+
+
+def notice_problem(code, fund_name, n, stage=None):
+    try:
+        if not isinstance(n, dict) or set(n) != _NOTICE_KEYS or n["stage"] not in ("no_pay", "estimate", "actual"):
+            return "notice shape"
+        if stage is not None and n["stage"] != stage:
+            return "notice stage"
+        p = distribution_url_parts(n["url"], code)
+        if p is None or n["company"] != p["company"] or type(n["seq"]) is not int or str(n["seq"]) != p["seq"] or \
+                not _iso_ok(n["announced_date"]) or n["announced_date"].replace("-", "") != p["date"]:
+            return "notice source"
+        if not isinstance(n["sha256"], str) or not re.fullmatch(r"[0-9a-f]{64}", n["sha256"]):
+            return "notice hash"
+        again = notice_fields(n["stage"], n["subject"], n["description"], fund_name)
+        if not isinstance(n["fields"], dict) or list(again) != list(n["fields"]) or \
+                any(again[k] != n["fields"][k] or type(again[k]) is not type(n["fields"][k]) for k in again):
+            return "notice fields differ from original text"
+        f = n["fields"]
+        if n["stage"] == "estimate" and not (f["valuation_date"] <= n["announced_date"] <= f["cash_publish_date"]):
+            return "estimate date order"
+        if n["stage"] == "no_pay" and not (f["valuation_date"] <= n["announced_date"]):
+            return "no-pay date order"
+    except (ValueError, TypeError, KeyError, AttributeError):
+        return "notice malformed"
+    return None
+
+
+def correction_problem(code, c):
+    try:
+        if not isinstance(c, dict) or set(c) != {"url", "sha256", "announced_date", "subject"}:
+            return "correction shape"
+        p = distribution_url_parts(c["url"], code)
+        if p is None or not _iso_ok(c["announced_date"]) or c["announced_date"].replace("-", "") != p["date"]:
+            return "correction source"
+        if not isinstance(c["sha256"], str) or not re.fullmatch(r"[0-9a-f]{64}", c["sha256"]):
+            return "correction hash"
+        if not isinstance(c["subject"], str) or "更正" not in c["subject"] or len(c["subject"]) > RESULT_MAX_TEXT:
+            return "correction subject"
+    except (TypeError, KeyError, AttributeError, ValueError):
+        return "correction malformed"
+    return None
+
+
+def _key(n):
+    return (n["announced_date"], n["seq"])
+
+
+def link_problem(est, act):
+    """actual 承接 estimate 評價日的條件（金額不參與）。"""
+    try:
+        if est is None or act is None or est["stage"] != "estimate" or act["stage"] != "actual":
+            return "link stages"
+        pe, pa = distribution_url_parts(est["url"]), distribution_url_parts(act["url"])
+        if pe is None or pa is None or pe["fund"] != pa["fund"] or pe["company"] != pa["company"]:
+            return "link fund/company"
+        fe, fa = est["fields"], act["fields"]
+        if fe["year"] != fa["year"]:
+            return "link year"
+        if act["announced_date"] != fe["cash_publish_date"] or not _key(est) < _key(act):
+            return "link publication date"
+        if any(fe[k] != fa[k] for k in _LINK_DATES):
+            return "link dates"
+    except (TypeError, KeyError, AttributeError):
+        return "link malformed"
+    return None
+
+
+def _same_fund_name(est, act, fund_name):
+    return _identity_in(fund_name, est["subject"]) and _identity_in(fund_name, act["subject"])
+
+
+def period_status(p):
+    if p.get("correction") is not None:
+        return "unknown", "correction"
+    if p.get("conflicts"):
+        return "unknown", "conflict"
+    if p.get("no_pay") is not None and (p.get("estimate") is not None or p.get("actual") is not None):
+        return "unknown", "stage_conflict"
+    for s in ("actual", "estimate", "no_pay"):
+        if p.get(s) is not None:
+            return s, None
+    raise ValueError("empty period")
+
+
+def _notice_val(n, period=None):
+    if n["stage"] in ("no_pay", "estimate"):
+        return n["fields"]["valuation_date"]
+    return period["valuation_date"] if period else None
+
+
+def distribution_result_problem(code, dr):
+    """dividend_info 的 distribution_result 契約（存在才驗；Gate／daily／mis 共用）。"""
+    try:
+        if not isinstance(dr, dict) or set(dr) != {"schema", "code", "fund_name", "periods", "unlinked"}:
+            return "result shape"
+        if dr["schema"] != RESULT_SCHEMA or type(dr["schema"]) is not int or dr["code"] != code:
+            return "result identity"
+        name = dr["fund_name"]
+        if not isinstance(name, str) or not name.strip() or len(name) > 200:
+            return "result fund name"
+        ps, ul = dr["periods"], dr["unlinked"]
+        if not isinstance(ps, list) or not isinstance(ul, list) or len(ps) > RESULT_MAX_PERIODS or len(ul) > RESULT_MAX_UNLINKED:
+            return "result lists"
+        last = None
+        for p in ps:
+            if not isinstance(p, dict) or set(p) != _PERIOD_KEYS or not _iso_ok(p["valuation_date"]):
+                return "period shape"
+            if last is not None and p["valuation_date"] <= last:
+                return "period order"
+            last = p["valuation_date"]
+            for s in ("no_pay", "estimate", "actual"):
+                n = p[s]
+                if n is None:
+                    continue
+                why = notice_problem(code, name, n, s)
+                if why:
+                    return "period %s: %s" % (s, why)
+                if s != "actual" and n["fields"]["valuation_date"] != p["valuation_date"]:
+                    return "period %s valuation" % s
+            if p["actual"] is not None:
+                if link_problem(p["estimate"], p["actual"]) or not _same_fund_name(p["estimate"], p["actual"], name):
+                    return "period actual not linked"
+            if not isinstance(p["conflicts"], list) or len(p["conflicts"]) > RESULT_MAX_CONFLICTS:
+                return "period conflicts"
+            for c in p["conflicts"]:
+                why = notice_problem(code, name, c)
+                if why:
+                    return "conflict notice: " + why
+                kept = p[c["stage"]]
+                if kept is None or kept["fields"] == c["fields"]:
+                    return "conflict not substantive"
+                if c["stage"] == "actual":
+                    if link_problem(p["estimate"], c):
+                        return "conflict actual not linked"
+                elif c["fields"]["valuation_date"] != p["valuation_date"]:
+                    return "conflict valuation"
+            if p["correction"] is not None:
+                why = correction_problem(code, p["correction"])
+                if why:
+                    return why
+            if period_status(p) != (p["status"], p["reason"]):
+                return "period status"
+        for n in ul:
+            why = notice_problem(code, name, n, "actual")
+            if why:
+                return "unlinked: " + why
+            if any(p["estimate"] is not None and link_problem(p["estimate"], n) is None for p in ps):
+                return "unlinked notice is linkable"
+        if len({(n["url"], tuple(sorted(n["fields"].items()))) for n in ul}) != len(ul):
+            return "unlinked duplicate"
+        # R1-F2：同一基金的所有公告必須來自同一投信（URL company）
+        notices = [n for p in ps for n in [p["no_pay"], p["estimate"], p["actual"]] + p["conflicts"] if n is not None] + ul
+        if len({n["company"] for n in notices}) > 1:
+            return "result company mismatch"
+    except (TypeError, KeyError, AttributeError, ValueError):
+        return "result malformed"
+    return None
+
+
+def trusted_fund_identity(code, meta):
+    """R1-F2：可信同基金身分只取同筆 dividend_info 已核 policy_source（不新增來源、不用待驗紀錄自稱的名稱）。"""
+    try:
+        if policy_source_problem(code, meta) is not None:
+            return None
+        ps = meta["policy_source"]
+        if ps.get("code") != code or not isinstance(ps.get("full_name"), str) or not ps["full_name"].strip()                 or not isinstance(ps.get("short_name"), str) or not ps["short_name"].strip():
+            return None
+        return ps["full_name"], ps["short_name"]
+    except (TypeError, KeyError, AttributeError):
+        return None
+
+
+def _ident(x):
+    return _norm(x).replace("證券投資信託", "")
+
+
+def adopt_result_identity(info_map, code, name, row_frequency, statement, today, now_iso):
+    """R2-B3：公告需要可信身分、但同筆沒有 policy_source 時，沿用同輪已核 SITCA 月報（不新增請求）補身分證據。
+    代號／簡稱（sitca_policy 已核）、分類→頻率須與既有資料一致：已知政策＝同值；靜態缺條目時＝行情端既有頻率。
+    不改既有頻率、不信任 _source 文字；不一致／月報缺列／矛盾 → None（保留待查）。成功回傳 (full_name, short_name)。"""
+    if not statement:
+        return None
+    meta = info_map.get(code)
+    if trusted_fund_identity(code, meta) is not None:
+        return trusted_fund_identity(code, meta)
+    if isinstance(meta, dict) and policy_source_problem(code, meta) not in (None, "absent"):
+        return None                                       # 既有證據壞掉：交給原政策流程，不在這裡覆蓋
+    s_, freq, d = sitca_policy(code, name, statement, today)
+    if s_ != "verified":
+        return None
+    known = known_policy(code, meta) if isinstance(meta, dict) else None
+    if isinstance(meta, dict) and meta.get("frequency") not in (None, "", "不明"):
+        if known is None or known != freq:
+            return None
+        new = dict(meta); new["policy_source"] = dict(d, checked_at=now_iso)
+    elif meta is None:
+        if row_frequency != freq:
+            return None
+        _adopt(info_map, code, name, freq, dict(d, checked_at=now_iso))
+        new = info_map[code]
+    else:
+        return None
+    if policy_source_problem(code, new) is not None:
+        return None
+    info_map[code] = new
+    return trusted_fund_identity(code, new)
+
+
+def checked_result_problem(code, meta):
+    """讀回核對（json_safe／daily／mis 共用）：R0 結構＋原文核對，加上對到同筆可信身分。None＝可用。"""
+    if not isinstance(meta, dict) or "distribution_result" not in meta:
+        return "absent"
+    dr = meta["distribution_result"]
+    why = distribution_result_problem(code, dr)
+    if why:
+        return why
+    ident = trusted_fund_identity(code, meta)
+    if ident is None:
+        return "result identity unverified (no valid policy_source)"
+    if _ident(ident[0]) != _ident(dr["fund_name"]):
+        return "result fund name differs from verified policy_source"
+    return None
+
+
+def effective_periods(code, meta):
+    """R1-F4：可用紀錄的各期有效狀態；舊 distribution_status 同評價日與 estimate／actual 對撞 → unknown（legacy_conflict）。
+    回傳 [(period, status, reason)]；紀錄不可用 → []。"""
+    if checked_result_problem(code, meta) is not None:
+        return []
+    legacy = meta.get("distribution_status")
+    lval = legacy["valuation_date"] if distribution_status_problem(code, legacy) is None else None
+    out = []
+    for p in meta["distribution_result"]["periods"]:
+        st, why = p["status"], p["reason"]
+        if lval == p["valuation_date"] and st in ("estimate", "actual"):
+            st, why = "unknown", "legacy_conflict"
+        out.append((p, st, why))
+    return out
+
+
+def legacy_status_contradicted(code, meta):
+    return any(why == "legacy_conflict" for _, _, why in effective_periods(code, meta))
+
+
+def period_ex_dates(p):
+    """該期所有公告寫出的除息日（撤銷本機制日曆金額時的比對範圍）。"""
+    return sorted({n["fields"]["ex_date"] for n in [p["estimate"], p["actual"]] + p["conflicts"]
+                   if n is not None and "ex_date" in n["fields"]})
+
+
+def calendar_amount_verified(code, meta, entry):
+    """本機制寫入的日曆金額（amount_source＝RESULT_CAL_SOURCE）只有在有效 actual 同除息日、同金額時才可信。"""
+    try:
+        if not isinstance(entry, dict) or entry.get("amount_source") != RESULT_CAL_SOURCE:
+            return False
+        return any(st == "actual" and p["actual"]["fields"]["ex_date"] == entry.get("ex_dividend_date")
+                   and p["actual"]["fields"]["amount"] == entry.get("amount") for p, st, _ in effective_periods(code, meta))
+    except (TypeError, KeyError, AttributeError):
+        return False
+
+
+def _empty_period(val):
+    return {"valuation_date": val, "status": None, "reason": None, "no_pay": None, "estimate": None, "actual": None,
+            "conflicts": [], "correction": None}
+
+
+def _place(p, n):
+    """把 notice 放進 period 的 stage 槽；回傳事件（None／'dup'／'conflict'）。"""
+    kept = p[n["stage"]]
+    if kept is None:
+        p[n["stage"]] = n
+        return None
+    if kept["fields"] == n["fields"]:
+        return "dup"                                   # 同實質內容（含不同排版／hash）不是衝突
+    # R1-F3：實質欄位不同就是衝突，不論 URL／date／seq 是否相同；不覆蓋、也不靜默保留為已核
+    if any(c["url"] == n["url"] and c["fields"] == n["fields"] for c in p["conflicts"]):
+        return "dup"                                   # 同一份衝突已記錄過（重送冪等）
+    if len(p["conflicts"]) < RESULT_MAX_CONFLICTS:
+        p["conflicts"].append(n)                       # 已達上限：該期本來就是 unknown，不再增加
+    return "conflict"
+
+
+def merge_notice(code, fund_name, dr, n):
+    """把一份新判讀的 notice／correction 併進 distribution_result（不改原物件）；回傳 (新 dr, 事件清單)。"""
+    import copy
+    dr = copy.deepcopy(dr) if isinstance(dr, dict) and distribution_result_problem(code, dr) is None else None
+    if dr is not None:
+        if not _identity_in(dr["fund_name"], n["subject"]):
+            raise ValueError("stored fund name does not match notice")
+        fund_name = dr["fund_name"]                       # 已保存的核實名稱優先，不因來源寫法不同而清掉歷史
+    else:
+        dr = {"schema": RESULT_SCHEMA, "code": code, "fund_name": fund_name, "periods": [], "unlinked": []}
+    events = []
+    ps = dr["periods"]
+    if n["stage"] == "correction":
+        hit = [p for p in ps if p["correction"] is None and
+               (p["actual"] or p["estimate"]) is not None and (p["actual"] or p["estimate"])["fields"]["pay_date"] >= n["announced_date"]]
+        for p in hit:
+            p["correction"] = {k: n[k] for k in ("url", "sha256", "announced_date", "subject")}
+            events.append(("correction", p["valuation_date"]))
+        if not hit:
+            events.append(("correction_unmatched", None))
+    elif n["stage"] in ("no_pay", "estimate"):
+        val = n["fields"]["valuation_date"]
+        p = next((x for x in ps if x["valuation_date"] == val), None)
+        if p is None:
+            p = _empty_period(val); ps.append(p)
+        before = period_status(p) if any(p[s] for s in ("no_pay", "estimate", "actual")) else None
+        ev = _place(p, n)
+        if ev == "conflict":
+            events.append(("conflict", val))
+        if n["stage"] == "estimate":                     # 先前沒能承接的 actual 現在可以綁上
+            for a in list(dr["unlinked"]):
+                if link_problem(p["estimate"], a) is None and _same_fund_name(p["estimate"], a, fund_name):
+                    dr["unlinked"].remove(a)
+                    ev2 = _place(p, a)
+                    events.append(("conflict" if ev2 == "conflict" else "actual", val))
+        after = period_status(p)
+        if after[1] == "stage_conflict" and (before is None or before[1] != "stage_conflict"):
+            events.append(("stage_conflict", val))
+    else:                                                # actual
+        p = next((x for x in sorted(ps, key=lambda x: x["valuation_date"], reverse=True)
+                  if x["estimate"] is not None and link_problem(x["estimate"], n) is None
+                  and _same_fund_name(x["estimate"], n, fund_name)), None)
+        if p is None:
+            if all(not (a["url"] == n["url"] and a["fields"] == n["fields"]) for a in dr["unlinked"]):
+                dr["unlinked"].append(n)                 # R1-F3：同 URL 不同內容也保留，綁定時成為衝突
+            events.append(("unlinked", None))
+        else:
+            ev = _place(p, n)
+            if ev == "conflict":
+                events.append(("conflict", p["valuation_date"]))
+            elif ev is None:
+                events.append(("actual", p["valuation_date"]))
+    ps.sort(key=lambda x: x["valuation_date"])
+    del ps[:-RESULT_MAX_PERIODS]
+    dr["unlinked"].sort(key=_key)
+    del dr["unlinked"][:-RESULT_MAX_UNLINKED]
+    for p in ps:
+        p["status"], p["reason"] = period_status(p)
+    why = distribution_result_problem(code, dr)
+    if why:
+        raise ValueError("merged result invalid: " + why)
+    return dr, events
+
+
+def result_market_view(code, meta):
+    """mis_fetcher：讀回核對（含可信身分、舊欄位對撞）後只搬 actual 與 unknown 期別。
+    actual 帶 estimate／actual 原文證據供 market 驗證器重算；unknown 帶 revoked_ex_dates 讓下游撤銷本機制金額。不可用 → None。"""
+    eff = effective_periods(code, meta)
+    if not eff:
+        return None
+    full, short = trusted_fund_identity(code, meta)
+    out = []
+    for p, st, why in eff:
+        v = {k: None for k in _VIEW_KEYS}
+        v.update(valuation_date=p["valuation_date"], status=st, reason=why, revoked_ex_dates=[])
+        if st == "actual":
+            f = p["actual"]["fields"]
+            v.update(announced_date=p["actual"]["announced_date"], ex_date=f["ex_date"], record_date=f["record_date"],
+                     pay_date=f["pay_date"], amount=f["amount"], source_url=p["actual"]["url"],
+                     evidence={s: {k: p[s][k] for k in ("url", "subject", "description")} for s in ("estimate", "actual")})
+        elif st == "unknown":
+            v["revoked_ex_dates"] = period_ex_dates(p)
+        else:
+            continue                                     # no_pay／estimate 不進 market（前端只用 actual／unknown）
+        out.append(v)
+    return {"fund_name": full, "short_name": short, "periods": out} if out else None
+
+
+def _evidence_notice(stage, ev, code, fund_name):
+    p = distribution_url_parts(ev["url"], code)
+    if p is None or set(ev) != {"url", "subject", "description"}:
+        raise ValueError("evidence source")
+    return {"stage": stage, "url": ev["url"], "company": p["company"], "seq": int(p["seq"]),
+            "announced_date": datetime.datetime.strptime(p["date"], "%Y%m%d").date().isoformat(),
+            "subject": ev["subject"], "description": ev["description"],
+            "fields": notice_fields(stage, ev["subject"], ev["description"], fund_name)}
+
+
+def result_view_problem(code, v, market_name=None):
+    """market.json etfs[*].distribution_result 契約（R1：身分＋原文證據重算）。"""
+    try:
+        if not isinstance(v, dict) or set(v) != {"fund_name", "short_name", "periods"} or not isinstance(v["periods"], list) or                 not 0 < len(v["periods"]) <= RESULT_MAX_PERIODS:
+            return "view shape"
+        name, short = v["fund_name"], v["short_name"]
+        if not isinstance(name, str) or not name.strip() or not isinstance(short, str) or not short.strip() or                 len(name) > 200 or len(short) > 100:
+            return "view identity"
+        if market_name is not None and short != market_name:
+            return "view identity differs from market name"
+        last = None
+        for p in v["periods"]:
+            if not isinstance(p, dict) or set(p) != _VIEW_KEYS or p["status"] not in ("actual", "unknown"):
+                return "view period shape"
+            if not _iso_ok(p["valuation_date"]) or (last is not None and p["valuation_date"] <= last):
+                return "view dates"
+            last = p["valuation_date"]
+            if p["status"] == "unknown":
+                if p["reason"] not in ("correction", "conflict", "stage_conflict", "legacy_conflict") or                         any(p[k] is not None for k in _VIEW_KEYS - {"valuation_date", "status", "reason", "revoked_ex_dates"}):
+                    return "view unknown fields"
+                r = p["revoked_ex_dates"]
+                if not isinstance(r, list) or len(r) > 2 + RESULT_MAX_CONFLICTS or not all(_iso_ok(d) for d in r) or r != sorted(set(r)):
+                    return "view revoked dates"
+                continue
+            if p["reason"] is not None or p["revoked_ex_dates"] != []:
+                return "view actual fields"
+            ev = p["evidence"]
+            if not isinstance(ev, dict) or set(ev) != {"estimate", "actual"}:
+                return "view evidence shape"
+            est = _evidence_notice("estimate", ev["estimate"], code, name)
+            act = _evidence_notice("actual", ev["actual"], code, name)
+            if link_problem(est, act) or est["fields"]["valuation_date"] != p["valuation_date"] or                     not est["fields"]["valuation_date"] <= est["announced_date"] <= est["fields"]["cash_publish_date"]:
+                return "view evidence not linked"
+            f = act["fields"]
+            if p["source_url"] != act["url"] or p["announced_date"] != act["announced_date"] or                     any(p[k] != f[k] for k in ("ex_date", "record_date", "pay_date")) or                     type(p["amount"]) is not float or p["amount"] != f["amount"]:
+                return "view fields differ from evidence"
+    except (TypeError, KeyError, AttributeError, ValueError):
+        return "view malformed"
+    return None
+
+
+def _has_linkable_estimate(dr, act):
+    return isinstance(dr, dict) and any(isinstance(p, dict) and p.get("estimate") is not None
+                                        and link_problem(p["estimate"], act) is None for p in dr.get("periods") or [])
+
+
 def recover_distribution_decisions(etfs, info_map, state, statement, today, now_ts, get=None):
     """Two index pages + at most four queued documents, six requests/run, no retry.
     Cursor advances by actual page length (the source ignores requested max/fund).
@@ -1268,8 +1860,13 @@ def recover_distribution_decisions(etfs, info_map, state, statement, today, now_
     import html, math
     get = get or _get
     names = {e["code"]: e.get("name", "") for e in etfs if isinstance(e.get("code"), str) and not e["code"].endswith(EXCLUDED_SUFFIX)}
+    row_freq = {e["code"]: (e.get("div_freq") or e.get("div_frequency")) for e in etfs if isinstance(e.get("code"), str)}
+    identity_adopted = []
     fields = ("distribution_scan", "distribution_queue_date", "distribution_queue_company", "distribution_queue_seq",
-              "distribution_checked", "distribution_checked_date", "distribution_checked_seq")
+              "distribution_checked", "distribution_checked_date", "distribution_checked_seq",
+              # R1-F1：前一份公告回補待辦（精確同基金引用；跨輪保存，暫時失敗／額度不足不移出）
+              "distribution_backfill_date", "distribution_backfill_seq", "distribution_backfill_company",
+              "distribution_backfill_checked")
     maps = {}
     for field in fields:
         raw = state.get(field)
@@ -1278,7 +1875,7 @@ def recover_distribution_decisions(etfs, info_map, state, statement, today, now_
             if not isinstance(key, str) or isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or value < 0:
                 continue
             cap = 2**48 - 1 if field == "distribution_scan" and key == "head" else 99999999
-            if field != "distribution_checked" and (value != int(value) or value > cap):
+            if field not in ("distribution_checked", "distribution_backfill_checked") and (value != int(value) or value > cap):
                 continue
             if field.endswith("_date"):
                 try: datetime.datetime.strptime(str(int(value)), "%Y%m%d")
@@ -1342,7 +1939,108 @@ def recover_distribution_decisions(etfs, info_map, state, statement, today, now_
            1 <= maps["distribution_queue_company"].get(c, 0) <= 99999 and
            (maps["distribution_checked_date"].get(c), maps["distribution_checked_seq"].get(c)) !=
            (maps["distribution_queue_date"][c], maps["distribution_queue_seq"].get(c))]
-    for code in sorted(due, key=lambda c: (maps["distribution_checked"].get(c, 0), c))[:4]:
+    bf = ("distribution_backfill_date", "distribution_backfill_seq", "distribution_backfill_company", "distribution_backfill_checked")
+
+    def drop_backfill(code):
+        for k in bf:
+            maps[k].pop(code, None)
+
+    def backfill_ref(code):
+        try:
+            d, q, c = (int(maps[k][code]) for k in bf[:3])
+            datetime.datetime.strptime(str(d), "%Y%m%d")
+            if not (1 <= q <= 999999 and 1 <= c <= 99999):
+                raise ValueError("backfill ref range")
+            return str(d), str(q), "A%05d" % c
+        except (KeyError, ValueError, TypeError):
+            return None
+    for code in {c for k in bf for c in maps[k]}:
+        if backfill_ref(code) is None:
+            drop_backfill(code)                          # 不完整的引用無法精確回補 → 不猜，移除
+    budget = 4                                   # 詳頁上限（含前一份公告回補），與原本每輪最多 4 份相同
+    results, result_events = [], []
+    tried_backfill = set()
+
+    def identity(code, meta):
+        full_name, frequency = None, known_policy(code, meta)
+        if statement:
+            s_, _, detail = sitca_policy(code, names[code], statement, today)
+            if s_ == "verified": full_name = detail["full_name"]
+        if full_name is None and policy_source_problem(code, meta) is None:
+            full_name = meta["policy_source"]["full_name"]
+        return full_name, frequency
+
+    def merge_all(code, meta, found, name):
+        for n in found:
+            try:
+                dr, events = merge_notice(code, name, meta.get("distribution_result"), n)
+            except (ValueError, TypeError, KeyError) as ex:
+                result_events.append((code, "rejected", str(ex)[:80]))
+                continue
+            if (dr["periods"] or dr["unlinked"]) and dr != meta.get("distribution_result"):
+                meta = dict(meta); meta["distribution_result"] = dr; info_map[code] = meta
+                if code not in results: results.append(code)
+            result_events.extend((code, e, v) for e, v in events)
+        return meta
+
+    def try_backfill(code):
+        """讀待辦裡精確保存的前一份公告。True＝待辦結束（已綁或確定不適用）；False＝保留到下一輪。"""
+        nonlocal budget
+        ref = backfill_ref(code)
+        if ref is None:
+            return True
+        meta = info_map.get(code) or {}
+        trusted = trusted_fund_identity(code, meta)
+        if trusted is None:
+            return False                                  # 缺可信身分：保留待查，不放寬
+        acts = meta["distribution_result"]["unlinked"] if checked_result_problem(code, meta) is None else []
+        if not acts:
+            return True                                   # 沒有等待承接的 actual（已綁定）→ 不再抓
+        date, seq, company = ref
+        purl = BASE + "/zh/ETFortune/announcement?" + urllib.parse.urlencode(
+            {"company": company, "date": date, "seq": seq, "fund": code, "type": "distribution"})
+        if distribution_url_parts(purl, code) is None:
+            return True
+        if budget <= 0:
+            return False                                  # 額度用完：下一輪
+        budget -= 1
+        tried_backfill.add(code)
+        maps["distribution_backfill_checked"][code] = now_ts
+        pbody = read(purl)
+        if pbody is None:
+            return False                                  # 暫時失敗：下一輪公平輪替，不立即重試
+        try:                                              # R2-B1：先確認是完整的公告詳頁（單一 article＋主旨／說明／條款／事實日各一）
+            notice_parts(pbody, purl, code)
+        except (ValueError, UnicodeError):
+            return False                                  # 維護／登入／截斷／缺表格頁：不足以判斷，保留待辦
+        try:
+            pn = parse_distribution_notice(pbody, code, trusted[0], purl)
+        except NoticeNotApplicable:
+            result_events.append((code, "backfill_rejected", "not an accepted estimate"))
+            return True
+        except UnicodeError:
+            return False                                  # 回應壞掉：視同暫時失敗
+        except ValueError as ex:                          # 身分／事實日／格式明確不符 → 拒用、不再重抓
+            result_events.append((code, "backfill_rejected", str(ex)[:80]))
+            return True
+        except (TypeError, KeyError):
+            return False
+        if pn["stage"] != "estimate" or not any(link_problem(pn, a) is None for a in acts):
+            result_events.append((code, "backfill_rejected", "previous notice is not the linkable estimate"))
+            return True
+        merge_all(code, meta, [pn], trusted[0])
+        return True
+
+    tasks = [(maps["distribution_checked"].get(c, 0), c, "main") for c in due] + \
+            [(maps["distribution_backfill_checked"].get(c, 0), c, "backfill") for c in list(maps[bf[0]]) if c in names]
+    for _, code, kind in sorted(tasks):
+        if budget <= 0: break
+        if kind == "backfill":
+            if code in tried_backfill or code not in maps[bf[0]]:
+                continue
+            if try_backfill(code):
+                drop_backfill(code)
+            continue
         try:
             date = str(int(maps["distribution_queue_date"][code])); seq = str(int(maps["distribution_queue_seq"][code]))
             company = "A%05d" % maps["distribution_queue_company"][code]
@@ -1350,32 +2048,73 @@ def recover_distribution_decisions(etfs, info_map, state, statement, today, now_
         url = BASE + "/zh/ETFortune/announcement?" + urllib.parse.urlencode({"company": company, "date": date, "seq": seq, "fund": code, "type": "distribution"})
         if distribution_url_parts(url, code) is None: continue
         maps["distribution_checked"][code] = now_ts
+        budget -= 1
         body = read(url)
         if body is None: continue                 # retry in a later fair rotation, no immediate help request
+        notice = None
+        meta = info_map.get(code) or {}
+        trusted = trusted_fund_identity(code, meta)
         try:
-            meta = info_map.get(code) or {}
-            full_name, frequency = None, known_policy(code, meta)
-            if statement:
-                s, _, detail = sitca_policy(code, names[code], statement, today)
-                if s == "verified": full_name = detail["full_name"]
-            if full_name is None and policy_source_problem(code, meta) is None:
-                full_name = meta["policy_source"]["full_name"]
-            if not full_name or frequency is None:
+            full_name, frequency = identity(code, meta)
+            if not full_name:
                 continue                         # identity not obtained; leave queued for a later round
-            record = parse_distribution_decision(body, code, full_name, frequency, url, today)
+            try:                                 # 新格式（estimate／actual／correction）；不屬於已支援格式 → 原路徑照舊
+                notice = parse_distribution_notice(body, code, full_name, url)
+            except (NoticeNotApplicable, ValueError, TypeError, KeyError, UnicodeError):
+                notice = None
+            if notice is None and frequency is None:
+                continue                         # 舊 no-pay 路徑需要已知頻率；照舊留在佇列
+            if notice is not None and trusted is None:
+                # R2-B3：沿用同輪已核 SITCA 月報補身分證據（一致才補；不改頻率、不新增請求）
+                trusted = adopt_result_identity(info_map, code, names[code], row_freq.get(code), statement, today,
+                                                datetime.datetime.fromtimestamp(now_ts, datetime.timezone(datetime.timedelta(hours=8))).isoformat())
+                if trusted is not None:
+                    meta = info_map[code]
+                    identity_adopted.append(code)
+                    if code not in results: results.append(code)
+            if notice is not None and (trusted is None or _ident(trusted[0]) != _ident(full_name)):
+                # R1-F2：新格式只用同筆已核 policy_source 身分寫入；缺少或不符 → 保留待查（不標記已判讀）
+                result_events.append((code, "identity_pending", notice["stage"]))
+                continue
+            record = None if notice is not None else parse_distribution_decision(body, code, full_name, frequency, url, today)
         except DecisionNotApplicable:
             record = None
         except (ValueError, TypeError, KeyError, UnicodeError):
             continue                             # malformed/temporary source is not a completed judgement
+        prev = (maps["distribution_checked_date"].get(code), maps["distribution_checked_seq"].get(code))
+        if notice is not None and notice["stage"] == "actual" and code not in maps[bf[0]] and None not in prev and \
+                not _has_linkable_estimate(meta.get("distribution_result"), notice):
+            try:
+                if (int(prev[0]), int(prev[1])) < (int(date), int(seq)):
+                    # R1-F1：覆寫 checked 之前保存前一份公告的精確引用（同投信、真實抓過的 date／seq）
+                    maps["distribution_backfill_date"][code] = int(prev[0])
+                    maps["distribution_backfill_seq"][code] = int(prev[1])
+                    maps["distribution_backfill_company"][code] = int(company[1:])
+                    maps["distribution_backfill_checked"][code] = now_ts
+            except (ValueError, TypeError):
+                pass
         maps["distribution_checked_date"][code] = int(date)
         maps["distribution_checked_seq"][code] = int(seq)
+        found = [notice] if notice is not None else []
+        if record is not None and trusted is not None and _ident(trusted[0]) == _ident(full_name):
+            try:
+                found.append(no_pay_notice(body, code, trusted[0], url, record))
+            except (ValueError, TypeError, KeyError, UnicodeError):
+                pass
+        meta = merge_all(code, meta, found, trusted[0] if trusted else full_name)
+        if notice is not None and notice["stage"] == "actual" and code in maps[bf[0]] and code not in tried_backfill:
+            if try_backfill(code):                        # 首次嘗試（當輪尚有額度才發出；不是重試）
+                drop_backfill(code)
+            meta = info_map.get(code) or meta
         if record is not None:
             old = meta.get("distribution_status")
             if distribution_status_problem(code, old) is None and old["valuation_date"] > record["valuation_date"]:
                 continue
             meta = dict(meta); meta["distribution_status"] = record; info_map[code] = meta
             adopted.append(code)
-    return {"adopted": adopted, "attempts": attempts, "offset": cursor, "queued": len(due)}
+    return {"adopted": adopted, "attempts": attempts, "offset": cursor, "queued": len(due),
+            "results": results, "result_events": result_events, "backfill_pending": sorted(maps["distribution_backfill_date"]),
+            "identity_adopted": identity_adopted}
 
 
 # ── 10/26 補修：逾期待公告的 TWSE 歷史配息清單查證（日曆只含未來除息，已除息的公告會漏掉）──

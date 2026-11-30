@@ -62,7 +62,7 @@ const EVAL_DATE_REGISTRY = Object.freeze({
     sha256: 'b5a93b8c6c0c9a3f641ee59996cbc277438b2d8f92e418383b3a94ed451ef8ce', pages: '完整公開說明書實體 PDF p35（印刷 33）、p73；成立日見簡式 p1／p2',
     prior: null, prior_sha256: null })
 });
-const EVAL_BEFORE_LABEL = '待配息評價', EVAL_AFTER_LABEL = '待公告';
+const EVAL_BEFORE_LABEL = '待配息評價', EVAL_AFTER_LABEL = '待公告', EVAL_DONE_LABEL = '待確認';
 const _EVAL_SHA = /^[0-9a-f]{64}$/;
 // 登錄自身完整性：代號鍵＝內部代號、日期真實、來源網址 https、hash 格式正確。任一不符 → 不採用（回原行為）
 function _evalEntry(code, reg) {
@@ -89,7 +89,67 @@ function _evalOfficialAfter(code, val, cal) {
   }
   return false;
 }
-// 回傳「待配息評價」／「待公告」或 null（null＝不適用，呼叫端維持原本判斷）。
+// 官方配息結果（market distribution_result，mis 已依契約與可信身分核驗、Gate 以原文證據重算後才搬）。
+// R1：view 只有 actual／unknown；身分 short_name 必須等於本列名稱；actual 期別再核日期、金額、同代號同公告日的 TWSE distribution 網址。
+// unknown（衝突／更正／對撞）帶 revoked_ex_dates：這些除息日上本機制填入的金額一律不信任。舊期、預估、不分配都不在 view。
+const DIST_RESULT_CAL_SOURCE = 'TWSE 收益分配公告（實際配發金額）';
+function _drView(e) {
+  const dr = e && e.distribution_result;
+  if (!dr || typeof dr !== 'object' || !Array.isArray(dr.periods)) return null;
+  if (typeof dr.short_name !== 'string' || dr.short_name !== e.name || typeof dr.fund_name !== 'string' || !dr.fund_name) return null;
+  return dr;
+}
+function _drActualOk(e, p) {
+  try {
+    if (!p || typeof p !== 'object' || p.status !== 'actual' || p.reason != null) return false;
+    if (!Array.isArray(p.revoked_ex_dates) || p.revoked_ex_dates.length) return false;
+    if (!p.evidence || typeof p.evidence !== 'object' || !p.evidence.estimate || !p.evidence.actual) return false;
+    const ex = p.ex_date, rec = p.record_date, pay = p.pay_date, ann = p.announced_date;
+    if ([p.valuation_date, ex, rec, pay, ann].some(d => _histDayNum(d) == null) || !(ex <= rec && rec <= pay)) return false;
+    if (typeof p.amount !== 'number' || !isFinite(p.amount) || !(p.amount > 0)) return false;
+    if (typeof p.source_url !== 'string') return false;
+    const u = new URL(p.source_url);
+    const funds = u.searchParams.getAll('fund'), dates = u.searchParams.getAll('date'), types = u.searchParams.getAll('type');
+    if (u.protocol !== 'https:' || u.host !== 'www.twse.com.tw' || u.pathname !== '/zh/ETFortune/announcement' || u.hash
+        || u.username || u.password || funds.length !== 1 || funds[0] !== e.code || dates.length !== 1
+        || dates[0] !== ann.replace(/-/g, '') || types.length !== 1 || types[0] !== 'distribution') return false;
+    // 舊「本期不分配」同評價日仍在 → 互相矛盾，不採用（mis 已不搬，前端再擋一次）
+    const ds = e.distribution_status;
+    if (ds && typeof ds === 'object' && ds.valuation_date === p.valuation_date) return false;
+    return true;
+  } catch (_) { return false; }
+}
+// 本檔某除息日是否落在 unknown 期別的撤銷範圍
+function distRevoked(e, iso) {
+  const dr = e && e.distribution_result;
+  if (!dr || typeof dr !== 'object' || !Array.isArray(dr.periods)) return false;
+  return dr.periods.some(p => p && p.status === 'unknown' && Array.isArray(p.revoked_ex_dates) && p.revoked_ex_dates.includes(iso));
+}
+// 同除息日、已核的官方實際配發結果（任何基金；只用於核對同一事件的日曆金額）→ 期別或 null
+function distActualFor(e, iso) {
+  const dr = _drView(e);
+  if (!dr || typeof iso !== 'string' || distRevoked(e, iso)) return null;
+  for (const p of dr.periods) if (p && p.ex_date === iso && _drActualOk(e, p)) return p;
+  return null;
+}
+// 四檔登錄的「此次評價日」已有精確綁定、無衝突的官方實際配發結果 → 期別或 null
+function evalBoundPeriod(e, opts) {
+  try {
+    if (!e || typeof e.code !== 'string') return null;
+    const r = _evalEntry(e.code, (opts || {}).reg);
+    const dr = r && _drView(e);
+    if (!dr) return null;
+    const hit = dr.periods.filter(p => p && p.valuation_date === r.valuation_date);
+    if (hit.length !== 1 || !_drActualOk(e, hit[0])) return null;
+    return hit[0];
+  } catch (_) { return null; }
+}
+function _evalBoundActual(e, val, opts) {
+  const p = evalBoundPeriod(e, opts);
+  return !!p && p.valuation_date === val;
+}
+// 回傳「待配息評價」／「待公告」／「待確認」或 null（null＝不適用，呼叫端維持原本判斷）。
+// R1-F5：此次評價日已有精確綁定、無衝突的官方實際配發結果 → 既有標籤「待確認」（年殖利率仍無足夠依據，不再等公告）。
 // 呼叫端須先處理：不配息、正殖利率、有效本期無。opts.today／opts.cal／opts.reg 供測試注入。
 function evalDateLabel(e, opts) {
   try {
@@ -99,6 +159,8 @@ function evalDateLabel(e, opts) {
     if (!r) return null;
     const td = o.today || histTodayIso();
     if (_histDayNum(td) == null) return null;
+    // 此次評價日已有精確綁定的官方實際配發結果 → 解除評價等待；殖利率欄用既有「待確認」（不把單次金額當殖利率、不猜 0%）
+    if (_evalBoundActual(e, r.valuation_date, o)) return EVAL_DONE_LABEL;
     // R1-F1：評價日已過 → 一律待公告。官方事件（只有日期、壞日期、未綁定當期的金額）不能把已過期的期別退回「待配息評價」；
     // 已核正殖利率／有效本期無／不配息由呼叫端先處理。
     if (td > r.valuation_date) return EVAL_AFTER_LABEL;

@@ -627,6 +627,13 @@ def main():
     div_cal_etfs = {code: row for code, row in div_cal_etfs.items()
                     if not (row.get('amount_source') == 'TPEx' or 'tpex_evidence' in row)
                     or _official_policy.tpex_calendar_problem(code, row) is None}
+    # R1-F4：本機制寫入的日曆金額（官方實際配發公告）只在有效 actual 同除息日同金額時才信任；否則以金額未知進入殖利率與日曆
+    for code, row in list(div_cal_etfs.items()):
+        if isinstance(row, dict) and row.get("amount_source") == _official_policy.RESULT_CAL_SOURCE and                 not _official_policy.calendar_amount_verified(code, div_etfs.get(code), row):
+            row = {k: v for k, v in row.items() if k != "amount_source"}
+            row["amount"] = None
+            div_cal_etfs[code] = row
+            print(f"[DIST-RESULT] {code} 日曆金額無法對到有效官方實際配發結果，以未知處理")
     if div_cal_etfs:
         print(f"[DIV_CAL] 載入官方公告 {len(div_cal_etfs)} 支")
 
@@ -955,6 +962,12 @@ def main():
         except Exception as _ex:
             _dn = None
             print(f"[DIST] {code} 本期不分配判定失敗，不附狀態：{type(_ex).__name__}")
+        try:                                   # R1-F4：同評價日官方配息結果與舊「本期不分配」對撞 → 兩者都不採用
+            if _dn and _official_policy.legacy_status_contradicted(code, div_etfs.get(code)):
+                _dn = None
+                print(f"[DIST-RESULT] {code} 本期不分配與官方配息結果對撞，不附狀態")
+        except Exception as _ex:
+            _dn = None
         if _dn and not ((e.get("yld") or 0) > 0):
             _st = div_etfs[code]["distribution_status"]
             e["distribution_status"] = {
@@ -965,6 +978,16 @@ def main():
                 "source_name":    _st["source"]["name"],
                 "source_url":     _st["source"]["url"],
             }
+
+        # 官方配息結果綁定評價期：不信任 dividend_info 任意欄位，重新跑完整契約核驗後只搬精簡欄位；失敗不附、不中止。
+        e.pop("distribution_result", None)
+        try:
+            _meta = div_etfs.get(code) or {}
+            _view = _official_policy.result_market_view(code, _meta) if "distribution_result" in _meta else None
+            if _view is not None and _official_policy.result_view_problem(code, _view, e.get("name")) is None:
+                e["distribution_result"] = _view
+        except Exception as _ex:
+            print(f"[DIST-RESULT] {code} 配息結果核驗失敗，不附欄位：{type(_ex).__name__}")
 
         _refresh_yield_basis(e, today)   # 同一分子配本輪最新價格；不查來源
         etfs_out.append(e)

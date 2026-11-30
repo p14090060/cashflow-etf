@@ -571,7 +571,40 @@ def validate_base_policy(obj, ctx=None):
 _STATES = ("live", "closed", "stale", "holiday")
 
 
-def validate_market(obj):
+# R2-B2：market 的 distribution_result 必須逐欄等於「同版本 dividend_info」該代號已核紀錄（含 policy_source 身分）推出的 view。
+# 身分三者（code／full／short）的關聯來自 dividend_info 的 policy_source（SITCA 同一列），不再由 view 自稱。
+# Publish Gate 的 ctx 目前只帶 etf_pool_cache／excluded，所以這裡讀與被驗 market 同一 checkout 的 dividend_info（market 發布路徑只推
+# market.json，工作目錄 dividend_info＝同版本）；讀不到 → fail-closed。精確同版本 blob 需要 publish_gate._ctx 加 dividend_info（八檔外，已列給 X）。
+DIVIDEND_INFO_PATH = Path(__file__).resolve().parent.parent / "data" / "dividend_info.json"
+
+
+def _check_result_binding(etfs, ctx=None):
+    """ctx 為 None（非 Gate：mis 原子寫出、market_guard／bootstrap 本機候選）→ 讀同一 checkout 的 dividend_info；
+    ctx 是 dict（Publish Gate 傳入被驗快照）→ 只用 ctx["dividend_info"]（同版本 blob 原文，嚴格解析），缺／壞 → fail-closed，絕不退回讀檔。
+    沒有 distribution_result 的 market 不讀任何東西。"""
+    views = [(e.get("code"), e["distribution_result"]) for e in etfs if isinstance(e, dict) and "distribution_result" in e]
+    if not views:
+        return
+    import official_frequency
+    try:
+        if ctx is not None:
+            text = ctx.get("dividend_info") if isinstance(ctx, dict) else None
+            if not isinstance(text, str):
+                raise DataInvalid("被驗版本缺 data/dividend_info.json")
+            info_etfs = strict_loads(text)["etfs"]
+        else:
+            info_etfs = strict_loads(Path(DIVIDEND_INFO_PATH).read_text(encoding="utf-8"))["etfs"]
+        if not isinstance(info_etfs, dict):
+            raise DataInvalid("dividend_info etfs 不是物件")
+    except Exception as ex:
+        raise DataInvalid(f"market.json distribution_result：讀不到同版本 dividend_info，無法核對身分（{type(ex).__name__}: {str(ex)[:80]}）")
+    for code, v in views:
+        meta = info_etfs.get(code) if isinstance(info_etfs, dict) else None
+        if official_frequency.result_market_view(code, meta) != v:
+            raise DataInvalid(f"market.json {code} distribution_result 與同版本 dividend_info 已核紀錄／可信身分不符")
+
+
+def validate_market(obj, ctx=None):
     """market.json：etfs 非空；每檔 price 有限 ≥ 0、可選數值有限或 null；新 metadata（quote_date／
     quote_time／quote_src／close_status／market_state／close_confirmed）可缺省（舊格式），存在就須合法；
     market 三個數值有限。"""
@@ -592,6 +625,12 @@ def validate_market(obj):
                 raise DataInvalid(f"{code} indicator_status／listing_date 無效")
             _check_insufficient_nulls(code, e)
         _check_price_unit(code, e, market=True)
+        if "distribution_result" in e:       # 可選；mis 重新核驗後才搬，存在但不合法 → 拒用
+            import official_frequency
+            why = official_frequency.result_view_problem(code, e["distribution_result"], e.get("name"))   # R1：身分＋原文證據
+            if why:
+                raise DataInvalid(f"{code} distribution_result 無效：{why}")
+    _check_result_binding(etfs, ctx)
     if not isinstance(obj.get("updated"), str):
         raise DataInvalid("updated 無效")
     _opt_str("market.json", obj, "quote_date", date=True)
@@ -615,11 +654,20 @@ def validate_market(obj):
     _opt_bool("market.json.market", m, "is_live")
     _opt_bool("market.json.market", m, "close_confirmed")
     _check_calendar("market.json", obj.get("calendar"))
+    # R1-F4：本機制寫入的官方實際配發金額，只有同檔已核 actual（同除息日、同金額）在同一份 market 時才可出現；否則拒用
+    import official_frequency
+    rows = {e.get("code"): e for e in etfs if isinstance(e, dict)}
+    for c in obj.get("calendar") or []:
+        if isinstance(c, dict) and c.get("amount_source") == official_frequency.RESULT_CAL_SOURCE and c.get("amt") is not None:
+            v = (rows.get(c.get("code")) or {}).get("distribution_result") or {}
+            if not any(isinstance(p, dict) and p.get("status") == "actual" and p.get("ex_date") == c.get("iso_date")
+                       and p.get("amount") == c.get("amt") for p in v.get("periods") or []):
+                raise DataInvalid(f"market.json calendar {c.get('code')} {c.get('iso_date')} 官方實際配發金額沒有同檔已核結果支撐")
 
 
 def validate_market_policy(obj, ctx=None):
     """寫出／發布用：validate_market＋商品收錄政策。"""
-    validate_market(obj)
+    validate_market(obj, ctx)
     _check_no_excluded("market.json", obj, ctx)
 
 
@@ -665,6 +713,12 @@ def validate_dividend_info(obj):
             why = official_frequency.distribution_status_problem(code, d['distribution_status'])
             if why:
                 raise DataInvalid(f"dividend_info.{code}.distribution_status 無效：{why}")
+        # 官方配息結果綁定評價期（可選；存在就必須通過原文交叉核對與承接規則）
+        if 'distribution_result' in d:
+            import official_frequency
+            why = official_frequency.checked_result_problem(code, d)   # R1-F2：須對到同筆已核 policy_source 身分
+            if why:
+                raise DataInvalid(f"dividend_info.{code}.distribution_result 無效：{why}")
     _check_calendar("dividend_info.json", obj.get("calendar"))
 
 
@@ -980,6 +1034,8 @@ def validate_text(name, text, policy=False, ctx=None):
         pv(obj, ctx)
     else:
         v = VALIDATORS.get(Path(name).name)
-        if v:
+        if v is validate_market:
+            v(obj, ctx)                          # R3：policy=False 也把被驗版本的 dividend_info 送到配息結果核對
+        elif v:
             v(obj)
     return obj

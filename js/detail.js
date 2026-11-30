@@ -96,13 +96,21 @@ function _dvView(e, c) {
   const offIso = c && c.source === 'official' ? c.iso_date : null;
 
   if (offIso && offIso >= today) {
-    const amt = c.amt > 0 ? c.amt : null;
+    let amt = c.amt > 0 ? c.amt : null;
+    // R1-F4／F5：同一除息日已核的官方實際配發結果（market distribution_result）且金額相同 → 才稱官方實際配發金額。
+    // 本機制寫入的日曆金額（DIST_RESULT_CAL_SOURCE）對不上、或該期已未知（衝突／更正／對撞）→ 金額未知、不試算。
+    const bound = typeof distActualFor === 'function' ? distActualFor(e, offIso) : null;
+    if (bound && (amt == null || bound.amount === amt)) {
+      return { st: 'O1', label: '官方公告', date: offIso, past: false, amount: bound.amount,
+               amtNote: '官方實際配發金額（TWSE 收益分配公告，已核對同一除息日）', calc: true, calcNote: '依官方公告金額試算' };
+    }
+    if (c.amount_source === (typeof DIST_RESULT_CAL_SOURCE === 'string' ? DIST_RESULT_CAL_SOURCE : '')) amt = null;
     // D4：source=official 只代表除息日是官方公告；現有欄位證明不了金額是「本次」官方公告金額
     // （TWSE 逐檔查詢不綁除息日、保留前值、FinMind 只比數值），一律稱參考金額並寫出來源（說明見 render.js calAmtSrcText）
     const srcTxt = typeof calAmtSrcText === 'function' ? calAmtSrcText(c) : '金額來源：' + (c.amount_source || '未標示');
     return { st: 'O1', label: '官方公告', date: offIso, past: false, amount: amt,
-             amtNote: amt == null ? '金額待公告' : '參考金額（' + srcTxt + '；未能確認為本次官方公告金額）',
-             calc: amt != null, calcNote: '依參考金額試算' };
+             amtNote: amt == null ? (c.amt > 0 ? '金額待確認' : '金額待公告') : '參考金額（' + srcTxt + '；未能確認為本次官方公告金額）',
+             calc: amt != null, calcNote: amt == null && c.amt > 0 ? '金額待確認，暫不試算' : '依參考金額試算' };
   }
   if (offIso) {
     return { st: 'O2', label: '官方公告日已過', date: offIso, past: true, amount: null,
@@ -111,6 +119,16 @@ function _dvView(e, c) {
   if (e.div_frequency === '不配息') {
     return { st: 'N', label: '此檔不配息', date: null, dateNote: '—', amount: null,
              amtNote: '—', calc: false, calcNote: '不配息，無可試算的配息' };
+  }
+  // R1-F5：四檔登錄的此次評價日已有精確綁定、無衝突的官方實際配發結果，而日曆沒有這次官方事件 → 用該事件，沿用既有「官方公告」標籤
+  const bp = typeof evalBoundPeriod === 'function' ? evalBoundPeriod(e) : null;
+  if (bp && _dtValidIso(bp.ex_date)) {
+    if (bp.ex_date >= today) {
+      return { st: 'O1', label: '官方公告', date: bp.ex_date, past: false, amount: bp.amount,
+               amtNote: '官方實際配發金額（TWSE 收益分配公告）', calc: true, calcNote: '依官方公告金額試算' };
+    }
+    return { st: 'O2', label: '官方公告日已過', date: bp.ex_date, past: true, amount: null,
+             amtNote: '—', calc: false, calcNote: '公告日已過，等待下次公告' };
   }
   if (e.yld_pending === true || (e.new_listing && e.div_next == null)) {
     // R2：四檔登錄且總覽 _dtYld 實際採用 evalDateLabel 時，主狀態標籤沿用同一結果（待配息評價／待公告）。

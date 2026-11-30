@@ -926,6 +926,62 @@ def check_unverified_otc_yields(etfs, state, now, resolver=None, limit=4, pendin
     return result,due
 
 
+def apply_distribution_results(decisions, info_map, cal_map, div_cal):
+    """官方配息結果（distribution_result）：記錄本輪事件，衝突／更正沿既有 issues 延後通知；
+    有效 actual 只接到「既有、同代號、同除息日」的日曆那筆（金額空才填，不同不覆蓋），不新建事件、不帶舊期金額。
+    R1-F4：有效狀態為 unknown（衝突／更正／對撞）時，撤銷本機制先前寫入、同代號、該期除息日的日曆金額；別來源／別期／別檔不動。"""
+    import official_frequency
+    out, fresh = [], set()
+    for code, ev, val in decisions.get("result_events") or []:
+        print(f"[DIST-RESULT] {code} {ev} {val or ''}")
+        name = (info_map.get(code) or {}).get("name", "")
+        if ev == "actual":
+            fresh.add(code)
+        elif ev in ("conflict", "stage_conflict", "correction"):
+            what = {"conflict": "同一評價期同階段官方公告內容不一致", "stage_conflict": "同一評價期同時有不分配與配息公告",
+                    "correction": "出現更正公告（目前不接受更正格式）"}[ev]
+            out.append(f"• {code} {name}：{what}（評價日 {val}），該期保留未知、不採用")
+        elif ev == "backfill_rejected":
+            out.append(f"• {code} {name}：前一份公告無法承接實際配發公告（{val}），該結果保留未知")
+    changed = False
+    for code, meta in info_map.items():
+        entry = cal_map.get(code)
+        if not isinstance(entry, dict):
+            continue
+        for p, st, why in official_frequency.effective_periods(code, meta):
+            if st == "unknown":
+                if entry.get("amount_source") == official_frequency.RESULT_CAL_SOURCE and                         entry.get("ex_dividend_date") in official_frequency.period_ex_dates(p):
+                    old = entry.get("amount")
+                    entry["amount"] = None
+                    entry.pop("amount_source", None)
+                    changed = True
+                    print(f"[DIST-RESULT] {code} 日曆 {entry.get('ex_dividend_date')} 撤銷本機制寫入的官方實際配發金額 {old}（{why}）")
+                    out.append(f"• {code} {(meta or {}).get('name', '')}：評價日 {p['valuation_date']} 狀態未知（{why}），"
+                               f"撤銷先前依官方實際配發公告填入的日曆金額 {old}")
+                continue
+            if st != "actual":
+                continue
+            f = p["actual"]["fields"]
+            if entry.get("ex_dividend_date") != f["ex_date"]:
+                continue
+            old = entry.get("amount")
+            if old is None:
+                entry["amount"] = f["amount"]
+                entry["amount_source"] = official_frequency.RESULT_CAL_SOURCE
+                changed = True
+                print(f"[DIST-RESULT] {code} 日曆 {f['ex_date']} 填入官方實際配發金額 {f['amount']}")
+            elif old != f["amount"]:
+                print(f"[DIST-RESULT-CONFLICT] {code} 日曆 {f['ex_date']} 既有金額 {old} 與官方實際配發 {f['amount']} 不同，保留既有")
+                if code in fresh:
+                    out.append(f"• {code} {(meta or {}).get('name', '')}：除息日 {f['ex_date']} 日曆金額 {old} 與官方實際配發金額 "
+                               f"{f['amount']} 不同，保留既有、不覆蓋")
+    if changed:
+        div_cal = div_cal if isinstance(div_cal, dict) else {}
+        div_cal["etfs"] = cal_map
+        save_json(DIV_CAL, div_cal)
+    return out
+
+
 def main():
     ACK.clear()
     ACK_MESSAGE[0] = None
@@ -1039,9 +1095,10 @@ def main():
         policy_etfs, info_map, state, recovery.get("statement"),
         datetime.datetime.fromtimestamp(now_ts, tz8).date(), now_ts)
     print("[DISTRIBUTION] " + json.dumps(decisions, ensure_ascii=False))
-    if decisions["adopted"]:
+    if decisions["adopted"] or decisions.get("results"):
         div_info["etfs"] = info_map
         save_json(DIV_INFO, div_info)
+    dist_result_issues = apply_distribution_results(decisions, info_map, cal_map, div_cal)
     for k in ("frequency_unresolved", "frequency_notified"):      # D-068 R1 F4 舊欄位（未曾正式發布）由 D-071 狀態取代
         state.pop(k, None)
     policy_due = update_policy_state(state, recovery, now_ts, top_codes, round_day)
@@ -1094,7 +1151,7 @@ def main():
     yld_prev   = state.get("yld_prev", {})
     vol_streak = state.get("zero_vol_streak", {})
 
-    issues        = []
+    issues        = list(dist_result_issues)
     updated       = []
     div_alerts    = []
 

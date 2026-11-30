@@ -31,6 +31,9 @@ function distNoDistView(e) {
     if (typeof e.yld === 'number' && e.yld > 0) return null;
     const val = _dsIso(ds.valuation_date), ann = _dsIso(ds.announced_date), until = _dsIso(ds.valid_until);
     if (!val || !ann || !until) return null;
+    // R1-F4：同評價日已有官方配息結果（actual）或該期未知（衝突／對撞）→ 與「本期不分配」矛盾，不採用
+    const drp = e.distribution_result && Array.isArray(e.distribution_result.periods) ? e.distribution_result.periods : [];
+    if (drp.some(p => p && p.valuation_date === val)) return null;
     const plus31 = new Date(Date.parse(val + 'T00:00:00Z') + 31 * 86400000).toISOString().slice(0, 10);
     const nextVal = (Number(val.slice(0, 4)) + 1) + '-09-30';
     if (!(val <= ann && ann <= plus31 && ann <= until && until < nextVal)) return null;
