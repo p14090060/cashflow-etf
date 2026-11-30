@@ -408,6 +408,205 @@ def _check_market_block(where, m):
         raise DataInvalid(f"{where} 大盤缺官方收盤證據卻標為已確認")
 
 
+# ── 全池第三方預估契約（2026-11-30）──
+# 可選欄位；沒有新欄位的舊資料照舊通過。新欄位一旦出現就逐層嚴格驗，壞了由原 Gate 拒用。
+# 信任邊界：這裡只能驗「writer 宣稱的來源紀錄」內部一致（代號、除息日、金額、時序、URL、用語、hash 格式），
+# 不能驗原件真偽（原件不進 repo）；所以預估永遠只是預估，不得升格官方。
+EST_SOURCE_LABEL = "第三方預估"
+_EST_TERMS = {"Yahoo股市": "現金股利", "MoneyDJ": "配息總額"}
+_EST_TTL = datetime.timedelta(hours=72)
+_EST_AMT_RE = re.compile(r"^[0-9]+(\.[0-9]+)?$")
+_SHA_RE = re.compile(r"^[0-9a-f]{64}$")
+_EST_RESULTS = ("found", "absent", "fail", "conflict")
+_EST_ROUND_MAX = datetime.timedelta(minutes=15)
+# R1 F2 時序（只用同一份快照裡的欄位，歷史 commit 可重放，不看本機今天）：
+#   每筆證據 checked_at ≤ estimate_check.last_success ≤ last_attempt ≤ _meta.estimate_round.finished_at
+#   estimate_round.at ≤ finished_at ≤ at＋15 分；at 的台北日期＝_meta.last_updated；expires_at（＝最早 checked_at＋72h）> finished_at
+#   market：證據 checked_at ≤ market.updated（分鐘）＋60 秒、expires_at > market.updated（MIS 只保留當下未逾期、未來時間的會被拒）
+
+
+def _aware(where, s):
+    try:
+        t = datetime.datetime.fromisoformat(s) if isinstance(s, str) else None
+    except ValueError:
+        t = None
+    if t is None or t.tzinfo is None:
+        raise DataInvalid(f"{where} 不是有時區的 ISO 時間：{s!r}")
+    return t
+
+
+def _est_amt(where, txt, value):
+    if not (isinstance(txt, str) and _EST_AMT_RE.match(txt.strip()) and float(txt) == value):
+        raise DataInvalid(f"{where} 來源原文金額 {txt!r} 與預估值 {value!r} 不符")
+
+
+def check_estimate(where, code, ex, amount, est):
+    """estimate 物件：{code, ex_dividend_date, value, expires_at, evidence: [{source, url, source_term, value, checked_at, sha256, record}]}"""
+    if not isinstance(est, dict) or set(est) != {"code", "ex_dividend_date", "value", "expires_at", "evidence"}:
+        raise DataInvalid(f"{where} estimate 欄位不符：{sorted(est) if isinstance(est, dict) else est!r}")
+    v = est["value"]
+    if not (_fin(v) and v > 0) or isinstance(v, bool):
+        raise DataInvalid(f"{where} estimate.value 必須是有限正數：{v!r}")
+    if est["code"] != code or est["ex_dividend_date"] != ex or not _is_date(ex):
+        raise DataInvalid(f"{where} estimate 代號／除息日與本筆不同：{est['code']!r} {est['ex_dividend_date']!r} vs {code!r} {ex!r}")
+    if amount != v:
+        raise DataInvalid(f"{where} 金額 {amount!r} 與 estimate.value {v!r} 不一致")
+    evs = est["evidence"]
+    if not isinstance(evs, list) or not evs:
+        raise DataInvalid(f"{where} estimate.evidence 必須是非空陣列")
+    seen, times = set(), []
+    for i, ev in enumerate(evs):
+        w = f"{where}.estimate.evidence[{i}]"
+        if not isinstance(ev, dict) or set(ev) != {"source", "url", "source_term", "value", "checked_at", "sha256", "record"}:
+            raise DataInvalid(f"{w} 欄位不符")
+        src = ev["source"]
+        if src not in _EST_TERMS or src in seen:
+            raise DataInvalid(f"{w} 來源未知或重複：{src!r}")
+        seen.add(src)
+        if ev["source_term"] != _EST_TERMS[src]:
+            raise DataInvalid(f"{w} 來源用語不是頁面原文 {_EST_TERMS[src]!r}：{ev['source_term']!r}")
+        if ev["value"] != v:
+            raise DataInvalid(f"{w} 金額 {ev['value']!r} 與預估值 {v!r} 不同（矛盾不得寫成預估）")
+        if not (isinstance(ev["sha256"], str) and _SHA_RE.match(ev["sha256"])):
+            raise DataInvalid(f"{w} sha256 格式不符")
+        times.append(_aware(w + ".checked_at", ev["checked_at"]))
+        rec = ev["record"]
+        if not isinstance(rec, dict):
+            raise DataInvalid(f"{w} record 不是物件")
+        if src == "Yahoo股市":
+            if ev["url"] not in (f"https://tw.stock.yahoo.com/quote/{code}.TW/dividend", f"https://tw.stock.yahoo.com/quote/{code}.TWO/dividend"):
+                raise DataInvalid(f"{w} URL 不是本檔 Yahoo 股利頁：{ev['url']!r}")
+            if set(rec) != {"symbol", "recordType", "exDate", "period", "cash"} or rec["symbol"] != code or rec["recordType"] != "SUB" \
+                    or rec["exDate"] != ex + "T00:00:00+08:00" or not isinstance(rec["period"], str):
+                raise DataInvalid(f"{w} Yahoo 紀錄身分不是 {code} {ex} SUB：{rec!r}")
+            _est_amt(w, rec["cash"], v)
+        else:
+            if ev["url"] != f"https://www.moneydj.com/etf/x/basic/basic0005.xdjhtm?etfid={code}.tw":
+                raise DataInvalid(f"{w} URL 不是本檔 MoneyDJ 配息記錄頁：{ev['url']!r}")
+            if set(rec) != {"code", "base_date", "ex_date", "currency", "amount"} or rec["code"] != code or rec["ex_date"] != ex \
+                    or rec["currency"] != "台幣" or not isinstance(rec["base_date"], str):
+                raise DataInvalid(f"{w} MoneyDJ 紀錄身分不是 {code} 除息日 {ex}（col02）：{rec!r}")
+            _est_amt(w, rec["amount"], v)
+    if _aware(where + ".estimate.expires_at", est["expires_at"]) != min(times) + _EST_TTL:
+        raise DataInvalid(f"{where} estimate.expires_at 必須＝最早 checked_at＋72 小時")
+
+
+def _est_times(est):
+    return [datetime.datetime.fromisoformat(ev["checked_at"]) for ev in est["evidence"]], datetime.datetime.fromisoformat(est["expires_at"])
+
+
+def _check_estimate_time_cal(w, d, rnd):
+    """dividend_calendar 列：預估證據與本快照的查核紀錄、本輪完成時間綁定。"""
+    ck = d.get("estimate_check")
+    if not isinstance(ck, dict) or "last_success" not in ck:
+        raise DataInvalid(f"{w} 預估缺 estimate_check.last_success（查核時間無從核對）")
+    if not isinstance(rnd, dict):
+        raise DataInvalid(f"{w} 有預估但 _meta.estimate_round 缺（查核時間無從核對）")
+    ls, fin = _aware(w + ".last_success", ck["last_success"]), _aware("estimate_round.finished_at", rnd.get("finished_at"))
+    times, exp = _est_times(d["estimate"])
+    if max(times) > ls:
+        raise DataInvalid(f"{w} 預估 checked_at {max(times).isoformat()} 晚於本快照查核紀錄 last_success {ck['last_success']}")
+    if exp <= fin:
+        raise DataInvalid(f"{w} 預估在本輪完成時已逾 72 小時（expires_at {d['estimate']['expires_at']} ≤ {rnd.get('finished_at')}）")
+
+
+def check_estimate_time_market(w, est, updated):
+    """market.calendar 列：預估證據不得晚於 market 產生時間、在該時間不得已逾期。"""
+    try:
+        up = datetime.datetime.strptime(updated, "%Y-%m-%d %H:%M").replace(tzinfo=datetime.timezone(datetime.timedelta(hours=8)))
+    except (TypeError, ValueError):
+        raise DataInvalid(f"{w} 有預估但 market.updated 無法判讀：{updated!r}")
+    times, exp = _est_times(est)
+    if max(times) > up + datetime.timedelta(seconds=60):
+        raise DataInvalid(f"{w} 預估 checked_at {max(times).isoformat()} 晚於 market 產生時間 {updated}")
+    if exp <= up:
+        raise DataInvalid(f"{w} 預估在 market 產生時已逾 72 小時")
+
+
+def _check_estimate_fields(w, code, ex, d, amount_key):
+    """dividend_calendar 列（amount）與 market.calendar 列（amt）共用：amount_state／estimate／amount_source 一致性。"""
+    state, est, src = d.get("amount_state"), d.get("estimate"), d.get("amount_source")
+    if state == "official_estimate" and est is None:
+        return                                   # 投信預估另由 _check_official_estimate_rows 對照同份 market 的 distribution_result
+    if state is None and est is None and src != EST_SOURCE_LABEL:
+        return
+    if state != "estimate" or est is None or src != EST_SOURCE_LABEL:
+        raise DataInvalid(f"{w} 預估欄位不一致（amount_state={state!r}、estimate {'有' if est is not None else '無'}、amount_source={src!r}）")
+    check_estimate(w, code, ex, d.get(amount_key), est)
+
+
+def _check_official_estimate_rows(obj, etfs):
+    """market.calendar 的投信預估列（amount_state=official_estimate，2026-11-30）：
+    必須對到同一份 market 該代號 distribution_result 的 estimate 期別（該 view 已由 result_view_problem 原文重算、
+    並由 R2-B2 綁同版本 dividend_info）：同除息日、同金額、同公告網址／公告日／評價日，現金收益公布日＝原文重算值。"""
+    import official_frequency
+    rows = {e.get("code"): e for e in etfs if isinstance(e, dict)}
+    for c in obj.get("calendar") or []:
+        if not isinstance(c, dict):
+            continue
+        state, src = c.get("amount_state"), c.get("amount_source")
+        is_oe = state == "official_estimate" or src == official_frequency.ESTIMATE_CAL_SOURCE or "official_estimate" in c
+        if not is_oe:
+            continue
+        w = "market.json.calendar.%s" % c.get("code")
+        oe, amt = c.get("official_estimate"), c.get("amt")
+        if state != "official_estimate" or src != official_frequency.ESTIMATE_CAL_SOURCE or not isinstance(oe, dict) or \
+                set(oe) != {"valuation_date", "announced_date", "cash_publish_date", "source_url"} or "estimate" in c:
+            raise DataInvalid(f"{w} 投信預估欄位不一致")
+        if isinstance(amt, bool) or not _fin(amt) or not amt > 0:
+            raise DataInvalid(f"{w} 投信預估金額不是有限正數")
+        v = (rows.get(c.get("code")) or {}).get("distribution_result") or {}
+        hits = [p for p in v.get("periods") or [] if isinstance(p, dict) and p.get("status") == "estimate" and p.get("ex_date") == c.get("iso_date")]
+        if len(hits) != 1:
+            raise DataInvalid(f"{w} 投信預估沒有同份 market 已核的同除息日預估公告支撐")
+        p = hits[0]
+        if p.get("amount") != amt or p.get("source_url") != oe["source_url"] or p.get("announced_date") != oe["announced_date"] \
+                or p.get("valuation_date") != oe["valuation_date"]:
+            raise DataInvalid(f"{w} 投信預估與已核公告不同（金額／網址／公告日／評價日）")
+        try:
+            f = official_frequency.notice_fields("estimate", p["evidence"]["estimate"]["subject"], p["evidence"]["estimate"]["description"],
+                                                 v["fund_name"])
+        except (ValueError, TypeError, KeyError) as ex:
+            raise DataInvalid(f"{w} 投信預估原文無法重算：{ex}")
+        if f["cash_publish_date"] != oe["cash_publish_date"] or f["ex_date"] != c.get("iso_date"):
+            raise DataInvalid(f"{w} 投信預估的現金收益公布日／除息日與原文不同")
+
+
+def _check_estimate_check(w, ck):
+    if not isinstance(ck, dict) or not set(ck) <= {"last_attempt", "attempts", "last_result", "last_success"} or "last_attempt" not in ck:
+        raise DataInvalid(f"{w} estimate_check 欄位不符：{ck!r}")
+    la = _aware(w + ".estimate_check.last_attempt", ck["last_attempt"])
+    if not (isinstance(ck.get("attempts"), int) and not isinstance(ck["attempts"], bool) and ck["attempts"] >= 1):
+        raise DataInvalid(f"{w} estimate_check.attempts 必須是正整數")
+    if ck.get("last_result") not in _EST_RESULTS:
+        raise DataInvalid(f"{w} estimate_check.last_result 未知：{ck.get('last_result')!r}")
+    if ck.get("last_result") == "found" and "last_success" not in ck:
+        raise DataInvalid(f"{w} estimate_check 最近一次 found 卻沒有 last_success")
+    if "last_success" in ck and _aware(w + ".estimate_check.last_success", ck["last_success"]) > la:
+        raise DataInvalid(f"{w} estimate_check.last_success 晚於 last_attempt")
+
+
+def _check_estimate_round(r, last_updated=None):
+    w = "dividend_calendar._meta.estimate_round"
+    if not isinstance(r, dict):
+        raise DataInvalid(f"{w} 不是物件")
+    at, fin = _aware(w + ".at", r.get("at")), _aware(w + ".finished_at", r.get("finished_at"))
+    if not (at <= fin <= at + _EST_ROUND_MAX):
+        raise DataInvalid(f"{w} 完成時間須在開始後 15 分內：{r.get('at')} → {r.get('finished_at')}")
+    if last_updated is not None and at.astimezone(datetime.timezone(datetime.timedelta(hours=8))).date().isoformat() != last_updated:
+        raise DataInvalid(f"{w}.at 的台北日期與 _meta.last_updated {last_updated!r} 不同")
+    b, n = r.get("budget"), r.get("requests")
+    if not (isinstance(b, int) and isinstance(n, int) and not isinstance(b, bool) and not isinstance(n, bool) and 0 <= n <= b <= 20):
+        raise DataInvalid(f"{w} 請求數 {n!r} 超過上限 {b!r}（每次 writer 呼叫至多 20）")
+    if not (isinstance(r.get("sources_enabled"), list) and set(r["sources_enabled"]) <= set(_EST_TERMS)):
+        raise DataInvalid(f"{w}.sources_enabled 不合法")
+    for k in ("deferred", "official", "no_official_event"):
+        if not (isinstance(r.get(k), list) and all(isinstance(x, str) for x in r[k])):
+            raise DataInvalid(f"{w}.{k} 不是代號陣列")
+    if not isinstance(r.get("attempted"), list):
+        raise DataInvalid(f"{w}.attempted 不是陣列")
+
+
 def _check_calendar(where, cal):
     if cal is None:
         return
@@ -423,6 +622,7 @@ def _check_calendar(where, cal):
             raise DataInvalid(f"{w} 缺 code／name：{c!r}")
         _opt_str(w, c, "iso_date", date=True)
         _opt_num(w, c, "amt")
+        _check_estimate_fields(w + "." + c["code"], c["code"], c.get("iso_date"), c, "amt")
         _opt_num(w, c, "days_until")
         _opt_bool(w, c, "soon")
         for k in ("mon", "day", "source"):
@@ -654,6 +854,15 @@ def validate_market(obj, ctx=None):
     _opt_bool("market.json.market", m, "is_live")
     _opt_bool("market.json.market", m, "close_confirmed")
     _check_calendar("market.json", obj.get("calendar"))
+    for c in obj.get("calendar") or []:
+        if isinstance(c, dict) and c.get("amount_state") == "estimate":
+            check_estimate_time_market("market.json.calendar." + str(c.get("code")), c["estimate"], obj.get("updated"))
+    _check_official_estimate_rows(obj, etfs)
+    est_codes = {c.get("code") for c in obj.get("calendar") or [] if isinstance(c, dict)
+                 and c.get("amount_state") in ("estimate", "official_estimate")}
+    for e in etfs:
+        if isinstance(e, dict) and e.get("code") in est_codes and (e.get("yld_source") == "official" or "官方公告推算" in str(e.get("yld_label") or "")):
+            raise DataInvalid(f"market.json {e.get('code')} 日曆金額是第三方預估，卻標成官方殖利率")
     # R1-F4：本機制寫入的官方實際配發金額，只有同檔已核 actual（同除息日、同金額）在同一份 market 時才可出現；否則拒用
     import official_frequency
     rows = {e.get("code"): e for e in etfs if isinstance(e, dict)}
@@ -723,6 +932,21 @@ def validate_dividend_info(obj):
 
 
 def validate_dividend_calendar(obj):
+    meta = obj.get("_meta") if isinstance(obj, dict) else None
+    if isinstance(meta, dict) and "estimate_round" in meta:
+        _check_estimate_round(meta["estimate_round"], meta.get("last_updated"))
+    _validate_dividend_calendar_rows(obj)
+    rnd = meta.get("estimate_round") if isinstance(meta, dict) else None
+    for code, d in obj["etfs"].items():
+        w = "dividend_calendar." + code
+        if d.get("amount_state") == "estimate":
+            _check_estimate_time_cal(w, d, rnd)
+        ck = d.get("estimate_check")
+        if isinstance(ck, dict) and isinstance(rnd, dict) and _aware(w + ".last_attempt", ck["last_attempt"]) > _aware("estimate_round.finished_at", rnd.get("finished_at")):
+            raise DataInvalid(f"{w} estimate_check.last_attempt 晚於本輪完成時間")
+
+
+def _validate_dividend_calendar_rows(obj):
     """dividend_calendar.json → etfs → {代號: {name, ex_dividend_date, amount, …}}。
     mis_fetcher.build_calendar() 直接讀 d["name"]（缺了會 KeyError），所以每檔 name 必要且為字串；
     ex_dividend_date 存在須為合法日期（缺省時 build_calendar 會跳過該檔）；amount 有限或 null。"""
@@ -741,6 +965,14 @@ def validate_dividend_calendar(obj):
             ap, amt = d["amount_period"], d.get("amount")
             if not _is_date(ap) or ap != d.get("ex_dividend_date") or not (_fin(amt) and amt > 0):
                 raise DataInvalid(f"{w} amount_period 無效（須等於除息日且有正額）：{ap!r}")
+        if d.get("amount_state") == "official_estimate" or "official_estimate" in d:
+            raise DataInvalid(f"{w} 投信預估只由 MIS 依同版本 dividend_info 產生，不得寫進日曆檔")
+        _check_estimate_fields(w, d.get("code", code), d.get("ex_dividend_date"), d, "amount")
+        if d.get("amount_state") == "estimate":
+            if d.get("code", code) != code or d.get("amount_period") != d.get("ex_dividend_date"):
+                raise DataInvalid(f"{w} 預估必須同代號、amount_period＝除息日")
+        if "estimate_check" in d:
+            _check_estimate_check(w, d["estimate_check"])
         if d.get("amount_source") == "TPEx" or 'tpex_evidence' in d:
             import official_frequency
             problem = official_frequency.tpex_calendar_problem(code, d)

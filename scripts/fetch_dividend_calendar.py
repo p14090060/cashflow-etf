@@ -13,8 +13,16 @@ K 尾碼／ETN／無合格 ETF 類型證據一律不收），主動／被動同�
 - 逐檔補查（TWSE per-ETF／FinMind／MoneyDJ）與 TG 告警只限 SUPPLEMENT_CODES（原 20 檔），不因擴池放大。
 - 同代號同除息日官方金額矛盾 → null 並告警，不挑其中一筆；保留前值只限同一除息日（不跨期沿用）。
 - _base／商品政策讀不到 → 保留現有檔案不寫；bulk 部分月份失敗 → 本輪沒抓到的既有未過期公告保留。
+
+全池第三方預估（2026-11-30，契約見證據 c-all-dividend-estimate-implementation/CONTRACT.md）：
+- 待辦＝全池中「有官方除息事件、沒有官方正額」的全部未來事件（不限 20 檔、TOP100、投信或代號；無事件者列缺口表）。
+- 同基金＋同除息日的第三方正額（Yahoo股市 QuoteDividendStore／MoneyDJ 配息記錄 col02 除息日）→ amount_state=estimate；
+  官方正額一出現就直接取代（不因差異拒用、不發 TG）；兩源矛盾／來源確認撤回 → 未知；暫時失敗保留舊預估至 72 小時。
+- 每次 writer 呼叫第三方 HTTP 至多 20 次（兩源合計、不跟轉址、間隔 ≥1 秒、逾時即止、不重試）；
+  workflow 失敗重來 3 次時每次各自計 20，不是三次合計 20。
+- 預設不發任何第三方請求：環境變數 DIV_ESTIMATE_SOURCES（yahoo,moneydj）由正式發布方案決定是否啟用；未啟用時既有預估照 72 小時過期。
 """
-import json, sys, ssl, os, datetime, re, time, urllib.request, urllib.parse
+import json, sys, ssl, os, datetime, re, time, urllib.request, urllib.parse, urllib.error, hashlib, html as _html, math
 from pathlib import Path
 
 ROOT     = Path(__file__).parent.parent
@@ -264,78 +272,418 @@ def fetch_finmind_dividend(code: str, ex_date: str = None) -> float:
 
 
 
-# ── Source 4: MoneyDJ ETF 頁面 HTML 解析 ───────────────────────────
+# ── Source 4: MoneyDJ（已併入下方全池預估；col01＝配息基準日、col02＝除息日）──
 
-_MDJ_HEADERS = {
-    "User-Agent":      "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
-    "Accept-Language": "zh-TW,zh;q=0.9",
-    "Referer":         "https://www.moneydj.com/",
+
+# ── 全池第三方預估（2026-11-30）─────────────────────────────────────
+# 信任邊界：writer 讀到原始回應 → 只取目標基金＋目標除息日那一列 → 存「來源 URL、來源用語、原件 sha256、取到的那一列」。
+# Gate 只能驗這些欄位彼此一致（代號、除息日、金額、時序、URL 樣式），驗不了原件真偽；原件不進 repo。
+EST_SOURCE_LABEL = "第三方預估"
+EST_BUDGET       = 20          # 每次 writer 呼叫的第三方 HTTP 上限（兩源合計）
+EST_GAP_S        = 1.0         # 請求間隔下限
+EST_TIMEOUT_S    = 15
+EST_TTL          = datetime.timedelta(hours=72)
+EST_NEAR_DAYS    = 30          # 近期優先區（只影響排序，不是覆蓋上限）
+YAHOO, MONEYDJ   = "Yahoo股市", "MoneyDJ"
+THIRD_PARTY_TERMS = {   # 實際來源頁樣式與官方條款頁；只陳述條件，不代表已獲授權
+    "Yahoo股市": {"page": "https://tw.stock.yahoo.com/quote/<代號>.TW|TWO/dividend",
+                 "terms": "https://legal.yahoo.com/tw/zh-hant/yahoo/terms/otos/index.html", "authorization": "未取得"},
+    "MoneyDJ":   {"page": "https://www.moneydj.com/etf/x/basic/basic0005.xdjhtm?etfid=<代號>.tw",
+                 "terms": "https://www.moneydj.com/z/ABMoneydj/aboutTermsService.djhtm", "authorization": "未取得"},
 }
-# MoneyDJ ETF 配息表格：col01=除息基準日，col07=每單位配息
-_MDJ_DATE_COL_RE = re.compile(r'<td[^>]*class="col01"[^>]*>(\d{4}/\d{1,2}/\d{1,2})</td>')
-_MDJ_AMT_COL_RE  = re.compile(r'<td[^>]*class="col07"[^>]*>([\d.]+)</td>')
+EST_TERMS        = {YAHOO: "現金股利", MONEYDJ: "配息總額"}       # 來源頁面實際欄名，不改寫成「預估」
+TZ_TW            = datetime.timezone(datetime.timedelta(hours=8))
+
+
+def _now():
+    """有時區的絕對時間（測試可替換）。"""
+    return datetime.datetime.now(TZ_TW)
+
+
+def _iso(t):
+    return t.astimezone(TZ_TW).isoformat(timespec="seconds")
+
+
+def yahoo_url(code, otc):
+    return f"https://tw.stock.yahoo.com/quote/{code}.{'TWO' if otc else 'TW'}/dividend"
+
+
+def moneydj_url(code):
+    return f"https://www.moneydj.com/etf/x/basic/basic0005.xdjhtm?etfid={code}.tw"
+
+
+def est_sources_enabled():
+    raw = os.environ.get("DIV_ESTIMATE_SOURCES", "")
+    names = {"yahoo": YAHOO, "moneydj": MONEYDJ}
+    return [names[x] for x in ("yahoo", "moneydj") if x in {p.strip().lower() for p in raw.split(",")}]
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *a, **k):
+        return None                           # 3xx 直接當失敗，不跟轉址（轉址也算一次請求）
+
+
+def _est_http(url):
+    """單次 GET（不跟轉址、不重試、逾時即止）。回 (HTTP 狀態, bytes)；網路／逾時例外往上丟。測試以替身取代這個函式。"""
+    opener = urllib.request.build_opener(_NoRedirect, urllib.request.HTTPSHandler(context=ssl_ctx()))
+    req = urllib.request.Request(url, headers={"User-Agent": HEADERS["User-Agent"]})
+    try:
+        with opener.open(req, timeout=EST_TIMEOUT_S) as r:
+            return r.status, r.read()
+    except urllib.error.HTTPError as e:
+        return e.code, b""
+
+
+def _undefined_to_null(s):
+    """SSR 內嵌物件含 JavaScript undefined：只在字串外改成 null，不 eval。"""
+    out, i, inside, esc, n = [], 0, False, False, len(s)
+    while i < n:
+        c = s[i]
+        if inside:
+            out.append(c)
+            if esc:
+                esc = False
+            elif c == "\\":
+                esc = True
+            elif c == '"':
+                inside = False
+            i += 1
+            continue
+        if c == '"':
+            inside = True
+        if c == "u" and s.startswith("undefined", i) and not (i and (s[i - 1].isalnum() or s[i - 1] == "_")):
+            out.append("null"); i += 9
+            continue
+        out.append(c); i += 1
+    return "".join(out)
+
+
+_AMT_TXT_RE = re.compile(r"^[0-9]+(\.[0-9]+)?$")
+_YH_EXDATE_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})T00:00:00\+08:00$")
+
+
+def _pos_amount(txt):
+    if not isinstance(txt, str) or not _AMT_TXT_RE.match(txt.strip()):
+        return None
+    v = float(txt)
+    return v if v > 0 and math.isfinite(v) else None
+
+
+def parse_yahoo(raw, code, otc):
+    """('ok', rows)＝目標 QuoteDividendStore key 下的 dividends 陣列；('bad', 原因)＝不是可用的股利頁（維護／驗證／改版）。"""
+    try:
+        s = raw.decode("utf-8")
+        marker = "root.App.main = "
+        if s.count(marker) != 1:
+            return "bad", f"root.App.main ×{s.count(marker)}"
+        obj, _ = json.JSONDecoder().raw_decode(_undefined_to_null(s.split(marker, 1)[1]))
+        store = obj["context"]["dispatcher"]["stores"]["QuoteDividendStore"]
+        node = store[f"dividend-combineCashAndStock--payYear-{code}.{'TWO' if otc else 'TW'}-true"]
+        rows = node["data"]["dividends"]
+        if not isinstance(rows, list):
+            return "bad", "dividends 不是陣列"
+        return "ok", rows
+    except (UnicodeDecodeError, ValueError, KeyError, TypeError, IndexError) as e:
+        return "bad", f"{type(e).__name__}: {e}"[:160]
+
+
+_EMPTY_AMT = ("-", "")       # 頁面合法空值（尚未公布）；其他不能判定的金額字串＝格式損壞
+
+
+def _legal_empty(txt):
+    return isinstance(txt, str) and txt.strip() in _EMPTY_AMT
+
+
+def _valid_iso_day(s):
+    try:
+        return datetime.date.fromisoformat(s).isoformat() == s
+    except (TypeError, ValueError):
+        return False
+
+
+def yahoo_event(rows, code, ex_date):
+    """目標基金＋目標除息日的 SUB 列。回 ('found', 金額, 原列) ／ ('absent', None, None) ／ ('conflict', 金額集合, 原列們)
+    ／ ('bad', 原因, None)。
+    R1 F1：整張表先逐列核對結構——頁面既有的年度合計列（recordType=YEAR，symbol 為空或本檔）照常略過；
+    SUB 列必須是本檔、exDate 是合法日期、現金欄是正額或合法空值（'-'／''）。任何一列不能判定 → bad（暫時失敗），
+    不能略過後當成「事件不存在」去撤回舊預估；只有整張表都合法、且目標事件確實不存在或合法空值時才 absent。"""
+    hits = []
+    for r in rows:
+        if not isinstance(r, dict):
+            return "bad", "股利表有非物件列", None
+        rt = r.get("recordType")
+        if rt == "YEAR":
+            if r.get("symbol") not in (None, code):
+                return "bad", f"年度列代號不是本檔：{r.get('symbol')!r}", None
+            continue
+        if rt != "SUB":
+            return "bad", f"未知列型：{rt!r}", None
+        if r.get("symbol") != code:
+            return "bad", f"目標 key 內出現其他代號：{r.get('symbol')!r}", None
+        m = _YH_EXDATE_RE.match(r["exDate"]) if isinstance(r.get("exDate"), str) else None
+        if not m or not _valid_iso_day(m.group(1)):
+            return "bad", f"事件列除息日無法判讀：{r.get('exDate')!r}", None
+        exd = r.get("exDividend")
+        cash = exd.get("cash") if isinstance(exd, dict) else None
+        v = _pos_amount(cash)
+        if v is None and not _legal_empty(cash):
+            return "bad", f"事件列現金欄無法判讀：{cash!r}", None
+        if m.group(1) == ex_date and v is not None:
+            hits.append((v, {"symbol": r["symbol"], "recordType": "SUB", "exDate": r["exDate"],
+                             "period": r.get("period") if isinstance(r.get("period"), str) else "", "cash": cash}))
+    vals = {v for v, _ in hits}
+    if len(vals) == 1:
+        return "found", vals.pop(), hits[0][1]
+    if len(vals) > 1:
+        return "conflict", sorted(vals), [h for _, h in hits]
+    return "absent", None, None
+
+
+_MDJ_TABLE_RE  = re.compile(r'<table[^>]*\bid="ctl00_ctl00_MainContent_MainContent_gvTbl"[^>]*>(.*?)</table>', re.S | re.I)
+_MDJ_ACTION_RE = re.compile(r'<form[^>]*\baction="\./basic0005\.aspx\?etfid=([0-9A-Za-z]+)\.tw"', re.I)
+_MDJ_HEAD      = ["配息基準日", "除息日", "登記日", "發放日", "幣別", "配息總額", "年化配息率(%)"]
+_MDJ_DATE_RE   = re.compile(r"^(\d{4})/(\d{1,2})/(\d{1,2})$")
+
+
+def _cell(x):
+    return _html.unescape(TAG_RE.sub("", x)).replace("\xa0", " ").strip()
+
+
+def parse_moneydj(raw, code):
+    """('ok', rows)＝本檔（表單 etfid 與標題〈代號.TW〉）的配息記錄表、表頭完全相符；col01＝配息基準日，col02＝除息日。"""
+    try:
+        s = raw.decode("utf-8")
+    except UnicodeDecodeError as e:
+        return "bad", f"UnicodeDecodeError: {e}"[:160]
+    act = _MDJ_ACTION_RE.findall(s)
+    if len(act) != 1 or act[0].upper() != code.upper() or f"〈{code}.TW〉" not in s.upper():
+        return "bad", f"頁面身分不是 {code}（etfid={act[:2]}）"
+    tables = _MDJ_TABLE_RE.findall(s)
+    if len(tables) != 1:
+        return "bad", f"配息記錄表 ×{len(tables)}"
+    head = [_cell(x) for x in re.findall(r"<th[^>]*>(.*?)</th>", tables[0], re.S | re.I)]
+    if head != _MDJ_HEAD:
+        return "bad", f"表頭不符：{head[:7]}"
+    body = re.search(r"<tbody[^>]*>(.*?)</tbody>", tables[0], re.S | re.I)
+    if not body:
+        return "bad", "缺 tbody"
+    rows = []
+    for tr in re.findall(r"<tr[^>]*>(.*?)</tr>", body.group(1), re.S | re.I):
+        tds = [_cell(x) for x in re.findall(r"<td[^>]*>(.*?)</td>", tr, re.S | re.I)]
+        if len(tds) != 7:
+            return "bad", f"資料列欄數 {len(tds)}"
+        m = _MDJ_DATE_RE.match(tds[1])
+        try:
+            ex = datetime.date(int(m.group(1)), int(m.group(2)), int(m.group(3))).isoformat() if m else None
+        except ValueError:
+            ex = None
+        # R1 F1：除息日（col02）不是合法日期、幣別空白、金額不是正額也不是合法空值 → 整頁 bad（暫時失敗），
+        # 不略過該列再把目標事件判成「不存在」
+        if ex is None:
+            return "bad", f"除息日無法判讀：{tds[1]!r}"
+        if not tds[4]:
+            return "bad", "幣別空白"
+        if _pos_amount(tds[5]) is None and not _legal_empty(tds[5]):
+            return "bad", f"配息總額無法判讀：{tds[5]!r}"
+        rows.append({"base_date": tds[0], "ex_date": ex, "ex_date_text": tds[1], "currency": tds[4], "amount_text": tds[5]})
+    return "ok", rows
+
+
+def moneydj_event(rows, code, ex_date):
+    hits = [(v, {"code": code, "base_date": r["base_date"], "ex_date": r["ex_date"], "currency": r["currency"], "amount": r["amount_text"]})
+            for r in rows if r["ex_date"] == ex_date and r["currency"] == "台幣"
+            for v in [_pos_amount(r["amount_text"])] if v is not None]
+    vals = {v for v, _ in hits}
+    if len(vals) == 1:
+        return "found", vals.pop(), hits[0][1]
+    if len(vals) > 1:
+        return "conflict", sorted(vals), [h for _, h in hits]
+    return "absent", None, None
 
 
 def fetch_moneydj_dividend(code: str, ex_date_str: str) -> float:
-    """
-    從 MoneyDJ ETF 基本資料頁解析配息金額。
-    以 CSS class col01（除息日）配對 col07（配息金額），不依賴中文關鍵字。
-    ex_date_str: 預期除息日 (YYYY-MM-DD)，用來選最接近的紀錄。
-    回傳 > 0 表示找到；0.0 表示無資料或解析失敗。
-    """
-    url = f"https://www.moneydj.com/etf/x/basic/basic0005.xdjhtm?etfid={code}.tw"
+    """相容舊呼叫：單次讀 MoneyDJ，只採除息日（col02）＝目標除息日的正額；不再當補查來源（見 estimate_round）。"""
     try:
-        req = urllib.request.Request(url, headers=_MDJ_HEADERS)
-        with urllib.request.urlopen(req, timeout=15, context=ssl_ctx()) as r:
-            raw = r.read()
-        # 頁面是 Big5，但日期/數字是 ASCII，用 replace 不影響定位
-        html = raw.decode("utf-8", errors="replace")
-
-        # 收集所有 col01 日期（位置, 日期）
-        dates = [
-            (m.start(), datetime.date(*map(int, m.group(1).split("/"))))
-            for m in _MDJ_DATE_COL_RE.finditer(html)
-        ]
-        # 收集所有 col07 金額（位置, 金額）—— 只取 ETF 配息合理範圍 0.005~9.99
-        amts = []
-        for m in _MDJ_AMT_COL_RE.finditer(html):
-            try:
-                a = float(m.group(1))
-                if 0.005 < a < 10.0:
-                    amts.append((m.start(), a))
-            except ValueError:
-                pass
-
-        if not dates or not amts:
-            print(f"  [MoneyDJ] {code} col01/col07 未找到資料", file=sys.stderr)
-            return 0.0
-
-        # 每個 col01 日期，配對其後最近的 col07 金額（同一 row）
-        pairs = []
-        for d_pos, d_date in dates:
-            after = [(p, a) for p, a in amts if p > d_pos]
-            if not after:
-                continue
-            nearest_pos, nearest_amt = min(after, key=lambda x: x[0] - d_pos)
-            # 確保是同一 <tr>：金額在日期後 1500 bytes 內（一個 row 通常 < 500 bytes，留 buffer）
-            if nearest_pos - d_pos < 1500:
-                pairs.append((d_date, nearest_amt))
-
-        if not pairs:
-            print(f"  [MoneyDJ] {code} 日期金額配對失敗", file=sys.stderr)
-            return 0.0
-
-        # 同一期：只採日期＝目標除息日的紀錄（不再 ±45 天找最近、不再退回最新一筆）
-        try:
-            ex_dt = datetime.date.fromisoformat(ex_date_str)
-        except (TypeError, ValueError):
-            return 0.0
-        same = {a for d, a in pairs if d == ex_dt}
-        return same.pop() if len(same) == 1 else 0.0
-
+        st, raw = _est_http(moneydj_url(code))
     except Exception as e:
         print(f"  [MoneyDJ] {code} 失敗：{e}", file=sys.stderr)
-    return 0.0
+        return 0.0
+    ok, rows = parse_moneydj(raw, code) if st == 200 else ("bad", st)
+    if ok != "ok":
+        return 0.0
+    r, v, _ = moneydj_event(rows, code, ex_date_str)
+    return v if r == "found" else 0.0
+
+
+def _check_one(source, code, ex_date, otc):
+    """回 (結果, 證據或原因)。結果：found／absent／conflict／fail。"""
+    url = yahoo_url(code, otc) if source == YAHOO else moneydj_url(code)
+    at = _now()
+    try:
+        status, raw = _est_http(url)
+    except Exception as e:
+        return "fail", f"{type(e).__name__}: {e}"[:160], url, at
+    if status != 200:
+        return "fail", f"HTTP {status}", url, at
+    ok, rows = parse_yahoo(raw, code, otc) if source == YAHOO else parse_moneydj(raw, code)
+    if ok != "ok":
+        return "fail", rows, url, at
+    res, val, rec = yahoo_event(rows, code, ex_date) if source == YAHOO else moneydj_event(rows, code, ex_date)
+    if res == "bad":
+        return "fail", val, url, at                     # 結構不能判定＝暫時失敗，不是來源撤回
+    if res == "found":
+        return "found", {"source": source, "url": url, "source_term": EST_TERMS[source], "value": val,
+                         "checked_at": _iso(at), "sha256": hashlib.sha256(raw).hexdigest(), "record": rec}, url, at
+    return res, (val if res == "conflict" else None), url, at
+
+
+def _otc_evidence():
+    """已驗商品市場證據：etf_pool_cache.json 新格式列的 is_otc（ISIN 上市／上櫃區段）。讀不到或格式不符 → {}（該檔不查 Yahoo）。"""
+    try:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import product_policy
+        rows = json.loads(product_policy.EVIDENCE_FILE.read_text(encoding="utf-8"))
+        product_policy.validate_evidence_rows(rows)
+        return {r["code"]: r["is_otc"] for r in rows if isinstance(r, dict) and isinstance(r.get("is_otc"), bool)}
+    except Exception as e:
+        print(f"  [EST] 讀不到商品市場證據（{type(e).__name__}），本輪不查 Yahoo", file=sys.stderr)
+        return {}
+
+
+EST_ROUND_MAX = datetime.timedelta(minutes=15)   # 一輪 writer 的時間上限（20 請求 ×（逾時 15 秒＋間隔 1 秒）≈ 5.3 分，留餘裕）
+
+
+def _fresh(evs, now):
+    """now＝本輪完成時間。滿 72 小時即逾期（與 MIS expires_at <= now 一致）；晚於完成時間的 checked_at 不可能是真的查核 → 丟棄。"""
+    out = []
+    for ev in evs or []:
+        try:
+            t = datetime.datetime.fromisoformat(ev["checked_at"])
+        except (KeyError, TypeError, ValueError):
+            continue
+        if t.tzinfo is not None and now - EST_TTL < t <= now:
+            out.append(ev)
+    return out
+
+
+def _apply_estimate(entry, evidence, now, code):
+    """依目前有效證據決定 entry 的預估狀態（沒有官方正額時才呼叫）。"""
+    for k in ("amount_state", "estimate"):
+        entry.pop(k, None)
+    evs = _fresh(evidence, now)
+    vals = {ev["value"] for ev in evs}
+    if len(vals) == 1:
+        v = vals.pop()
+        first = min(datetime.datetime.fromisoformat(ev["checked_at"]) for ev in evs)
+        entry.update({"amount": v, "amount_source": EST_SOURCE_LABEL, "amount_period": entry["ex_dividend_date"],
+                      "amount_state": "estimate",
+                      "estimate": {"code": code, "ex_dividend_date": entry["ex_dividend_date"], "value": v,
+                                   "expires_at": _iso(first + EST_TTL), "evidence": sorted(evs, key=lambda e: e["source"])}})
+        return "estimate"
+    if entry.get("amount_source") == EST_SOURCE_LABEL:
+        entry.update({"amount": None, "amount_source": None})
+        entry.pop("amount_period", None)
+    return "conflict" if len(vals) > 1 else "unknown"
+
+
+EST_RESULT_CAL_SOURCE = "TWSE 收益分配公告（實際配發金額）"   # 與 official_frequency.RESULT_CAL_SOURCE 相同（R3）
+
+
+def _est_official(entry):
+    """官方正額（TWSE bulk／逐檔、TPEx、R3 官方實際配發公告）→ 不進預估、直接取代。"""
+    src = entry.get("amount_source")
+    amt = entry.get("amount")
+    return (isinstance(amt, (int, float)) and not isinstance(amt, bool) and amt > 0
+            and (is_official_amount_source(src) or src in ("TPEx", EST_RESULT_CAL_SOURCE) or "tpex_evidence" in entry))
+
+
+def estimate_round(candidates, conflicts, old_etfs, pool, today):
+    """全池預估一輪：建待辦 → 公平排序 → 在請求上限內查 → 依證據更新 entry。回傳 _meta.estimate_round。"""
+    now = _now()
+    sources = est_sources_enabled()
+    otc_map = _otc_evidence() if YAHOO in sources else {}
+    queue, official, attempted, deferred = [], [], [], []
+    for code, entry in candidates.items():
+        ex = entry.get("ex_dividend_date")
+        if code in conflicts or not isinstance(ex, str) or ex < today.isoformat():
+            continue
+        old = old_etfs.get(code) if isinstance(old_etfs.get(code), dict) else {}
+        same = old.get("ex_dividend_date") == ex                     # 官方日期變動 → 舊預估與輪替紀錄全部失效
+        if _est_official(entry):
+            if same and old.get("amount_state") == "estimate" and entry.get("amount") != (old.get("estimate") or {}).get("value"):
+                print(f"  [EST→OFFICIAL] {code} {ex} 官方 {entry.get('amount')} 取代預估 {(old.get('estimate') or {}).get('value')}")
+            for k in ("amount_state", "estimate", "estimate_check"):
+                entry.pop(k, None)
+            official.append(code)
+            continue
+        if entry.get("amount") is not None and entry.get("amount_source") != EST_SOURCE_LABEL:
+            continue                                                 # FinMind／人工等同期參考金額：沿用既有語意，不進預估
+        entry["estimate_check"] = dict(old["estimate_check"]) if same and isinstance(old.get("estimate_check"), dict) else {}
+        entry["_est_evidence"] = list(((old.get("estimate") or {}).get("evidence") or [])) if same else []
+        queue.append(code)
+
+    def key(code):
+        e, ex = candidates[code], candidates[code]["ex_dividend_date"]
+        last = e["estimate_check"].get("last_attempt") or ""
+        near = (datetime.date.fromisoformat(ex) - today).days <= EST_NEAR_DAYS
+        return (last, not near, ex, code)                            # 未查／最久未嘗試優先，其次近期，再依日期
+
+    queue.sort(key=key)
+    used, last_req = 0, None
+    for code in queue:
+        entry = candidates[code]
+        ex = entry["ex_dividend_date"]
+        srcs = [s for s in sources if s != YAHOO or code in otc_map]
+        if not srcs:
+            continue
+        if used + len(srcs) > EST_BUDGET:
+            deferred.append(code)
+            continue
+        results = {}
+        for s in srcs:
+            if last_req is not None:
+                wait = EST_GAP_S - (time.monotonic() - last_req)
+                if wait > 0:
+                    time.sleep(wait)
+            res = _check_one(s, code, ex, otc_map.get(code, False))
+            last_req = time.monotonic(); used += 1
+            results[s] = res
+        evs = {ev["source"]: ev for ev in entry["_est_evidence"]}
+        summary = []
+        for s, (res, val, url, at) in results.items():
+            summary.append(f"{s}:{res}")
+            if res == "found":
+                evs[s] = val
+            elif res in ("absent", "conflict"):
+                evs.pop(s, None)                                     # 完整有效回應：該源撤回／無金額／自相矛盾 → 不再採用
+            # fail：暫時失敗，不冒稱撤回，舊證據照 72 小時規則
+        entry["_est_evidence"] = list(evs.values())
+        any_found = any(r[0] == "found" for r in results.values())
+        ck = entry["estimate_check"]
+        done = _now()                                                # 該檔請求全部完成的時間（≥ 各來源 checked_at）
+        ck["last_attempt"] = _iso(done)
+        ck["attempts"] = int(ck.get("attempts") or 0) + 1
+        ck["last_result"] = "found" if any_found else ("fail" if all(r[0] == "fail" for r in results.values()) else
+                                                        "conflict" if any(r[0] == "conflict" for r in results.values()) else "absent")
+        if any_found:
+            ck["last_success"] = _iso(done)
+        attempted.append({"code": code, "ex_dividend_date": ex, "results": summary})
+        print(f"  [EST] {code} {ex} → {', '.join(summary)}")
+
+    fin = _now()                                                     # 本輪完成時間：72 小時與時序都以它判定
+    for code in queue:
+        entry = candidates[code]
+        state = _apply_estimate(entry, entry.pop("_est_evidence"), fin, code)
+        if state == "conflict":
+            entry["estimate_check"]["last_result"] = "conflict"
+            print(f"  [EST-CONFLICT] {code} {entry['ex_dividend_date']} 第三方來源金額互相矛盾 → 未知")
+        if not entry["estimate_check"]:
+            entry.pop("estimate_check")
+    no_event = sorted(set(pool) - set(candidates))
+    return {"at": _iso(now), "finished_at": _iso(fin), "sources_enabled": sources, "budget": EST_BUDGET, "requests": used,
+            "per_call_limit_note": "上限為每次 writer 呼叫；workflow 重來時每次各自計算",
+            "queue": len(queue), "attempted": attempted, "deferred": deferred, "official": sorted(official),
+            "no_official_event": no_event}
 
 
 # ── 收錄母體：本輪有效 _base.json 全池 ─────────────────────────────
@@ -472,20 +820,12 @@ def main():
                     entry.update(manual_for(code, ex_date))
                     print(f"  [MANUAL] {code} 自動源查無，套用同一除息日的人工確認值 {entry['amount']}")
                 else:
-                    # Source 4: MoneyDJ HTML 解析
-                    time.sleep(0.5)
-                    mj_amt = fetch_moneydj_dividend(code, ex_date)
-                    if mj_amt > 0:
-                        entry["amount"]        = mj_amt
-                        entry["amount_source"] = "MoneyDJ"
-                        entry["amount_period"] = ex_date
-                        print(f"  [MoneyDJ] {code} {mj_amt:.4f} 元")
-                    else:
-                        entry["amount"]        = None
-                        entry["amount_source"] = None
-                        print(f"  [NO DATA] {code} 除息日 {ex_date}，距今 {days_left} 天，所有來源查無金額")
-                        if days_left <= ALERT_DAYS:
-                            alerts.append((code, entry.get("name", code), ex_date, days_left))
+                    # MoneyDJ 改由全池預估流程（同一請求上限、同一除息日核對 col02）處理，這裡不再另打
+                    entry["amount"]        = None
+                    entry["amount_source"] = None
+                    print(f"  [NO DATA] {code} 除息日 {ex_date}，距今 {days_left} 天，官方／FinMind／人工查無金額")
+                    if days_left <= ALERT_DAYS:
+                        alerts.append((code, entry.get("name", code), ex_date, days_left))
 
     if alerts:
         lines = ["⚠️ 配息金額查無通知"]
@@ -521,6 +861,8 @@ def main():
                                   f"不帶到新除息日 {entry['ex_dividend_date']}")
                         continue
                     src = old.get("amount_source") or ""
+                    if old.get("amount_state") == "estimate" or src == EST_SOURCE_LABEL:
+                        continue                       # 預估有自己的複查／72 小時規則（estimate_round），不當成保留前值
                     if valid and not is_official_amount_source(src) and old.get("amount_period") != entry["ex_dividend_date"]:
                         print(f"  [NO-KEEP] {code} 舊參考金額 {old_amt}（{src or '未標示'}）沒有同一期證據，不保留")
                         continue
@@ -545,6 +887,15 @@ def main():
         except Exception as e:
             print(f"  [KEEP] 讀取舊檔失敗: {e}", file=sys.stderr)
 
+    # 全池第三方預估（官方正額優先；同基金同除息日；公平輪替；72 小時）
+    old_for_est = {}
+    if OUT.exists():
+        try:
+            old_for_est = (json.load(open(OUT, encoding="utf-8")).get("etfs") or {})
+        except Exception as e:
+            print(f"  [EST] 讀舊檔失敗，預估狀態從頭開始：{e}", file=sys.stderr)
+    est_meta = estimate_round(candidates, conflicts, old_for_est, pool, today)
+
     # 印出結果
     print(f"\n[DIV-CAL] 全池有公告：{len(candidates)} 支")
     for code, d in sorted(candidates.items(), key=lambda x: x[1]["ex_dividend_date"]):
@@ -553,12 +904,26 @@ def main():
         src_str = d.get("amount_source") or "--"
         print(f"  {code:8s}  {d['name']:<22s}  {d['ex_dividend_date']}  {amt_str}  [{src_str}]")
 
+    # 來源敘述（R1）：官方開放資料說明只適用 TWSE 官方來源；第三方另列實際來源與取用條件，不宣稱已取得授權。
+    used_third = sorted({ev["source"] for d in candidates.values() if d.get("amount_state") == "estimate"
+                         for ev in d["estimate"]["evidence"]})
+    used_fm = any(str(d.get("amount_source") or "").startswith("FinMind") for d in candidates.values())
     output = {
         "_meta": {
             "last_updated": today_str,
-            "sources":      "TWSE ETFortune → TWSE per-ETF → FinMind → MoneyDJ",
+            "sources":      " → ".join(["TWSE ETFortune", "TWSE per-ETF"] + (["FinMind"] if used_fm else [])
+                                       + [f"第三方預估：{s}" for s in used_third]),
             "source_url":   BASE_URL,
-            "license":      "政府開放資料 (data.gov.tw/license)",
+            "source_urls":  [BASE_URL] + (["https://api.finmindtrade.com/api/v4/data"] if used_fm else [])
+                            + [THIRD_PARTY_TERMS[s]["page"] for s in used_third],
+            "license":      "TWSE 官方資料：政府開放資料 (data.gov.tw/license)；不適用於第三方預估金額",
+            "license_scope": "official-only",
+            "third_party": {
+                "enabled": est_meta["sources_enabled"],
+                "used":    [dict(THIRD_PARTY_TERMS[s], source=s) for s in used_third],
+                "note":    "第三方頁面金額只作預估顯示，未取得資料授權；各來源條款限制未經同意的自動化存取，啟用與否依正式發布方案",
+            },
+            "estimate_round": est_meta,
         },
         "etfs": candidates,
     }

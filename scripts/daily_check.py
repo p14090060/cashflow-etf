@@ -965,9 +965,15 @@ def apply_distribution_results(decisions, info_map, cal_map, div_cal):
             if entry.get("ex_dividend_date") != f["ex_date"]:
                 continue
             old = entry.get("amount")
-            if old is None:
+            if old is None or not official_frequency.calendar_amount_official(entry):
+                # R1：同基金同除息日的可信官方實際配發，取代空白或低優先參考金額（第三方預估／FinMind／人工）；
+                # 這不是兩份官方衝突，不發告警。已是官方正額（TWSE／TPEx／本機制）者走下面原本的保守處理。
+                if old is not None:
+                    print(f"[DIST-RESULT] {code} 日曆 {f['ex_date']} 參考金額 {old}（{entry.get('amount_source')}）由官方實際配發 {f['amount']} 取代")
                 entry["amount"] = f["amount"]
                 entry["amount_source"] = official_frequency.RESULT_CAL_SOURCE
+                for k in ("amount_period", "amount_state", "estimate", "estimate_check"):
+                    entry.pop(k, None)
                 changed = True
                 print(f"[DIST-RESULT] {code} 日曆 {f['ex_date']} 填入官方實際配發金額 {f['amount']}")
             elif old != f["amount"]:
@@ -1093,7 +1099,7 @@ def main():
     state      = load(DAILY_STATE) or {}
     decisions = official_frequency.recover_distribution_decisions(
         policy_etfs, info_map, state, recovery.get("statement"),
-        datetime.datetime.fromtimestamp(now_ts, tz8).date(), now_ts)
+        datetime.datetime.fromtimestamp(now_ts, tz8).date(), now_ts, cal_events=cal_map)   # R1：既有日曆只供排序
     print("[DISTRIBUTION] " + json.dumps(decisions, ensure_ascii=False))
     if decisions["adopted"] or decisions.get("results"):
         div_info["etfs"] = info_map

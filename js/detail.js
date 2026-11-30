@@ -105,6 +105,19 @@ function _dvView(e, c) {
                amtNote: '官方實際配發金額（TWSE 收益分配公告，已核對同一除息日）', calc: true, calcNote: '依官方公告金額試算' };
     }
     if (c.amount_source === (typeof DIST_RESULT_CAL_SOURCE === 'string' ? DIST_RESULT_CAL_SOURCE : '')) amt = null;
+    // 投信預估（官方公告的預估）：同代號同除息日已核公告；明示非實際配發、附公告來源；試算依投信預估金額
+    if (amt != null && typeof calIsOfficialEstimate === 'function' && calIsOfficialEstimate(c)) {
+      return { st: 'O1', label: '官方公告', date: offIso, past: false, amount: amt, estimate: true, estLabel: '投信預估',
+               srcUrl: c.official_estimate.source_url,
+               amtNote: calOfficialEstText(c, today) + '，正式金額公告後以正式金額為準',
+               calc: true, calcNote: '依投信預估金額試算（非實際配發金額）' };
+    }
+    // 全池第三方預估：同一除息事件的第三方網站金額，明示預估、來源與查核時間；試算明講依預估，不稱官方
+    if (amt != null && typeof calIsEstimate === 'function' && calIsEstimate(c)) {
+      return { st: 'O1', label: '官方公告', date: offIso, past: false, amount: amt, estimate: true,
+               amtNote: calEstText(c) + '，官方公告後以官方金額為準',
+               calc: true, calcNote: '依預估金額試算（非官方公告金額）' };
+    }
     // D4：source=official 只代表除息日是官方公告；現有欄位證明不了金額是「本次」官方公告金額
     // （TWSE 逐檔查詢不綁除息日、保留前值、FinMind 只比數值），一律稱參考金額並寫出來源（說明見 render.js calAmtSrcText）
     const srcTxt = typeof calAmtSrcText === 'function' ? calAmtSrcText(c) : '金額來源：' + (c.amount_source || '未標示');
@@ -197,8 +210,9 @@ function _dtDivHtml(e) {
   let h = _dtRow('配息方式', _dtEsc(e.div_frequency || '--')
             + ' <span class="dt-tag">' + (verified ? '人工核實' : '配息資料尚待補齊') + '</span>')
         + _dtRow('除息日', _dtEsc(dateTxt) + ' <span class="dt-tag">' + _dtEsc(dv.label) + '</span>')
-        + _dtRow('金額', (dv.amount != null ? '<b>' + dv.amount + ' 元／股</b>' : '—')
-            + '<div class="dt-sub">' + _dtEsc(dv.amtNote) + '</div>')
+        + _dtRow('金額', (dv.amount != null ? '<b>' + (dv.estimate ? (dv.estLabel || '預估') + ' ' + Number(dv.amount).toFixed(3) : dv.amount) + ' 元／股</b>' : '—')
+            + '<div class="dt-sub">' + _dtEsc(dv.amtNote)
+            + (dv.srcUrl ? ' <a href="' + _dtEsc(dv.srcUrl) + '" target="_blank" rel="noopener">公告原文</a>' : '') + '</div>')
         + _dtYieldRows(e)
         + _dtNoDistHtml(e);
   if ('div_months' in e) {

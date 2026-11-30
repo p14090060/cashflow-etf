@@ -1266,13 +1266,29 @@ def parse_distribution_decision(body, code, full_name, frequency, url, today):
 RESULT_SCHEMA = 1
 RESULT_MAX_PERIODS, RESULT_MAX_UNLINKED, RESULT_MAX_CONFLICTS, RESULT_MAX_TEXT = 6, 4, 4, 8000
 RESULT_CAL_SOURCE = "TWSE 收益分配公告（實際配發金額）"
+ESTIMATE_CAL_SOURCE = "TWSE 收益分配公告（投信預估）"      # 2026-11-30：市場日曆 amount_state=official_estimate 的來源字串
+NOTICE_PARSER_VERSION = 2                                  # 1＝僅評價型句型；2＝加一般 ETF 預估句型與元整 actual
+REJUDGE_MAX_AGE_DAYS = 60                                  # 舊版本讀過的同一份公告只在公告日 60 天內重判
+URGENT_EX_DAYS = 7                                         # R1：日曆已有官方除息日、今天起 7 日內、尚無官方正額 → 該檔待讀公告優先
+URGENT_SLOTS = 3                                           # R1：每輪 4 份單篇中近期缺額最多占 3 份，至少留 1 份給最久未查的主佇列／回補
+_CAL_OFFICIAL_RE = re.compile(r"^(TWSE|TWSE × FinMind 核實|TWSE（FinMind 差異 [0-9]+%）)(（保留前值）)?$")
+
+
+def calendar_amount_official(entry):
+    """日曆那筆是否已是官方正額（TWSE bulk／逐檔、TPEx、R3 官方實際配發公告）；其他（第三方預估、FinMind、人工）＝低優先參考金額。
+    與 fetch_dividend_calendar._est_official／mis_fetcher._cal_amount_official 同一組來源字串。"""
+    if not isinstance(entry, dict):
+        return False
+    src, amt = entry.get("amount_source"), entry.get("amount")
+    return isinstance(amt, (int, float)) and not isinstance(amt, bool) and amt > 0 and (
+        (isinstance(src, str) and _CAL_OFFICIAL_RE.match(src) is not None) or src in ("TPEx", RESULT_CAL_SOURCE) or "tpex_evidence" in entry)
 _NOPAY_RE = r"評價結果(?:決定(?:本基金)?(?:本次將|當次收益)?(?:不予分配(?:收益)?|收益不予分配)|不進行收益分配之發放)"   # 與 parse_distribution_decision 相同
 _ROC = r"([0-9]{3})/([0-9]{2})/([0-9]{2})"
 _AMT = r"([0-9]{1,4}(?:\.[0-9]{1,6})?)"
 _ITEMS_TAIL = (r"3\.停止受益人名簿記載變更起日期:" + _ROC + r"4\.停止受益人名簿記載變更訖日期:" + _ROC +
                r"5\.收益分配基準日:" + _ROC + r"6\.除息交易日:" + _ROC + r"7\.收益分配發放日:" + _ROC + r"8\.分配收益標準")
 _EST_RE = re.compile(r"1\.停止受益人名簿記載變更之事由:(.*?)2\.現金收益公布日期:" + _ROC + _ITEMS_TAIL)
-_ACT_RE = re.compile(r"1\.停止受益人名簿記載變更之事由:(.*?)2\.每受益權單位配發金額:新臺幣" + _AMT + r"元。?" + _ITEMS_TAIL)
+_ACT_RE = re.compile(r"1\.停止受益人名簿記載變更之事由:(.*?)2\.每受益權單位配發金額:新臺幣" + _AMT + r"元(?:整)?。?" + _ITEMS_TAIL)   # 「元整」：00406A 真原件
 _EST_FIELDS = ("valuation_date", "year", "cash_publish_date", "book_close_start", "book_close_end", "record_date",
                "ex_date", "pay_date", "estimate_amount")
 _ACT_FIELDS = ("year", "book_close_start", "book_close_end", "record_date", "ex_date", "pay_date", "amount")
@@ -1281,6 +1297,63 @@ _NOTICE_KEYS = {"stage", "url", "company", "seq", "announced_date", "sha256", "s
 _PERIOD_KEYS = {"valuation_date", "status", "reason", "no_pay", "estimate", "actual", "conflicts", "correction"}
 _VIEW_KEYS = {"valuation_date", "status", "reason", "announced_date", "ex_date", "record_date", "pay_date", "amount", "source_url",
               "evidence", "revoked_ex_dates"}
+
+
+# 全池一般 ETF 第17款「收益分配評價結果／預估收益分配事項」（2026-11-30，c-official-estimate-implementation/CONTRACT.md）
+# 第1項的日期只認下列已有真原件的句型（各自錨定「評價日／收益分配決定日」語意），不抽任意日期；第1項其他日期一律須相同。
+_R = r"([0-9]{3})/([0-9]{2})/([0-9]{2})"
+_RY = r"([0-9]{3})年([0-9]{1,2})月([0-9]{1,2})日"
+_GEN_VAL_FORMS = (
+    ("decision_date_paren", re.compile(r"以收益分配決定做成日\(" + _R + r"\)本基金淨資產價值進行收益分配之評價結果")),        # 元大 00713／00940
+    ("valuation_or_decision", re.compile(r"以評價日或作成收益分配決定日" + _R + r"，依本基金淨資產價值進行收益分配之評價")),  # 群益 00919／00946
+    ("valuation_nav_ymd", re.compile(r"以評價日之淨資產價值進行" + _RY + r"收益分配之評價結果")),                           # 野村 00944／00972／00999A
+    ("fund_nav_date", re.compile(r"本基金以" + _R + r"淨資產價值進行收益分配之評價結果")),                                   # 摩根 00401A
+    ("valuation_or_decision_made", re.compile(r"以評價日或收益分配決定做成日" + _R + r"淨資產價值進行收益分配之評價結果")),    # 國泰 00400A
+)
+_GEN_ACT_VAL = re.compile(r"於評價日\(" + _R + r"\)依本基金淨資產價值進行收益分配之評價")                                   # 中信 00406A actual
+_EST_AMT_FORMS = (re.compile(r"預估配發金額為新臺幣" + _AMT + r"元"), re.compile(r"預計配發金額每受益權單位為新臺幣" + _AMT + r"元"))
+_ITEM9_DATE_FORMS = (re.compile(r"依(?:" + _R + r"|" + _RY + r")止之"), re.compile(r"經(?:" + _R + r"|" + _RY + r")收益分配評價後"))
+
+
+def _dates_in(text):
+    out = {_roc_date(*m) for m in re.findall(r"(?<![0-9])" + _R + r"(?![0-9])", text)}
+    out |= {_roc_date(*m) for m in re.findall(r"(?<![0-9])" + _RY, text)}
+    return out
+
+
+def _general_valuation(first, item9):
+    """一般 ETF 第1項的評價／決定日：恰好一種已知句型、恰好一次；第1項所有日期須同一天；第9項同類日期（依…止之／經…評價後）須一致。"""
+    hits = [(name, m) for name, rx in _GEN_VAL_FORMS for m in rx.finditer(first)]
+    if len(hits) != 1:
+        raise ValueError("estimate valuation form")
+    val = _roc_date(*hits[0][1].groups())
+    if _dates_in(first) != {val}:
+        raise ValueError("estimate section 1 has other dates")
+    for rx in _ITEM9_DATE_FORMS:
+        for m in rx.finditer(item9):
+            g = [x for x in m.groups() if x is not None]
+            if _roc_date(*g) != val:
+                raise ValueError("estimate item 9 valuation differs")
+    return val
+
+
+def _subject_year_ok(subject, val, year):
+    """主旨有年度就核對；有完整日期須等於評價日；有年月須同年月；沒有就依原文已核日期（不猜）。"""
+    for y in re.findall(r"(?<![0-9])([0-9]{3})年度", subject):
+        if int(y) != year:
+            return False
+    for d in _dates_in(subject):
+        if d != val:
+            return False
+    for y, mth in re.findall(r"(?<![0-9])([0-9]{3})年([0-9]{1,2})月(?![0-9]{1,2}日)", subject):
+        if (int(y) + 1911, int(mth)) != (val.year, val.month):
+            return False
+    return True
+
+
+def _item9(description):
+    i = description.find("9.其他應敘明事項")
+    return description[i:] if i >= 0 else ""
 
 
 class NoticeNotApplicable(ValueError):
@@ -1362,20 +1435,40 @@ def notice_fields(stage, subject, description, fund_name):
     if stage == "estimate":
         vals = re.findall(r"評價日\(([0-9]{3})年([0-9]{1,2})月([0-9]{1,2})日\)", first)
         years = re.findall(r"進行([0-9]{3})年度收益分配之評價結果", first)
-        amts = re.findall(r"預估配發金額為新臺幣" + _AMT + r"元", description)
-        if len(vals) != 1 or len(set(years)) != 1 or len(amts) != 1:
-            raise ValueError("estimate valuation/year/amount")
-        val = _roc_date(*vals[0])
-        out = {"valuation_date": val.isoformat(), "year": int(years[0]), "cash_publish_date": _roc_date(*g[1:4]).isoformat()}
+        if vals or years:                                # 原評價型句型（00949 真原件）：規則不變
+            amts = re.findall(r"預估配發金額為新臺幣" + _AMT + r"元", description)
+            if len(vals) != 1 or len(set(years)) != 1 or len(amts) != 1:
+                raise ValueError("estimate valuation/year/amount")
+            val = _roc_date(*vals[0])
+            year = int(years[0])
+        else:                                            # 一般 ETF 句型：評價日錨定、金額多處全數同值、主旨年度核對
+            val = _general_valuation(first, _item9(description))
+            year = val.year - 1911
+            texts = [m.group(1) for rx in _EST_AMT_FORMS for m in rx.finditer(description)]
+            if not texts or len({_amount(t) for t in texts}) != 1:
+                raise ValueError("estimate amount missing or inconsistent")
+            amts = texts
+            if not _subject_year_ok(subject, val, year):
+                raise ValueError("estimate subject year/date differs")
+        out = {"valuation_date": val.isoformat(), "year": year, "cash_publish_date": _roc_date(*g[1:4]).isoformat()}
         out.update(common); out["estimate_amount"] = _amount(amts[0])
         return {k: out[k] for k in _EST_FIELDS}
     years = re.findall(r"^公告([0-9]{3})年度", subject)
-    if len(years) != 1 or "實際配發金額" not in subject:
+    if "實際配發金額" not in subject:
         raise ValueError("actual subject")
     a1 = re.findall(r"每受益權單位實際配發金額為新臺幣" + _AMT + r"元", first)
-    if len(a1) != 1 or _amount(a1[0]) != _amount(g[1]):
-        raise ValueError("actual amount")
-    out = {"year": int(years[0])}
+    if years:                                            # 原句型：規則不變
+        if len(years) != 1 or len(a1) != 1 or _amount(a1[0]) != _amount(g[1]):
+            raise ValueError("actual amount")
+        year = int(years[0])
+    else:                                                # 一般句型（00406A）：第1項評價日唯一、主旨日期一致；第1項金額句若有須同額
+        vm = _GEN_ACT_VAL.findall(first)
+        if len(vm) != 1 or _dates_in(first) != {_roc_date(*vm[0])}:
+            raise ValueError("actual subject")
+        val = _roc_date(*vm[0]); year = val.year - 1911
+        if any(_amount(a) != _amount(g[1]) for a in a1) or not _subject_year_ok(subject, val, year):
+            raise ValueError("actual amount")
+    out = {"year": year}
     out.update(common); out["amount"] = _amount(g[1])
     return {k: out[k] for k in _ACT_FIELDS}
 
@@ -1788,10 +1881,15 @@ def result_market_view(code, meta):
             v.update(announced_date=p["actual"]["announced_date"], ex_date=f["ex_date"], record_date=f["record_date"],
                      pay_date=f["pay_date"], amount=f["amount"], source_url=p["actual"]["url"],
                      evidence={s: {k: p[s][k] for k in ("url", "subject", "description")} for s in ("estimate", "actual")})
+        elif st == "estimate":                           # 2026-11-30：投信預估（官方公告的預估，不是實際配發）
+            f = p["estimate"]["fields"]
+            v.update(announced_date=p["estimate"]["announced_date"], ex_date=f["ex_date"], record_date=f["record_date"],
+                     pay_date=f["pay_date"], amount=f["estimate_amount"], source_url=p["estimate"]["url"],
+                     evidence={"estimate": {k: p["estimate"][k] for k in ("url", "subject", "description")}})
         elif st == "unknown":
             v["revoked_ex_dates"] = period_ex_dates(p)
         else:
-            continue                                     # no_pay／estimate 不進 market（前端只用 actual／unknown）
+            continue                                     # no_pay 不進 market
         out.append(v)
     return {"fund_name": full, "short_name": short, "periods": out} if out else None
 
@@ -1818,7 +1916,7 @@ def result_view_problem(code, v, market_name=None):
             return "view identity differs from market name"
         last = None
         for p in v["periods"]:
-            if not isinstance(p, dict) or set(p) != _VIEW_KEYS or p["status"] not in ("actual", "unknown"):
+            if not isinstance(p, dict) or set(p) != _VIEW_KEYS or p["status"] not in ("actual", "estimate", "unknown"):
                 return "view period shape"
             if not _iso_ok(p["valuation_date"]) or (last is not None and p["valuation_date"] <= last):
                 return "view dates"
@@ -1832,6 +1930,19 @@ def result_view_problem(code, v, market_name=None):
                 continue
             if p["reason"] is not None or p["revoked_ex_dates"] != []:
                 return "view actual fields"
+            if p["status"] == "estimate":
+                ev = p["evidence"]
+                if not isinstance(ev, dict) or set(ev) != {"estimate"}:
+                    return "view evidence shape"
+                est = _evidence_notice("estimate", ev["estimate"], code, name)
+                f = est["fields"]
+                if f["valuation_date"] != p["valuation_date"] or not f["valuation_date"] <= est["announced_date"] <= f["cash_publish_date"]:
+                    return "view estimate dates"
+                if p["source_url"] != est["url"] or p["announced_date"] != est["announced_date"] or \
+                        any(p[k] != f[k] for k in ("ex_date", "record_date", "pay_date")) or \
+                        type(p["amount"]) is not float or p["amount"] != f["estimate_amount"]:
+                    return "view fields differ from evidence"
+                continue
             ev = p["evidence"]
             if not isinstance(ev, dict) or set(ev) != {"estimate", "actual"}:
                 return "view evidence shape"
@@ -1852,10 +1963,11 @@ def _has_linkable_estimate(dr, act):
                                         and link_problem(p["estimate"], act) is None for p in dr.get("periods") or [])
 
 
-def recover_distribution_decisions(etfs, info_map, state, statement, today, now_ts, get=None):
+def recover_distribution_decisions(etfs, info_map, state, statement, today, now_ts, get=None, cal_events=None):
     """Two index pages + at most four queued documents, six requests/run, no retry.
     Cursor advances by actual page length (the source ignores requested max/fund).
     All persistent state remains numeric maps under the existing daily contract.
+    cal_events（R1，選用）：同輪既有日曆 {code: entry}，只用來排序（近期官方除息日、尚無官方正額者優先），不新增請求。
     """
     import html, math
     get = get or _get
@@ -1866,7 +1978,9 @@ def recover_distribution_decisions(etfs, info_map, state, statement, today, now_
               "distribution_checked", "distribution_checked_date", "distribution_checked_seq",
               # R1-F1：前一份公告回補待辦（精確同基金引用；跨輪保存，暫時失敗／額度不足不移出）
               "distribution_backfill_date", "distribution_backfill_seq", "distribution_backfill_company",
-              "distribution_backfill_checked")
+              "distribution_backfill_checked",
+              # 2026-11-30：該檔最近一次判讀用的解析版本（數值；舊狀態無此欄＝版本 0）
+              "distribution_parser_version")
     maps = {}
     for field in fields:
         raw = state.get(field)
@@ -1909,7 +2023,8 @@ def recover_distribution_decisions(etfs, info_map, state, statement, today, now_
             attempts[-1].update(status="failed", reason="UnicodeError")
             break
         for href in re.findall(r'href=[\"\']([^\"\']+)[\"\']', text, re.I):
-            target = urllib.parse.urljoin(BASE, html.unescape(href))
+            # 2026-11-30：HTML 屬性值邊界的空白（含 CR／LF）不屬於網址；只去頭尾，不動 query 內容
+            target = urllib.parse.urljoin(BASE, html.unescape(href).strip(" \t\r\n\f"))
             p = distribution_url_parts(target)
             if p and target not in links: links.append(target)
         if not links:
@@ -1934,11 +2049,34 @@ def recover_distribution_decisions(etfs, info_map, state, statement, today, now_
         if page == 1:
             cursor = offset + len(links)
     maps["distribution_scan"]["offset"] = cursor
+    def rejudge(c):
+        """同一份公告（queue＝checked）在舊解析版本下讀過、未進紀錄、仍在近期 → 新版本重讀一次（不新增請求額度）。"""
+        if maps["distribution_parser_version"].get(c, 0) >= NOTICE_PARSER_VERSION:
+            return False
+        try:
+            qd = datetime.datetime.strptime(str(int(maps["distribution_queue_date"][c])), "%Y%m%d").date()
+        except (KeyError, ValueError, TypeError):
+            return False
+        if (today - qd).days > REJUDGE_MAX_AGE_DAYS:
+            return False
+        url = BASE + "/zh/ETFortune/announcement?" + urllib.parse.urlencode(
+            {"company": "A%05d" % int(maps["distribution_queue_company"].get(c, 0)), "date": str(qd.strftime("%Y%m%d")),
+             "seq": str(int(maps["distribution_queue_seq"].get(c, 0))), "fund": c, "type": "distribution"})
+        meta = info_map.get(c) or {}
+        dr = meta.get("distribution_result") if isinstance(meta, dict) else None
+        stored = {n["url"] for p in (dr or {}).get("periods") or [] if isinstance(p, dict)
+                  for n in [p.get("no_pay"), p.get("estimate"), p.get("actual")] + list(p.get("conflicts") or []) if isinstance(n, dict)}
+        stored |= {n.get("url") for n in (dr or {}).get("unlinked") or [] if isinstance(n, dict)}
+        ds = meta.get("distribution_status") if isinstance(meta, dict) else None
+        if isinstance(ds, dict) and isinstance(ds.get("source"), dict):
+            stored.add(ds["source"].get("url"))
+        return url not in stored                         # 已採用的同一份不重讀
+
     due = [c for c in maps["distribution_queue_date"] if c in names and
            1 <= maps["distribution_queue_seq"].get(c, 0) <= 999999 and
            1 <= maps["distribution_queue_company"].get(c, 0) <= 99999 and
-           (maps["distribution_checked_date"].get(c), maps["distribution_checked_seq"].get(c)) !=
-           (maps["distribution_queue_date"][c], maps["distribution_queue_seq"].get(c))]
+           ((maps["distribution_checked_date"].get(c), maps["distribution_checked_seq"].get(c)) !=
+            (maps["distribution_queue_date"][c], maps["distribution_queue_seq"].get(c)) or rejudge(c))]
     bf = ("distribution_backfill_date", "distribution_backfill_seq", "distribution_backfill_company", "distribution_backfill_checked")
 
     def drop_backfill(code):
@@ -2031,9 +2169,24 @@ def recover_distribution_decisions(etfs, info_map, state, statement, today, now_
         merge_all(code, meta, [pn], trusted[0])
         return True
 
-    tasks = [(maps["distribution_checked"].get(c, 0), c, "main") for c in due] + \
-            [(maps["distribution_backfill_checked"].get(c, 0), c, "backfill") for c in list(maps[bf[0]]) if c in names]
-    for _, code, kind in sorted(tasks):
+    def soon(c):
+        """R1：同輪既有日曆的官方除息日在今天起 URGENT_EX_DAYS 內、且尚無官方正額 → 回傳該日；否則 None（不猜日期）。"""
+        e = cal_events.get(c) if isinstance(cal_events, dict) else None
+        if not isinstance(e, dict) or calendar_amount_official(e):
+            return None
+        try:
+            d = datetime.date.fromisoformat(e.get("ex_dividend_date"))
+        except (TypeError, ValueError):
+            return None
+        return d if 0 <= (d - today).days <= URGENT_EX_DAYS else None
+    # R1：近期缺額先（彼此依上次嘗試時間輪替；成功失敗都更新時間，不被暫時失敗者壟斷），最多 URGENT_SLOTS 份；
+    # 其餘（超出的近期缺額、主佇列、回補）照原本最久未查排序，所以每輪至少 1 份留給最久未查者。
+    urgent = sorted((maps["distribution_checked"].get(c, 0), soon(c).isoformat(), c) for c in due if soon(c))[:URGENT_SLOTS]
+    picked = {c for _, _, c in urgent}
+    tasks = [(t, c, "main") for t, _, c in urgent] + sorted(
+        [(maps["distribution_checked"].get(c, 0), c, "main") for c in due if c not in picked] +
+        [(maps["distribution_backfill_checked"].get(c, 0), c, "backfill") for c in list(maps[bf[0]]) if c in names])
+    for _, code, kind in tasks:
         if budget <= 0: break
         if kind == "backfill":
             if code in tried_backfill or code not in maps[bf[0]]:
@@ -2095,6 +2248,7 @@ def recover_distribution_decisions(etfs, info_map, state, statement, today, now_
                 pass
         maps["distribution_checked_date"][code] = int(date)
         maps["distribution_checked_seq"][code] = int(seq)
+        maps["distribution_parser_version"][code] = NOTICE_PARSER_VERSION   # 本版本已完成判讀（讀取失敗／身分待查不記，下輪公平再試）
         found = [notice] if notice is not None else []
         if record is not None and trusted is not None and _ident(trusted[0]) == _ident(full_name):
             try:
@@ -2114,7 +2268,7 @@ def recover_distribution_decisions(etfs, info_map, state, statement, today, now_
             adopted.append(code)
     return {"adopted": adopted, "attempts": attempts, "offset": cursor, "queued": len(due),
             "results": results, "result_events": result_events, "backfill_pending": sorted(maps["distribution_backfill_date"]),
-            "identity_adopted": identity_adopted}
+            "identity_adopted": identity_adopted, "urgent": [c for _, _, c in urgent]}
 
 
 # ── 10/26 補修：逾期待公告的 TWSE 歷史配息清單查證（日曆只含未來除息，已除息的公告會漏掉）──

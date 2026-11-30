@@ -108,7 +108,45 @@ function homeTogglePz() {
 // 只代表與 FinMind 最近一筆相差 ≤ 5%，不是同次公告核實；「（保留前值）」是舊金額沿用到新除息日。
 // 所以一律講「金額來源」，不講公告金額或核實；來源資訊（差異比例、保留前值）照實改寫保留。
 // amount_source 缺值時 mis_fetcher 會回填成 source（'official'／'manual'），那代表金額來源未標示。
+// ── 全池第三方預估（2026-11-30）：同基金＋同除息日的第三方網站金額，不是官方公告、也不是本站自行預估 ──
+// 來源名、頁面實際欄名（Yahoo「現金股利」／MoneyDJ「配息總額」）與查核時間（台北）照實寫出；官方金額公布後由資料端直接取代。
+function calIsEstimate(c) {
+  return !!(c && c.amount_state === 'estimate' && c.estimate && c.amt != null);
+}
+function calEstTime(iso) {
+  const t = Date.parse(iso);
+  if (!isFinite(t)) return '';
+  const d = new Date(t + 8 * 3600000);
+  const p = n => String(n).padStart(2, '0');
+  return p(d.getUTCMonth() + 1) + '/' + p(d.getUTCDate()) + ' ' + p(d.getUTCHours()) + ':' + p(d.getUTCMinutes());
+}
+function calEstText(c) {
+  const evs = (c.estimate && Array.isArray(c.estimate.evidence)) ? c.estimate.evidence : [];
+  const src = evs.map(v => String(v.source) + '「' + String(v.source_term) + '」').join('、') || '來源未標示';
+  const last = evs.map(v => v.checked_at).filter(Boolean).sort().pop();
+  return '預估金額：' + src + (last ? '，查核 ' + calEstTime(last) : '') + '；非官方公告';
+}
+// ── 投信預估（2026-11-30）：投信依法在 TWSE 公告的預估配發金額＝官方公告的預估，不是實際配發、也不是第三方 ──
+// mis 只在「同代號、同除息日、已核公告原文」時給 amount_state=official_estimate；這裡只再核欄位形狀與公告網址身分。
+function calIsOfficialEstimate(c) {
+  try {
+    const o = c && c.official_estimate;
+    if (!c || c.amount_state !== 'official_estimate' || !o || typeof c.amt !== 'number' || !(c.amt > 0)) return false;
+    const u = new URL(o.source_url);
+    return u.protocol === 'https:' && u.host === 'www.twse.com.tw' && u.pathname === '/zh/ETFortune/announcement'
+      && u.searchParams.get('fund') === c.code && u.searchParams.get('type') === 'distribution'
+      && u.searchParams.get('date') === String(o.announced_date || '').replace(/-/g, '');
+  } catch (_) { return false; }
+}
+function calOfficialEstText(c, todayIso) {
+  const o = c.official_estimate, md = s => String(s || '').slice(5).replace('-', '/');
+  const late = todayIso && o.cash_publish_date && todayIso > o.cash_publish_date;
+  return '投信預估：TWSE 收益分配公告 ' + md(o.announced_date) + '（評價日 ' + md(o.valuation_date) + '），非實際配發金額'
+    + (late ? '；實際金額尚未取得（預定 ' + md(o.cash_publish_date) + ' 公布）' : '');
+}
 function calAmtSrcText(c) {
+  if (calIsOfficialEstimate(c)) return calOfficialEstText(c, new Date().toLocaleDateString('sv-SE'));
+  if (calIsEstimate(c)) return calEstText(c);
   const raw = String(c.amount_source || '');
   const kept = /（保留前值）/.test(raw);
   let as = raw.replace(/（保留前值）/g, '');
@@ -126,10 +164,40 @@ function calSrcLabel(c) {
   const pre = c.source === 'official' ? '官方除息日｜' : '';
   const as = String(c.amount_source || '');
   if (c.source === 'manual' && (!as || as === 'manual')) return { cls: 'src-estimate', text: '✍ 人工提供資料（參考金額）' };
-  if (c.source === 'estimate' && !as) return { cls: 'src-estimate', text: '📊 歷史平均估算' };
+  if (calIsOfficialEstimate(c)) return { cls: 'src-official', text: '🏛 ' + pre + calOfficialEstText(c, new Date().toLocaleDateString('sv-SE')),
+                                         href: c.official_estimate.source_url };
+  if (calIsEstimate(c)) return { cls: 'src-estimate', text: '📝 ' + pre + calEstText(c) };
+  if (c.source === 'estimate' && !as) return { cls: 'src-estimate', text: '📊 歷史平均估算（非本期公告金額）' };
   if (as === 'FinMind（估算）') return { cls: 'src-estimate', text: '🔍 ' + pre + calAmtSrcText(c) };
   const t = calAmtSrcText(c).replace(/^金額來源未標示/, '參考金額，來源未標示').replace(/^金額來源：/, '參考金額來源：');
   return { cls: 'src-estimate', text: 'ℹ ' + pre + t };
+}
+
+const LAST_BUY_MAX_STEPS = 31;
+function _isoUtc(s) {                 // 嚴格真實日期：2026-02-30 這類會被 JS 自動進位的一律 null
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(typeof s === 'string' ? s : '');
+  if (!m) return null;
+  const y = +m[1], mo = +m[2], d = +m[3];
+  const t = Date.UTC(y, mo - 1, d), x = new Date(t);
+  return (x.getUTCFullYear() === y && x.getUTCMonth() === mo - 1 && x.getUTCDate() === d) ? t : null;
+}
+// 回傳 null（不顯示）｜{ ok:true, ymd:'YYYY-MM-DD' }｜{ ok:false }（待確認）
+function calLastBuy(c) {
+  if (!c || c.source !== 'official') return null;
+  const t0 = _isoUtc(c.iso_date);
+  if (t0 == null || _twKindSafe(c.iso_date) !== 'trading') return { ok: false };
+  for (let i = 1; i <= LAST_BUY_MAX_STEPS; i++) {
+    const ymd = new Date(t0 - i * 86400000).toISOString().slice(0, 10);
+    const k = _twKindSafe(ymd);
+    if (k === 'trading') return { ok: true, ymd: ymd };
+    if (k !== 'weekend' && k !== 'holiday') return { ok: false };
+  }
+  return { ok: false };
+}
+function calLastBuyText(c) {
+  const r = calLastBuy(c);
+  if (!r) return '';
+  return '最後買進日 ' + (r.ok ? r.ymd.slice(5).replace('-', '/') : '待確認');
 }
 
 // ── Header 資料狀態徽章（D-043）────────────────────────────────
@@ -250,12 +318,13 @@ function renderAll(etfs, cal, updatedAt, market, isClosed, isHoliday, meta) {
   document.getElementById('calList').innerHTML = futureCal.map(c => {
     const isToday    = c.iso_date === todayStr || c.days_until === 0;
     const lbl = c.amt == null ? null : calSrcLabel(c);
-    const srcHtml = lbl ? `<div class="src-lbl ${lbl.cls}">${_homeEsc(lbl.text)}</div>` : '';
+    const srcHtml = lbl ? `<div class="src-lbl ${lbl.cls}">${_homeEsc(lbl.text)}${lbl.href
+      ? ` <a class="cal-src-link" href="${_homeEsc(lbl.href)}" target="_blank" rel="noopener" style="position:relative;z-index:2;pointer-events:auto">公告原文</a>` : ''}</div>` : '';
     const pill = isToday
       ? `<div class="soon-pill today-pill">今日配息</div>`
       : c.soon ? `<div class="soon-pill">快配息囉～</div>` : '';
     const amtHtml = c.amt != null
-      ? `<div class="cal-amt">${c.amt.toFixed(3)} 元</div><div class="cal-ulbl">每單位</div>`
+      ? `<div class="cal-amt">${calIsOfficialEstimate(c) ? '<span class="cal-est">投信預估</span> ' : calIsEstimate(c) ? '<span class="cal-est">預估</span> ' : ''}${c.amt.toFixed(3)} 元</div><div class="cal-ulbl">每單位</div>`
       : `<div class="cal-amt" style="color:var(--dim);font-size:14px;font-weight:400;">待公告</div>`;
     return `
     <div class="cal-item ${isToday?'today':c.soon?'soon':''}" data-code="${_homeEsc(c.code)}">
@@ -265,6 +334,7 @@ function renderAll(etfs, cal, updatedAt, market, isClosed, isHoliday, meta) {
       <div class="cal-info">
         <div class="cal-code2">${c.code}</div>
         <div class="cal-name2">${c.name}</div>
+        ${(t => t ? `<div class="cal-lastbuy" style="font-size:12px;color:var(--dim);margin-top:2px;">${t}</div>` : '')(calLastBuyText(c))}
         ${srcHtml}
       </div>
       <div class="cal-r">

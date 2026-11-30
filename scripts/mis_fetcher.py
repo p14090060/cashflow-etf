@@ -17,6 +17,7 @@ sys.path.append(str(Path(__file__).resolve().parent))
 from yield_comparison import refresh_market_entry as _refresh_yield_basis
 import price_unit as _price_unit   # 00662 incident：最終價格與歷史單位不一致 → 指標／訊號如實 null（待確認）
 from json_safe import atomic_write_json, validate_market, validate_market_policy, INSUFFICIENT_HISTORY, confirmed_market_close, yield_verification_problem   # noqa: E402
+from json_safe import EST_SOURCE_LABEL, check_estimate as _check_estimate, DataInvalid as _DataInvalid   # noqa: E402
 
 # Windows 本機主控台常是 cp950，print() 遇到 emoji/特殊符號會 UnicodeEncodeError 整支腳本崩潰
 try:
@@ -374,6 +375,30 @@ def _cal_amount_official(src) -> bool:
                                      or src == _official_policy.RESULT_CAL_SOURCE)
 
 
+def official_estimate_for(code, meta, ex_date, market_name):
+    """同代號、同除息日、唯一、已核（result_market_view＋result_view_problem 原文重算＋可信身分）的投信預估期別 → 日曆欄位；否則 None。
+    同除息日落在 unknown（更正／衝突／對撞）撤銷範圍 → None。"""
+    try:
+        if not isinstance(meta, dict) or "distribution_result" not in meta or not isinstance(ex_date, str):
+            return None
+        view = _official_policy.result_market_view(code, meta)
+        if view is None or _official_policy.result_view_problem(code, view, market_name) is not None:
+            return None
+        if any(p["status"] == "unknown" and ex_date in p["revoked_ex_dates"] for p in view["periods"]):
+            return None
+        hits = [p for p in view["periods"] if p["status"] == "estimate" and p["ex_date"] == ex_date]
+        if len(hits) != 1 or any(p["status"] == "actual" and p["ex_date"] == ex_date for p in view["periods"]):
+            return None
+        p = hits[0]
+        f = _official_policy.notice_fields("estimate", p["evidence"]["estimate"]["subject"], p["evidence"]["estimate"]["description"],
+                                           view["fund_name"])
+        return {"amount": p["amount"],
+                "official_estimate": {"valuation_date": p["valuation_date"], "announced_date": p["announced_date"],
+                                      "cash_publish_date": f["cash_publish_date"], "source_url": p["source_url"]}}
+    except (ValueError, TypeError, KeyError, AttributeError):
+        return None
+
+
 # ── 行事曆合併（官方 > 人工核實 > yfinance 估算）────────────────────────────
 def build_calendar(div_info_cal: list, div_cal_etfs: dict,
                    manual_etfs: dict, div_info_etfs: dict) -> list:
@@ -392,7 +417,7 @@ def build_calendar(div_info_cal: list, div_cal_etfs: dict,
         if d.get("amount"):
             amt_fallback[code] = d["amount"]
 
-    def _append(code, name, ex_date, amt, source, amount_source=None):
+    def _append(code, name, ex_date, amt, source, amount_source=None, extra=None):
         days_left = (ex_date - today).days
         if days_left < 0:
             return
@@ -413,6 +438,7 @@ def build_calendar(div_info_cal: list, div_cal_etfs: dict,
             "days_until":    days_left,
             "source":        source,
             "amount_source": amount_source or source,
+            **(extra or {}),
         })
         covered.add(code)
 
@@ -424,8 +450,12 @@ def build_calendar(div_info_cal: list, div_cal_etfs: dict,
             ex_date = datetime.date.fromisoformat(d["ex_dividend_date"])
         except (ValueError, KeyError):
             continue
+        est = ({"amount_state": "estimate", "estimate": d["estimate"]}
+               if d.get("amount_state") == "estimate" and d.get("amount") is not None else None)   # 第三方預估：證據原樣傳遞
+        if d.get("amount_state") == "official_estimate" and d.get("amount") is not None:
+            est = {"amount_state": "official_estimate", "official_estimate": d["official_estimate"]}   # 投信預估：公告來源欄位
         _append(code, d["name"], ex_date, d.get("amount"), "official",
-                d.get("amount_source"))
+                d.get("amount_source"), est)
 
     # 2. 人工核實（覆蓋 yfinance，但不蓋掉官方）
     for code, d in manual_etfs.items():
@@ -647,6 +677,28 @@ def main():
             row["amount"] = None
             div_cal_etfs[code] = row
             print(f"[DIST-RESULT] {code} 日曆金額無法對到有效官方實際配發結果，以未知處理")
+    # 全池第三方預估（2026-11-30）：每輪 MIS 自己再核一次預估契約與 72 小時期限（writer 一天只跑一次，不能等它）；
+    # 壞掉或逾期 → 金額未知（待公告），不顯示、不進任何殖利率；有效預估原樣帶到 market 日曆，標示來源與查核時間。
+    _now_est = tw_now()
+    for code, row in list(div_cal_etfs.items()):
+        if not isinstance(row, dict) or not (row.get("amount_state") == "estimate" or row.get("amount_source") == EST_SOURCE_LABEL
+                                             or "estimate" in row):
+            continue
+        why = None
+        try:
+            if row.get("amount_state") != "estimate" or row.get("amount_source") != EST_SOURCE_LABEL:
+                raise _DataInvalid("預估欄位不一致")
+            _check_estimate(f"dividend_calendar.{code}", code, row.get("ex_dividend_date"), row.get("amount"), row.get("estimate"))
+            if datetime.datetime.fromisoformat(row["estimate"]["expires_at"]) <= _now_est:
+                why = "預估逾 72 小時未再確認"
+            elif any(datetime.datetime.fromisoformat(ev["checked_at"]) > _now_est for ev in row["estimate"]["evidence"]):
+                why = "預估查核時間晚於現在（未來時間不可信）"   # R1 F2：不能只看 expires_at 未到
+        except (_DataInvalid, KeyError, TypeError, ValueError) as e:
+            why = f"預估證據無效：{e}"
+        if why:
+            div_cal_etfs[code] = {k: v for k, v in row.items() if k not in ("amount_source", "amount_period", "amount_state", "estimate")}
+            div_cal_etfs[code]["amount"] = None
+            print(f"[DIV_CAL] {code} {why} → 金額未知")
     # 日曆同一期（2026-11-30）：參考金額（FinMind／MoneyDJ／人工／未標示）只有 amount_period＝除息日才保留，否則以未知處理；
     # 不必等日曆 writer 更新，已發布的無期別備援金額本輪就不再顯示、也不進殖利率。官方金額（TWSE／TPEx／R3）照原核對。
     for code, row in list(div_cal_etfs.items()):
@@ -660,6 +712,21 @@ def main():
         div_cal_etfs[code] = {k: v for k, v in row.items() if k not in ("amount_source", "amount_period")}
         div_cal_etfs[code]["amount"] = None
         print(f"[DIV_CAL] {code} 金額 {row.get('amount')}（{src or '未標示來源'}）沒有同一期證據，以未知處理")
+    # 投信預估（2026-11-30，c-official-estimate-implementation/CONTRACT.md）：日曆已有官方除息事件、但沒有官方正額時，
+    # 用同版本 dividend_info 已核 distribution_result 的 estimate 期別（同代號、同除息日、可信身分、原文重算）補「投信預估」。
+    # 官方正額（TWSE／TPEx／R3 actual）一律優先、不覆蓋；第三方預估／FinMind 等參考金額讓位給官方預估。不產生新事件。
+    _names = {e.get("code"): e.get("name") for e in (base or {}).get("etfs", []) if isinstance(e, dict)}
+    for code, row in list(div_cal_etfs.items()):
+        if not isinstance(row, dict) or (row.get("amount") is not None and _cal_amount_official(row.get("amount_source"))):
+            continue
+        hit = official_estimate_for(code, div_etfs.get(code), row.get("ex_dividend_date"), _names.get(code))
+        if hit is None:
+            continue
+        keep = {k: v for k, v in row.items() if k not in ("amount", "amount_source", "amount_period", "amount_state", "estimate")}
+        keep.update(amount=hit["amount"], amount_source=_official_policy.ESTIMATE_CAL_SOURCE, amount_state="official_estimate",
+                    official_estimate=hit["official_estimate"])
+        div_cal_etfs[code] = keep
+        print(f"[DIV_CAL] {code} {row.get('ex_dividend_date')} 投信預估 {hit['amount']}（TWSE 收益分配公告 {hit['official_estimate']['announced_date']}）")
     if div_cal_etfs:
         print(f"[DIV_CAL] 載入官方公告 {len(div_cal_etfs)} 支")
 
@@ -902,7 +969,7 @@ def main():
         # 官方公告金額/日期 → 覆蓋 yfinance 的 est 和 days
         if code in div_cal_etfs:
             official = div_cal_etfs[code]
-            if (official.get("amount") or 0) > 0:
+            if (official.get("amount") or 0) > 0 and official.get("amount_state") not in ("estimate", "official_estimate"):
                 e["est"] = official["amount"]
             try:
                 ex_date = datetime.date.fromisoformat(official["ex_dividend_date"])
@@ -984,7 +1051,10 @@ def main():
         # 判定失敗或資料壞掉 → 不附欄位（前端回「待確認」），不中止產出。
         e.pop("distribution_status", None)
         try:
-            _dn, _ = no_distribution_note(code, div_etfs.get(code), div_cal_etfs.get(code), today)
+            _dcal = div_cal_etfs.get(code)
+            if isinstance(_dcal, dict) and _dcal.get("amount_state") in ("estimate", "official_estimate"):
+                _dcal = dict(_dcal, amount=None)        # 預估不是「已有實際配息」，不能拿來讓既有不分配紀錄失效
+            _dn, _ = no_distribution_note(code, div_etfs.get(code), _dcal, today)
         except Exception as _ex:
             _dn = None
             print(f"[DIST] {code} 本期不分配判定失敗，不附狀態：{type(_ex).__name__}")
