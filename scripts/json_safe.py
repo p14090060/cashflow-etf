@@ -737,6 +737,10 @@ def validate_dividend_calendar(obj):
         _opt_str(w, d, "ex_dividend_date", date=True)
         _opt_str(w, d, "code")
         _opt_str(w, d, "amount_source")
+        if "amount_period" in d:                 # 參考金額的同一期宣告：必須＝本筆除息日、且只在有正額時出現
+            ap, amt = d["amount_period"], d.get("amount")
+            if not _is_date(ap) or ap != d.get("ex_dividend_date") or not (_fin(amt) and amt > 0):
+                raise DataInvalid(f"{w} amount_period 無效（須等於除息日且有正額）：{ap!r}")
         if d.get("amount_source") == "TPEx" or 'tpex_evidence' in d:
             import official_frequency
             problem = official_frequency.tpex_calendar_problem(code, d)

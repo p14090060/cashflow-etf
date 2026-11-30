@@ -36,9 +36,23 @@ SUPPLEMENT_CODES = LAZY_WATCHLIST = {
 }
 
 # 人工確認的配息金額（僅在自動源查無時補入，自動源有資料則以官方為準）
+# 同一期規則：必須寫明 ex_dividend_date 且等於目標除息日才套用；沒有日期的舊條目（下面 00939）不再跨期套用，也不替它補日期。
 _MANUAL_OVERRIDE: dict = {
     "00939": {"amount": 0.072, "amount_source": "Gavin 人工確認"},
 }
+# 官方金額來源（可帶「（保留前值）」）；其餘一律是參考金額，只有寫了同一除息日的 amount_period 才能沿用（契約見證據 CONTRACT.md）
+OFFICIAL_AMOUNT_RE = re.compile(r"^(TWSE|TWSE × FinMind 核實|TWSE（FinMind 差異 [0-9]+%）)(（保留前值）)?$")
+
+
+def is_official_amount_source(src) -> bool:
+    return isinstance(src, str) and OFFICIAL_AMOUNT_RE.match(src) is not None
+
+
+def manual_for(code, ex_date):
+    m = _MANUAL_OVERRIDE.get(code)
+    if not m or m.get("ex_dividend_date") != ex_date:
+        return None
+    return {"amount": m["amount"], "amount_source": m["amount_source"], "amount_period": ex_date}
 
 ROC_DATE_RE = re.compile(r'(\d{3})年(\d{2})月(\d{2})日')
 TR_RE       = re.compile(r'<tr[^>]*>(.*?)</tr>', re.DOTALL | re.IGNORECASE)
@@ -167,8 +181,9 @@ def fetch_twse_bulk(status=None) -> list:
 
 # ── Source 2: TWSE ETFortune per-ETF query ─────────────────────────
 
-def fetch_twse_per_etf(code: str, today_str: str) -> float:
-    """逐支查 TWSE ETFortune，可能比 bulk 早出現金額。"""
+def fetch_twse_per_etf(code: str, today_str: str, ex_date: str = None) -> float:
+    """逐支查 TWSE ETFortune，可能比 bulk 早出現金額。只採「代號＝目標基金」且「除息日＝目標除息日」的列（同基金同一期）。
+    URL 的 stkNo 不是回應的身分證明：別基金的列（即使同日）不採用、也不參與衝突判斷。"""
     start = datetime.date.today().strftime("%Y%m%d")
     url   = f"{BASE_URL}?stkNo={code}&startDate={start}"
     try:
@@ -176,10 +191,12 @@ def fetch_twse_per_etf(code: str, today_str: str) -> float:
         with urllib.request.urlopen(req, timeout=15, context=ssl_ctx()) as r:
             html = r.read().decode("utf-8")
         rows = _parse_twse_html(html)
-        future = [r for r in rows if r["ex_dividend_date"] >= today_str and (r["amount"] or 0) > 0]
-        if future:
-            future.sort(key=lambda x: x["ex_dividend_date"])
-            return future[0]["amount"]
+        same = {r["amount"] for r in rows
+                if ex_date and r["code"] == code and r["ex_dividend_date"] == ex_date and (r["amount"] or 0) > 0}
+        if len(same) == 1:
+            return same.pop()
+        if len(same) > 1:
+            print(f"[TWSE-ETF] {code} 除息日 {ex_date} 金額矛盾 {sorted(same)}，不採用", file=sys.stderr)
     except Exception as e:
         print(f"[TWSE-ETF] {code} 失敗：{e}", file=sys.stderr)
     return 0.0
@@ -188,8 +205,38 @@ def fetch_twse_per_etf(code: str, today_str: str) -> float:
 # ── Source 3: FinMind TaiwanStockDividend ──────────────────────────
 
 
-def fetch_finmind_dividend(code: str) -> float:
-    """從 FinMind 取最近 90 天的最新一筆現金配息金額。"""
+def finmind_amount_for(records, code, ex_date):
+    """同基金、CashExDividendTradingDate＝目標除息日的正額；缺欄位／壞日期／只有資料日或上期／同日矛盾 → 0（未知）。"""
+    if not isinstance(ex_date, str):
+        return 0.0
+    amounts = set()
+    for x in records if isinstance(records, list) else []:
+        if not isinstance(x, dict) or x.get("stock_id", code) != code:
+            continue
+        d = x.get("CashExDividendTradingDate")
+        try:
+            if not isinstance(d, str) or datetime.date.fromisoformat(d).isoformat() != d or d != ex_date:
+                continue
+        except ValueError:
+            continue
+        vals = set()
+        for field in ("cash_dividend", "CashEarningsDistribution"):
+            try:
+                v = float(x.get(field) or 0)
+            except (TypeError, ValueError):
+                continue
+            if v > 0 and v == v and v != float("inf"):
+                vals.add(v)
+        amounts |= vals
+    if len(amounts) == 1:
+        return amounts.pop()
+    if len(amounts) > 1:
+        print(f"[FinMind] {code} 除息日 {ex_date} 金額矛盾 {sorted(amounts)}，不採用", file=sys.stderr)
+    return 0.0
+
+
+def fetch_finmind_dividend(code: str, ex_date: str = None) -> float:
+    """FinMind 近 90 天現金配息中，除息交易日＝目標除息日的金額（同一期）；不再取最新一筆。"""
     if not FINMIND_TOKEN:
         print(f"[FinMind] 無 token，跳過 {code}")
         return 0.0
@@ -210,16 +257,7 @@ def fetch_finmind_dividend(code: str) -> float:
         if data.get("status") == 402:
             print(f"[FinMind] 配額用完，跳過 {code}")
             return 0.0
-        records = data.get("data", [])
-        if records:
-            latest = sorted(records, key=lambda x: x.get("date", ""), reverse=True)[0]
-            for field in ("cash_dividend", "CashEarningsDistribution"):
-                try:
-                    amt = float(latest.get(field) or 0)
-                    if amt > 0:
-                        return amt
-                except (TypeError, ValueError):
-                    pass
+        return finmind_amount_for(data.get("data", []), code, ex_date)
     except Exception as e:
         print(f"[FinMind] {code} 失敗：{e}", file=sys.stderr)
     return 0.0
@@ -287,17 +325,13 @@ def fetch_moneydj_dividend(code: str, ex_date_str: str) -> float:
             print(f"  [MoneyDJ] {code} 日期金額配對失敗", file=sys.stderr)
             return 0.0
 
-        # 優先找與預期除息日 ±45 天內的紀錄
+        # 同一期：只採日期＝目標除息日的紀錄（不再 ±45 天找最近、不再退回最新一筆）
         try:
             ex_dt = datetime.date.fromisoformat(ex_date_str)
-            close = [(d, a) for d, a in pairs if abs((d - ex_dt).days) <= 45]
-            if close:
-                return min(close, key=lambda x: abs((x[0] - ex_dt).days))[1]
-        except ValueError:
-            pass
-
-        # fallback：最新一筆（清單通常從新到舊排）
-        return max(pairs, key=lambda x: x[0])[1]
+        except (TypeError, ValueError):
+            return 0.0
+        same = {a for d, a in pairs if d == ex_dt}
+        return same.pop() if len(same) == 1 else 0.0
 
     except Exception as e:
         print(f"  [MoneyDJ] {code} 失敗：{e}", file=sys.stderr)
@@ -404,13 +438,13 @@ def main():
             # 若 TWSE bulk 無金額，先試 TWSE per-ETF
             if twse_amt == 0:
                 time.sleep(0.5)
-                twse_amt = fetch_twse_per_etf(code, today_str)
+                twse_amt = fetch_twse_per_etf(code, today_str, ex_date)
                 if twse_amt > 0:
                     print(f"  [TWSE-ETF] {code} 補到 {twse_amt:.4f} 元")
 
             # 一律查 FinMind（雙源核對）
             time.sleep(0.3)
-            fm_amt = fetch_finmind_dividend(code)
+            fm_amt = fetch_finmind_dividend(code, ex_date)
 
             # 比對並設定來源
             if twse_amt > 0 and fm_amt > 0:
@@ -430,12 +464,13 @@ def main():
             elif fm_amt > 0:
                 entry["amount"]        = fm_amt
                 entry["amount_source"] = "FinMind（估算）"
+                entry["amount_period"] = ex_date             # 參考金額：已核同基金同除息日
                 print(f"  [FM]   {code} {fm_amt:.4f} 元（TWSE 無資料）")
             else:
                 # 先查人工確認值，有的話直接套用，不發 TG
-                if code in _MANUAL_OVERRIDE:
-                    entry.update(_MANUAL_OVERRIDE[code])
-                    print(f"  [MANUAL] {code} 自動源查無，套用人工確認值 {_MANUAL_OVERRIDE[code]['amount']}")
+                if manual_for(code, ex_date):
+                    entry.update(manual_for(code, ex_date))
+                    print(f"  [MANUAL] {code} 自動源查無，套用同一除息日的人工確認值 {entry['amount']}")
                 else:
                     # Source 4: MoneyDJ HTML 解析
                     time.sleep(0.5)
@@ -443,6 +478,7 @@ def main():
                     if mj_amt > 0:
                         entry["amount"]        = mj_amt
                         entry["amount_source"] = "MoneyDJ"
+                        entry["amount_period"] = ex_date
                         print(f"  [MoneyDJ] {code} {mj_amt:.4f} 元")
                     else:
                         entry["amount"]        = None
@@ -459,10 +495,14 @@ def main():
         notify_tg("\n".join(lines))
 
     # 套用人工確認值（僅在自動源查無時補入）
-    for code, override in _MANUAL_OVERRIDE.items():
+    for code in _MANUAL_OVERRIDE:
         if code in candidates and code not in conflicts and candidates[code].get("amount") is None:
-            candidates[code].update(override)
-            print(f"  [MANUAL] {code} 自動源查無，套用人工確認值 {override['amount']}")
+            m = manual_for(code, candidates[code]["ex_dividend_date"])
+            if m:
+                candidates[code].update(m)
+                print(f"  [MANUAL] {code} 自動源查無，套用同一除息日的人工確認值 {m['amount']}")
+            else:
+                print(f"  [NO-MANUAL] {code} 人工值沒有寫明屬於 {candidates[code]['ex_dividend_date']} 這一期，不套用")
 
     # 保留前值：若本次查無（null）但舊檔「同一除息日」已有有效金額，不倒退覆蓋
     # 避免第二次執行因 TWSE 回傳空值而把已知正確金額洗掉；不同除息日＝另一期，不跨期沿用舊金額
@@ -480,9 +520,15 @@ def main():
                             print(f"  [NO-CARRY] {code} 舊金額 {old_amt} 屬 {old.get('ex_dividend_date')}，"
                                   f"不帶到新除息日 {entry['ex_dividend_date']}")
                         continue
+                    src = old.get("amount_source") or ""
+                    if valid and not is_official_amount_source(src) and old.get("amount_period") != entry["ex_dividend_date"]:
+                        print(f"  [NO-KEEP] {code} 舊參考金額 {old_amt}（{src or '未標示'}）沒有同一期證據，不保留")
+                        continue
                     if valid:
                         entry["amount"]        = old_amt
-                        entry["amount_source"] = (old.get("amount_source") or "") + "（保留前值）"
+                        entry["amount_source"] = src.replace("（保留前值）", "") + "（保留前值）"
+                        if not is_official_amount_source(src):
+                            entry["amount_period"] = entry["ex_dividend_date"]
                         print(f"  [KEEP] {code} 本次查無，保留前值 {old_amt}")
             # bulk 有月份抓取失敗：本輪清單可能不完整 → 既有未過期公告（仍在母體內）不被新清單洗掉
             if bulk_status.get("failed"):

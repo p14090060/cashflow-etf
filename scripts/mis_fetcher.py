@@ -346,6 +346,8 @@ def calc_yield_with_source(code: str, price: float,
             today = tw_now().date()
             if not today - datetime.timedelta(days=365) <= ex <= today:
                 cal = None                     # 未來／過舊公告不冒充已發生的配息
+    if cal and cal.get("amount") is not None and not _cal_amount_official(cal.get("amount_source")):
+        cal = None                             # 參考金額（FinMind／MoneyDJ／人工）不能當官方殖利率依據
     if cal and cal.get("amount") is not None:
         annual = cal["amount"] * multiplier
         yld    = round(annual / price * 100, 2)
@@ -359,6 +361,17 @@ def calc_yield_with_source(code: str, price: float,
         return yld, "historical", "歷史平均估算"
 
     return 0.0, "none", "無配息紀錄"
+
+
+import re as _re_cal
+_OFFICIAL_AMOUNT_RE = _re_cal.compile(r"^(TWSE|TWSE × FinMind 核實|TWSE（FinMind 差異 [0-9]+%）)(（保留前值）)?$")
+
+
+def _cal_amount_official(src) -> bool:
+    """日曆金額是否為官方金額（TWSE bulk／逐檔、TPEx、R3 官方實際配發公告；其他＝參考金額）。
+    TPEx／R3 的同事件核對在各自既有流程（tpex_calendar_problem／calendar_amount_verified）。"""
+    return isinstance(src, str) and (_OFFICIAL_AMOUNT_RE.match(src) is not None or src == "TPEx"
+                                     or src == _official_policy.RESULT_CAL_SOURCE)
 
 
 # ── 行事曆合併（官方 > 人工核實 > yfinance 估算）────────────────────────────
@@ -634,6 +647,19 @@ def main():
             row["amount"] = None
             div_cal_etfs[code] = row
             print(f"[DIST-RESULT] {code} 日曆金額無法對到有效官方實際配發結果，以未知處理")
+    # 日曆同一期（2026-11-30）：參考金額（FinMind／MoneyDJ／人工／未標示）只有 amount_period＝除息日才保留，否則以未知處理；
+    # 不必等日曆 writer 更新，已發布的無期別備援金額本輪就不再顯示、也不進殖利率。官方金額（TWSE／TPEx／R3）照原核對。
+    for code, row in list(div_cal_etfs.items()):
+        if not isinstance(row, dict) or row.get("amount") is None:
+            continue
+        src = row.get("amount_source")
+        if _cal_amount_official(src):
+            continue
+        if row.get("amount_period") == row.get("ex_dividend_date") and isinstance(src, str) and src:
+            continue
+        div_cal_etfs[code] = {k: v for k, v in row.items() if k not in ("amount_source", "amount_period")}
+        div_cal_etfs[code]["amount"] = None
+        print(f"[DIV_CAL] {code} 金額 {row.get('amount')}（{src or '未標示來源'}）沒有同一期證據，以未知處理")
     if div_cal_etfs:
         print(f"[DIV_CAL] 載入官方公告 {len(div_cal_etfs)} 支")
 
