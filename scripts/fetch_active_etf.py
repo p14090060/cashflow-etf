@@ -2072,7 +2072,7 @@ def fetch_ab(date_obj, specific=False):
 # Adapter：玉山投信（www.esunam.com，Angular SPA；NEW_ACTIVE_HOLDINGS 2026-11-13）
 #   POST /ETFAPI/GetFundTradeInfo  {"FundNo":"54"}（最新）或 {"FundNo":"54","Date":"YYYY-MM-DDT00:00:00"}（指定 PCF 日）
 #   來源：/ETF/trad-info 頁 main.js 的 fundService（GetETFFundTypes → GetETFFundSelectList{TypeID:5542} → GetFundTradeInfo）。
-#   ⚠ 公告日≠資料日：CPcfdate 是 PCF 公告日（當天），持股的資料日是 CNavDt（前一交易日淨值日）。一律以回傳 CNavDt 為準。
+#   ⚠ 公告日≠資料日：CPcfdate 是 PCF 公告日（收盤後就會出現「下一交易日」，可能晚於今天），持股的資料日是 CNavDt。一律以回傳 CNavDt 為準。
 #   持股在 DynamicTableData 中 TableTitle＝「股票」那張，Columns 精確為 股票代號／股票名稱／股數／權重(%)；股數是整檔基金股數。
 #   身分：CFundId、CFullName、CFundShortName 都必須等於下表；指定日期查詢時回傳 CPcfdate 也必須等於所問日期。
 # ══════════════════════════════════════════════════════════════
@@ -2102,8 +2102,16 @@ def _esun_post(payload):
     return body
 
 
-def parse_esun(ticker, body, asked=None):
-    """玉山 GetFundTradeInfo 回應 → {name, issuer, data_date, holdings}；不符 → ValueError（不猜）。"""
+_ESUN_MAX_GAP = 14   # 公告日最多比資料日晚幾天（涵蓋春節等長假；超過視為不合理）
+
+
+def parse_esun(ticker, body, asked=None, today=None):
+    """玉山 GetFundTradeInfo 回應 → {name, issuer, data_date, holdings}；不符 → ValueError（不猜）。
+
+    日期語意（2026-11-26～12-01 實測 Actions log）：玉山收盤後即公告「下一交易日」的 PCF，
+    CPcfdate＝下一交易日（可能晚於今天）、CNavDt＝今天的淨值日。所以要擋的是「資料日在未來」，
+    不是「公告日在未來」（同安聯 NavDate／PCFDate 的處理）。
+    """
     fund_no, short, full = ESUN_FUNDS[ticker]
     d = json.loads(body.decode("utf-8"))
     e = d.get("Entries") if isinstance(d, dict) else None
@@ -2117,8 +2125,10 @@ def parse_esun(ticker, body, asked=None):
         raise ValueError("資料日／公告日格式不符")
     dd, pcf = m_nav.group(1), m_pcf.group(1)
     datetime.date.fromisoformat(dd); datetime.date.fromisoformat(pcf)
-    today = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=8))).date().isoformat()
-    if not dd < pcf or pcf > today:
+    if today is None:
+        today = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=8))).date().isoformat()
+    gap = (datetime.date.fromisoformat(pcf) - datetime.date.fromisoformat(dd)).days
+    if dd > today or not 0 < gap <= _ESUN_MAX_GAP:
         raise ValueError("資料日 %s／公告日 %s 不合理" % (dd, pcf))
     if asked and pcf != asked:
         raise ValueError("回傳公告日 %s 不是所查 %s" % (pcf, asked))
