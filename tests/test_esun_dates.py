@@ -58,5 +58,81 @@ class EsunDates(unittest.TestCase):
         self.ok("2026-11-27", "2026-11-30", "2026-12-01", asked="2026-11-30")
 
 
+class EsunDateBoundaries(unittest.TestCase):
+    """邊界：資料日 vs 今天、公告日－資料日間隔（_ESUN_MAX_GAP＝14，依據見程式註解）。"""
+
+    def ok(self, nav, pcf, today):
+        return F.parse_esun("00413A", body(nav, pcf), today=today)
+
+    def bad(self, nav, pcf, today, msg="不合理"):
+        with self.assertRaisesRegex(ValueError, msg):
+            F.parse_esun("00413A", body(nav, pcf), today=today)
+
+    def test_max_gap_constant(self):
+        self.assertEqual(F._ESUN_MAX_GAP, 14)
+
+    def test_data_date_equal_today_accepted(self):
+        self.ok("2026-12-01", "2026-12-02", "2026-12-01")
+
+    def test_data_date_one_day_future_rejected(self):
+        self.bad("2026-12-02", "2026-12-03", "2026-12-01")
+
+    def test_gap_one_day_accepted(self):
+        self.ok("2026-11-30", "2026-12-01", "2026-12-01")
+
+    def test_gap_zero_rejected(self):
+        self.bad("2026-11-30", "2026-11-30", "2026-12-01")
+
+    def test_gap_negative_rejected(self):
+        self.bad("2026-11-30", "2026-11-27", "2026-12-01")
+
+    def test_real_lunar_new_year_gaps_accepted(self):
+        # 證交所公告的封關→開紅盤（依據見 _ESUN_MAX_GAP 註解）
+        self.ok("2023-01-17", "2023-01-30", "2023-01-17")   # 13 天，歷史最長
+        self.ok("2025-01-22", "2025-02-03", "2025-01-22")   # 12 天
+        self.ok("2026-02-11", "2026-02-23", "2026-02-11")   # 12 天
+        self.ok("2024-02-05", "2024-02-15", "2024-02-05")   # 10 天
+
+    def test_gap_exactly_max_accepted(self):
+        self.ok("2026-02-09", "2026-02-23", "2026-02-09")   # 14 天
+
+    def test_gap_max_plus_one_rejected(self):
+        self.bad("2026-02-08", "2026-02-23", "2026-02-08")  # 15 天
+
+    def test_year_boundary(self):
+        self.ok("2026-12-31", "2027-01-04", "2026-12-31")
+
+    def test_leap_day(self):
+        self.ok("2028-02-28", "2028-02-29", "2028-02-28")
+
+    def test_invalid_calendar_date_rejected(self):
+        with self.assertRaises(ValueError):
+            F.parse_esun("00413A", body("2026-02-30", "2026-03-02"), today="2026-03-02")
+        with self.assertRaises(ValueError):
+            F.parse_esun("00413A", body("2026-11-30", "2026-11-31"), today="2026-12-01")
+
+    def test_bad_format_rejected(self):
+        b = json.loads(body("2026-11-30", "2026-12-01"))
+        b["Entries"]["CNavDt"] = "2026-11-30T08:00:00"
+        with self.assertRaisesRegex(ValueError, "格式不符"):
+            F.parse_esun("00413A", json.dumps(b).encode(), today="2026-12-01")
+
+    def test_default_today_uses_taipei_date(self):
+        # 不傳 today：UTC 12-01 16:30＝台北 12-02 00:30。資料日 12-02 以台北日期判斷不算未來。
+        import datetime as real
+        from unittest.mock import patch
+
+        class FakeDT(real.datetime):
+            @classmethod
+            def now(cls, tz=None):
+                return real.datetime(2026, 12, 1, 16, 30, tzinfo=real.timezone.utc).astimezone(tz)
+
+        with patch.object(F.datetime, "datetime", FakeDT):
+            r = F.parse_esun("00413A", body("2026-12-02", "2026-12-03"))
+            self.assertEqual(r["data_date"], "2026-12-02")
+            with self.assertRaisesRegex(ValueError, "不合理"):
+                F.parse_esun("00413A", body("2026-12-03", "2026-12-04"))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
