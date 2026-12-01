@@ -134,5 +134,54 @@ class EsunDateBoundaries(unittest.TestCase):
                 F.parse_esun("00413A", body("2026-12-03", "2026-12-04"))
 
 
+class EsunReverse(unittest.TestCase):
+    """反向測試：日期合法時，其他保護仍必須拒用；日期放寬不能連帶放掉它們。"""
+    NAV, PCF, TODAY = "2026-12-01", "2026-12-02", "2026-12-01"   # 事故當晚的合法日期組合
+
+    def entries(self, **over):
+        b = json.loads(body(self.NAV, self.PCF))
+        b["Entries"].update(over)
+        return b
+
+    def bad(self, b, msg):
+        with self.assertRaisesRegex(ValueError, msg):
+            F.parse_esun("00413A", json.dumps(b).encode(), today=self.TODAY)
+
+    def test_status_code_nonzero(self):
+        b = self.entries(); b["StatusCode"] = 1
+        self.bad(b, "狀態碼")
+
+    def test_identity_mismatch(self):
+        self.bad(self.entries(CFundId="55"), "身分不符")
+        self.bad(self.entries(CFundShortName="主動玉山其他"), "身分不符")
+
+    def test_stock_table_missing_or_bad_columns(self):
+        self.bad(self.entries(DynamicTableData=[]), "股票表")
+        b = self.entries(); b["Entries"]["DynamicTableData"][0]["Columns"][2]["Name"] = "張數"
+        self.bad(b, "股票表")
+
+    def test_rows_invalid(self):
+        b = self.entries(); b["Entries"]["DynamicTableData"][0]["Rows"] = []
+        self.bad(b, "沒有持股列")
+        b = self.entries(); b["Entries"]["DynamicTableData"][0]["Rows"] = [["2330", "台積電", "0", "1.00"]]
+        self.bad(b, "非正")
+        b = self.entries(); b["Entries"]["DynamicTableData"][0]["Rows"] = [["2330", "台積電", "1,000", "1"]] * 2
+        self.bad(b, "格式不符")
+
+    def test_future_data_date_with_future_pcf_rejected(self):
+        # 公告日可在未來，但資料日不行——即使間隔合法
+        with self.assertRaisesRegex(ValueError, "不合理"):
+            F.parse_esun("00413A", body("2026-12-02", "2026-12-03"), today=self.TODAY)
+
+    def test_pcf_far_future_rejected_even_if_nav_today(self):
+        with self.assertRaisesRegex(ValueError, "不合理"):
+            F.parse_esun("00413A", body(self.NAV, "2026-12-16"), today=self.TODAY)   # 15 天
+
+    def test_asked_mismatch_on_evening_response(self):
+        # 回補查 12-01 卻拿到 12-02 的公告 → 仍拒用（不可因日期放寬而接受錯天）
+        with self.assertRaisesRegex(ValueError, "不是所查"):
+            F.parse_esun("00413A", body(self.NAV, self.PCF), "2026-12-01", today=self.TODAY)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
