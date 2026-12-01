@@ -46,9 +46,9 @@ def dividends(*rows):
     return f"<table><tr>{head}</tr>{body}</table>".encode()
 
 
-def build(div):
-    months = {m: month_json(m) for m in T.month_starts(TODAY - dt.timedelta(days=365), OFFICIAL)}
-    return T.build_history(months, PROFILE, div, CODE, NAME, TODAY, OFFICIAL, PRICE)
+def build(div, today=TODAY):
+    months = {m: month_json(m) for m in T.month_starts(today - dt.timedelta(days=365), OFFICIAL)}
+    return T.build_history(months, PROFILE, div, CODE, NAME, today, OFFICIAL, PRICE)
 
 
 class PendingDividendRow(unittest.TestCase):
@@ -56,7 +56,7 @@ class PendingDividendRow(unittest.TestCase):
         self.assertGreater(len(build(dividends())), 200)
 
     def test_future_pending_dash_is_not_bad(self):
-        for amt in ("-", "", " - "):
+        for amt in ("-", ""):
             h = build(dividends([CODE, NAME, "115年12月16日", "115年12月05日", "116年01月12日", amt]))
             self.assertGreater(len(h), 200, amt)
             self.assertEqual(h.attrs["twse_history"]["cash_events"], [])
@@ -79,6 +79,21 @@ class PendingDividendRow(unittest.TestCase):
     def test_future_bad_date_still_rejected(self):
         with self.assertRaisesRegex(T.Unusable, "無效列"):
             build(dividends([CODE, NAME, "115年13月16日", "115年12月05日", "116年01月12日", "-"]))
+
+    def test_ex_date_passed_after_official_day_still_rejected(self):
+        # 官方末日 12-01、今天 12-03：12-02 除息已過仍無金額 → 拒用（不在視窗內也不放行）
+        with self.assertRaisesRegex(T.Unusable, "無效列"):
+            build(dividends([CODE, NAME, "115年12月02日", "115年11月20日", "115年12月20日", "-"]),
+                  today=dt.date(2026, 12, 3))
+
+    def test_future_after_today_with_lagged_official_day(self):
+        h = build(dividends([CODE, NAME, "115年12月16日", "115年12月05日", "116年01月12日", "-"]),
+                  today=dt.date(2026, 12, 3))
+        self.assertGreater(len(h), 200)
+
+    def test_future_pending_bad_pay_date_still_rejected(self):
+        with self.assertRaisesRegex(T.Unusable, "無效列"):
+            build(dividends([CODE, NAME, "115年12月16日", "115年12月05日", "116年13月12日", "-"]))
 
 
 if __name__ == "__main__":

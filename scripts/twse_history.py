@@ -276,13 +276,17 @@ def cash_adjust(rows, events):
     return [float(x) for x in adj], used
 
 
-def _pending_future_row(row, official_day):
-    """dividendList 已公告除息日、金額尚未公布（官方合法空值 '-'／''，同 fetch_dividend_calendar._EMPTY_AMT）
-    且除息日晚於官方末日的列：不在本輪視窗、不參與調整，不算壞列。其餘無法解析的列照舊拒用。"""
+def _pending_future_row(row, today):
+    """dividendList 已公告除息日、金額尚未公布（官方合法空值 '-'／''，同 fetch_dividend_calendar._EMPTY_AMT）、
+    除息日晚於今天（today ≥ 官方末日，必在本輪視窗外、不參與調整）、發放日空白或合法的列：不算壞列。
+    已到／已過除息日仍無金額、亂碼金額、除息日或發放日無效 → 照舊拒用。"""
     import official_frequency as policy
     try:
-        return (isinstance(row, list) and len(row) >= 6 and row[5].strip() in ("-", "")
-                and policy._roc(row[2]) > official_day)
+        if not (isinstance(row, list) and len(row) >= 6 and row[5].strip() in ("-", "")):
+            return False
+        if row[4].strip():
+            policy._roc(row[4])
+        return policy._roc(row[2]) > today
     except (ValueError, AttributeError, TypeError):
         return False
 
@@ -349,7 +353,7 @@ def build_history(months, profile, dividends, code, name, today, official_day, o
         events, bad = policy.parse_dividend_list(dividends, code)
     except (ValueError, UnicodeError) as ex:
         raise Unusable("官方配息歷史不能確認") from ex
-    bad = [x for x in bad if not _pending_future_row(x.get("row"), official_day)]
+    bad = [x for x in bad if not _pending_future_row(x.get("row"), today)]
     if bad:
         raise Unusable("官方配息歷史含無效列")
     # STOCK_DAY marks an ex-adjustment with X. It also uses X when the preceding
