@@ -183,5 +183,38 @@ class EsunReverse(unittest.TestCase):
             F.parse_esun("00413A", body(self.NAV, self.PCF), "2026-12-01", today=self.TODAY)
 
 
+class EsunFrozenClockRegression(unittest.TestCase):
+    """不傳 today（舊介面也能跑）：凍結時鐘在事故當晚，舊程式會因 `pcf > today` 拒用。"""
+
+    def _frozen(self, y, mo, d, h, mi):
+        import datetime as real
+        from unittest.mock import patch
+        tpe = real.timezone(real.timedelta(hours=8))
+
+        class FakeDT(real.datetime):
+            @classmethod
+            def now(cls, tz=None):
+                return real.datetime(y, mo, d, h, mi, tzinfo=tpe).astimezone(tz)
+
+        return patch.object(F.datetime, "datetime", FakeDT)
+
+    def test_incident_evening_run_46653552369(self):
+        with self._frozen(2026, 12, 1, 21, 29):
+            r = F.parse_esun("00413A", body("2026-12-01", "2026-12-02"))
+        self.assertEqual(r["data_date"], "2026-12-01")
+
+    def test_incident_afternoon_run_46370473888(self):
+        with self._frozen(2026, 11, 30, 15, 0):
+            r = F.parse_esun("00413A", body("2026-11-30", "2026-12-01"))
+        self.assertEqual(r["data_date"], "2026-11-30")
+
+    def test_stale_nav_within_cap_is_accepted_by_design(self):
+        # 記錄設計：資料日早於今天但間隔在上限內 → 這一層接受；
+        # 是否比快照舊由下游 STRICT_DATE_GUARD 擋，不在 parse_esun 判斷。
+        with self._frozen(2026, 12, 1, 21, 29):
+            r = F.parse_esun("00413A", body("2026-11-20", "2026-12-03"))
+        self.assertEqual(r["data_date"], "2026-11-20")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
