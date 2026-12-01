@@ -1527,8 +1527,10 @@ HIST_ALT_LIMIT  = 4
 HIST_ALT_RANGES = ("2y", "5y", "10y", "max")          # 比 1y 長、由短到長；只取主回應 validRanges 有列的
 HIST_CHECK_OUT  = Path(os.environ.get("ETF_HISTORY_CHECK") or (Path(__file__).parent / "logs" / "history_check.json"))
 HIST_CHECK = {}                                       # {代號: {"status", "detail", "range"}}
-HIST_TWSE_USED = False                                # 每輪最多一檔；13月＋商品頁／配息頁最多15個GET
-HIST_TWSE_TARGET = None
+HIST_TWSE_USED = False                                # 一般通道：每輪最多一檔；13月＋商品頁／配息頁最多15個GET
+HIST_TWSE_TARGET = None                               # （R1 起不再使用；保留名稱相容）
+HIST_TWSE_SPLIT_USED = False                          # DEC01 R1 拆分通道：已核拆分重建每輪最多一檔／15 GET，與一般通道分開（整輪 ≤30 GET）
+HIST_SEEN = set()                                     # 本輪主迴圈已處理（含處理中）的代號：用來判斷排在前面的候選是否已確定不需要
 
 
 def _hist_meta(tk):
@@ -1649,9 +1651,140 @@ def _twse_fail_diag(tag, code, ex):
         print("[%s-DIAG] %s %s" % (tag, code, json.dumps(diag, ensure_ascii=False, sort_keys=True)))
 
 
-def _twse_alt_history(code, name, today, previous):
-    """Yahoo不足才核同代號官方歷史；不碰正常一年資料、不填假指標。"""
-    global HIST_TWSE_USED, HIST_TWSE_TARGET
+def _weekdays_between(a, b):
+    """a～b（含兩端）的週一至週五天數；交易日不會比這更多（休市只會更少），用來排除「必不足 5 筆」的新上市。"""
+    return sum(1 for i in range((b - a).days + 1) if (a + datetime.timedelta(days=i)).weekday() < 5) if a <= b else 0
+
+
+def _new_listing_plan(end):
+    """DEC01：前一版 _base 標新上市且仍歷史不足（實際需要，不只看新上市旗標）、可信上市日未滿一年、上市夠久可能已有 5 筆、
+    上市（非上櫃）且本輪有官方末價者，依 daily_state.history_recheck 由舊到新（同時間依代號）。只排序，不新增請求。"""
+    try:
+        rech = json.loads((Path(__file__).parent / "data" / "daily_state.json").read_text(encoding="utf-8")).get("history_recheck") or {}
+    except Exception:
+        rech = {}
+    num = lambda v: v if isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) else 0
+    out = []
+    for c in sorted(_PREV_BASE_ETFS_LOAD()):
+        e = _prev_base_entry(c)
+        px = _TWSE_OFFICIAL_CLOSES.get(c)
+        if (c in TWO_CODES or not isinstance(e, dict) or e.get("new_listing") is not True
+                or e.get("indicator_status") != INSUFFICIENT or isinstance(px, bool)
+                or not isinstance(px, (int, float)) or not math.isfinite(px) or px <= 0):
+            continue
+        try:
+            ld = datetime.date.fromisoformat(_listing_date(c))
+        except (TypeError, ValueError):
+            continue
+        if ld <= end and (end - ld).days < 365 and _weekdays_between(ld, end) >= 5:
+            out.append(c)
+    return sorted(out, key=lambda c: (num(rech.get(c)), c))
+
+
+_GENERAL_PLAN = None
+TWSE_GET_CAP, TWSE_FUND_CAP, SPLIT_RESERVE = 30, 15, 15     # DEC01 R2（本機候選）：整輪硬上限 30、單基金 15、拆分未處理前保留 15
+TWSE_GET_USED = 0
+_GEN_SAVED = None
+_EST = {}
+
+
+def _general_saved():
+    """保存檔中的一般條目（已通過整檔契約；壞檔＝沒有保存）。每輪讀一次。"""
+    global _GEN_SAVED
+    if _GEN_SAVED is None:
+        doc = _official_history_doc() or {}
+        _GEN_SAVED = {c: e for c, e in (doc.get("etfs") or {}).items() if isinstance(e, dict) and "window" in e}
+    return _GEN_SAVED
+
+
+def _saved_last_valid(entry):
+    if not isinstance(entry, dict) or not entry:
+        return None
+    ms = sorted(entry.get("months") or {})
+    return "月份 %s、全量核對 %s" % (ms[-1] if ms else "（無已完成月份）", entry.get("full_verified"))
+
+
+def _gen_window(c, end):
+    """本輪可信上市日 → (listing 或 None＝一年)；沒有可信上市日 → False。"""
+    try:
+        ld = datetime.date.fromisoformat(_listing_date(c))
+    except (TypeError, ValueError):
+        return False
+    return ld if (end - ld).days < 365 else None
+
+
+def _gen_est(c, name, end):
+    if c not in _EST:
+        import twse_history
+        w = _gen_window(c, end)
+        _EST[c] = 99 if w is False else twse_history.estimate_requests(c, name, _hist_today(), end, saved=_general_saved().get(c) or {}, listing=w)
+    return _EST[c]
+
+
+def _split_pending():
+    """已核拆分代號在池內、本輪還沒處理到、拆分通道還沒用 → 一般通道保留 SPLIT_RESERVE。"""
+    pool = {c for c, _ in ALL_ETFS}
+    return not HIST_TWSE_SPLIT_USED and any(c in pool and c not in HIST_SEEN and c not in TWO_CODES for c in _price_unit.EVENTS)
+
+
+def _general_allow(code, name, end):
+    """R2 一般通道：維護（保存檔有一般條目者）優先；冷查依 history_recheck 公平輪替。回 (可否, 原因, 預估 GET)。
+    可否＝已用＋拆分保留＋尚未處理到的維護者預估＋（冷查時）排在前面尚未處理的冷查預估＋自己預估 ≤ 30，且自己 ≤ 15。"""
+    names = dict(ALL_ETFS)
+    est = _gen_est(code, name, end)
+    if est > TWSE_FUND_CAP:
+        return False, "預估 %d GET 超過單基金 %d" % (est, TWSE_FUND_CAP), est
+    maint = {c for c in _general_saved() if c in names and c not in TWO_CODES}
+    reserve = SPLIT_RESERVE if _split_pending() else 0
+    reserve += sum(min(_gen_est(c, names[c], end), TWSE_FUND_CAP) for c in maint if c != code and c not in HIST_SEEN)
+    if code not in maint:
+        _general_waits_for(code, end)                    # 建立冷查輪替順序（只排序）
+        try:
+            rech = json.loads((Path(__file__).parent / "data" / "daily_state.json").read_text(encoding="utf-8")).get("history_recheck") or {}
+        except Exception:
+            rech = {}
+        num = lambda v: v if isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) else 0
+        key = lambda c: (num(rech.get(c)), c)
+        reserve += sum(min(_gen_est(c, names.get(c, ""), end), TWSE_FUND_CAP) for c in _GENERAL_PLAN
+                       if c != code and c not in maint and c not in HIST_SEEN and c in names and key(c) < key(code))
+    if TWSE_GET_USED + reserve + est > TWSE_GET_CAP:
+        return False, "整輪已用 %d＋保留 %d＋本檔預估 %d > %d" % (TWSE_GET_USED, reserve, est, TWSE_GET_CAP), est
+    return True, "", est
+
+
+def _general_waits_for(code, end):
+    """DEC01 R1 一般通道公平輪替：舊 ETF（前版歷史不足且滿一年）與新上市（前版歷史不足、未滿一年）合併，
+    依 daily_state.history_recheck（上次實際嘗試：成功／失敗都記）由舊到新、同時間依代號。
+    本檔要讓位 ⇔ 有排在它前面、本輪主迴圈還沒處理到的候選（它可能真的需要）。已處理過卻沒來要額度者＝本輪已不需要，不再占位；
+    失敗者下輪排到最後，不會永久占住。回 True＝排隊。"""
+    global _GENERAL_PLAN
+    try:
+        rech = json.loads((Path(__file__).parent / "data" / "daily_state.json").read_text(encoding="utf-8")).get("history_recheck") or {}
+    except Exception:
+        rech = {}
+    num = lambda v: v if isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) else 0
+    key = lambda c: (num(rech.get(c)), c)
+    if _GENERAL_PLAN is None:
+        old = [c for c in _hist_alt_plan() if c not in TWO_CODES
+               and isinstance(_TWSE_OFFICIAL_CLOSES.get(c), (int, float))
+               and not isinstance(_TWSE_OFFICIAL_CLOSES.get(c), bool)
+               and math.isfinite(_TWSE_OFFICIAL_CLOSES[c]) and _TWSE_OFFICIAL_CLOSES[c] > 0]
+        _GENERAL_PLAN = sorted(set(old) | set(_new_listing_plan(end)), key=key)
+        print("[HISTORY-TWSE] 一般通道輪替順序：%s" % (", ".join(_GENERAL_PLAN) or "（無前版候選）"))
+    mine = key(code)
+    return any(c != code and c not in HIST_SEEN and key(c) < mine for c in _GENERAL_PLAN)
+
+
+def _PREV_BASE_ETFS_LOAD():
+    _prev_base_entry("")                                  # 觸發一次性載入（與 _listing_date 同一份前版 _base）
+    return list(_PREV_BASE_ETFS or {})
+
+
+def _twse_alt_history(code, name, today, previous, listing=None):
+    """Yahoo不足才核同代號官方歷史；不碰正常一年資料、不填假指標。
+    listing（DEC01）：上市未滿一年且 Yahoo 不足 5 筆 → 同一官方來源、同一每輪一檔／15 GET 額度，核上市日起全部日線；
+    R1：一般通道舊 ETF 與新上市依上次實際嘗試公平輪替（_general_waits_for）；已核拆分走獨立通道。"""
+    global HIST_TWSE_USED
     if code in TWO_CODES:
         return None
     try:
@@ -1662,25 +1795,41 @@ def _twse_alt_history(code, name, today, previous):
     except (ValueError, TypeError):
         HIST_CHECK[code] = {"status": "error", "detail": previous["detail"] + "；本輪官方末價不能確認，TWSE歷史未查完", "range": previous.get("range")}
         return None
-    if HIST_TWSE_TARGET is None:
-        eligible = [c for c in _hist_alt_plan() if c not in TWO_CODES
-                    and isinstance(_TWSE_OFFICIAL_CLOSES.get(c), (int, float))
-                    and not isinstance(_TWSE_OFFICIAL_CLOSES.get(c), bool)
-                    and math.isfinite(_TWSE_OFFICIAL_CLOSES[c]) and _TWSE_OFFICIAL_CLOSES[c] > 0]
-        HIST_TWSE_TARGET = eligible[0] if eligible else code
-    if HIST_TWSE_USED or code != HIST_TWSE_TARGET:
-        HIST_CHECK[code] = {"status": "queued", "detail": previous["detail"] + "；TWSE歷史額度已用，下輪優先查證，不算查完", "range": previous.get("range")}
+    if listing is not None and _weekdays_between(listing, end) < 5:
+        # 上市日到官方價格日不到 5 個平日，不可能已有 5 筆日線：不占額度，照原狀態（歷史不足屬正常）
+        HIST_CHECK[code] = {"status": "new_listing", "detail": previous["detail"] + "；上市至今不可能已有5筆日線，不查官方歷史", "range": None}
         return None
-    HIST_TWSE_USED = True
+    import twse_history
+    global TWSE_GET_USED
+    saved = _general_saved().get(code) or {}
+    ok, why_q, est = _general_allow(code, name, end)
+    if not ok:
+        last = _saved_last_valid(saved)
+        HIST_CHECK[code] = {"status": "queued", "detail": previous["detail"] + "；TWSE歷史本輪額度不足（%s），下輪優先查證，不算查完%s"
+                            % (why_q, "；保存最後有效 %s，本輪未重核、不沿用舊指標" % last if last else ""), "range": previous.get("range")}
+        print("[HISTORY-TWSE] %s queued（%s）" % (code, why_q))
+        return None
     try:
-        import twse_history
-        h = twse_history.fetch_history(code, name, today, end, price)
-        proof = h.attrs["twse_history"]
-        HIST_CHECK[code] = {"status": "recovered", "detail": "Yahoo一年／較長區間不足；TWSE官方一年日線%d筆、%d個現金分配事件及無分割證據已核對" % (len(h), len(proof["cash_events"])), "range": "TWSE一年", "official": proof}
+        h = twse_history.fetch_history(code, name, today, end, price, listing=listing, saved=saved)
+        proof = dict(h.attrs["twse_history"])
+        TWSE_GET_USED += proof.get("requests", est)
+        ret = proof.pop("retain", None)
+        if ret:
+            _OH_NEW[code] = ret["entry"]
+            print("[HISTORY-TWSE-HIST] %s %s（%s）沿用 %d 個已完成月份、現抓 %d 次%s" % (
+                code, "全量" if ret["full"] else "維護", ret["why"], len(ret["reused"]), proof["requests"],
+                "；官方修訂月份 " + "、".join(ret["revised"]) if ret["revised"] else ""))
+        if listing is not None:
+            HIST_CHECK[code] = {"status": "recovered", "detail": "上市 %s 未滿一年、Yahoo不足5筆；TWSE官方上市以來日線%d筆、%d個現金分配事件及無分割證據已核對" % (listing, len(h), len(proof["cash_events"])), "range": "TWSE上市以來", "official": proof}
+        else:
+            HIST_CHECK[code] = {"status": "recovered", "detail": "Yahoo一年／較長區間不足；TWSE官方一年日線%d筆、%d個現金分配事件及無分割證據已核對" % (len(h), len(proof["cash_events"])), "range": "TWSE一年", "official": proof}
         print("[HISTORY-TWSE] %s recovered %d rows (%s → %s)" % (code, len(h), proof["first"], proof["last"]))
         return h
     except Exception as ex:
-        HIST_CHECK[code] = {"status": "error", "detail": previous["detail"] + "；TWSE官方歷史未能完成（%s：%s），下輪再查，不算查無" % (type(ex).__name__, str(ex)[:150]), "range": previous.get("range")}
+        TWSE_GET_USED += getattr(ex, "requests", est)
+        last = _saved_last_valid(saved)
+        HIST_CHECK[code] = {"status": "error", "detail": previous["detail"] + "；TWSE官方歷史未能完成（%s：%s），下輪再查，不算查無%s" % (
+            type(ex).__name__, str(ex)[:150], "；保存最後有效 %s，本輪未重核、不沿用舊指標" % last if last else ""), "range": previous.get("range")}
         print("[HISTORY-TWSE] %s incomplete %s" % (code, type(ex).__name__))
         _twse_fail_diag("HISTORY-TWSE", code, ex)
         return None
@@ -1704,10 +1853,38 @@ def _official_history_doc():
         return None
 
 
-def _write_official_history():
-    """_base 寫入成功後：把本輪成功重建的條目合併進保存檔（原子寫入＋契約驗證）。內容不變不寫、失敗不刪原檔。"""
-    if not _OH_NEW:
+def _precheck_official_history():
+    """R2：寫 _base 之前，把「現有保存＋本輪新條目」跑完整契約（json_safe.validate_official_history，含 200KB）。
+    不合格 → 丟掉本輪一般新條目，該基金在 results 改回 history_fallback 的歷史不足列（同次發布不會出現沒有來源證據的新指標）。"""
+    gen = [c for c, e in _OH_NEW.items() if "window" in e]
+    if not gen:
         return
+    try:
+        from json_safe import validate_official_history
+        doc = _official_history_doc() or {"schema": 1, "etfs": {}}
+        validate_official_history({"schema": 1, "etfs": dict(doc["etfs"], **_OH_NEW)})
+        return
+    except Exception as ex:
+        why = "%s：%s" % (type(ex).__name__, str(ex)[:120])
+    print("::warning::[HISTORY-TWSE-HIST] 一般保存條目未能通過保存契約（%s）→ %s 本輪改回歷史不足" % (why, "、".join(sorted(gen))))
+    for c in gen:
+        _OH_NEW.pop(c, None)
+        idx = next((i for i, r in enumerate(results) if r.get("code") == c), None)
+        if idx is None:
+            continue
+        fb, _w = history_fallback(c, results[idx].get("name"), results[idx].get("curated", False))
+        if fb:
+            results[idx] = fb
+        else:
+            results.pop(idx)
+        HIST_CHECK[c] = {"status": "error", "detail": "TWSE官方歷史已核但保存檔未能寫出（%s），本輪不發新指標" % why, "range": None}
+
+
+def _write_official_history():
+    """把本輪成功重建的條目合併進保存檔（原子寫入＋契約驗證）。內容不變不寫、失敗不刪原檔。
+    R3：回傳 True＝已寫或不需寫；False＝寫入失敗（原檔保留）。呼叫端依是否含一般新條目決定是否中止。"""
+    if not _OH_NEW:
+        return True
     try:
         from json_safe import strict_dumps, validate_official_history
         doc = _official_history_doc() or {"schema": 1, "etfs": {}}
@@ -1715,12 +1892,14 @@ def _write_official_history():
         old = OFFICIAL_HIST.read_text(encoding="utf-8") if OFFICIAL_HIST.exists() else None
         if old is not None and old == strict_dumps(doc):
             print("[SPLIT-TWSE-HIST] 保存檔內容不變，不寫")
-            return
+            return True
         atomic_write_json(OFFICIAL_HIST, doc, validate=validate_official_history)
         print("[SPLIT-TWSE-HIST] 保存檔已更新：%s" % ", ".join(
             "%s %d 個月、全量核對 %s" % (c, len(e["months"]), e["full_verified"]) for c, e in sorted(_OH_NEW.items())))
+        return True
     except Exception as ex:
         print("::warning::[SPLIT-TWSE-HIST] 保存檔未更新（原檔保留）：%s：%s" % (type(ex).__name__, str(ex)[:150]))
+        return False
 
 
 def _twse_split_rebuild(code, name, hist):
@@ -1728,7 +1907,7 @@ def _twse_split_rebuild(code, name, hist):
     改用既有 TWSE 官方一年月報（同 15 GET 上限、同一輪一檔額度、失敗不重試）重建同單位序列，交回原公式計算。
     Yahoo 已一致 → 不發任何請求；重建失敗 → 回 None，保留 Yahoo 序列，由原 price_unit 照舊標待確認／null。
     不對 Yahoo 混調價格做任何除比例，不清 price_unit 狀態。"""
-    global HIST_TWSE_USED
+    global HIST_TWSE_SPLIT_USED, TWSE_GET_USED
     if code in TWO_CODES or code not in _price_unit.EVENTS:
         return None
     try:
@@ -1750,14 +1929,20 @@ def _twse_split_rebuild(code, name, hist):
     bad, _brk = _price_unit.base_problem(code, rows, price, round(float(c.tail(60).mean()), 2), as_of=end)
     if not bad:
         return None                                   # 來源已一致：照原路徑，不額外請求
-    if HIST_TWSE_USED:
-        print("[SPLIT-TWSE] %s 本輪 TWSE 官方歷史額度已用，不重建（維持待確認）" % code)
+    if HIST_TWSE_SPLIT_USED:
+        print("[SPLIT-TWSE] %s 本輪 TWSE 官方拆分通道額度已用，不重建（維持待確認）" % code)
         return None
-    HIST_TWSE_USED = True
+    _saved = ((_official_history_doc() or {}).get("etfs") or {}).get(code)
+    _est = twse_history.estimate_requests(code, name, _hist_today(), end, saved=_saved, split=event)
+    if TWSE_GET_USED + _est > TWSE_GET_CAP:
+        print("[SPLIT-TWSE] %s 整輪 TWSE 額度不足（已用 %d＋預估 %d > %d），不重建（維持待確認）" % (code, TWSE_GET_USED, _est, TWSE_GET_CAP))
+        return None
+    HIST_TWSE_SPLIT_USED = True                       # DEC01 R1：拆分通道獨立，不占一般通道（新上市／舊 ETF）額度
     try:
-        _saved = ((_official_history_doc() or {}).get("etfs") or {}).get(code)
         h = twse_history.fetch_history(code, name, _hist_today(), end, price, split=event, saved=_saved)
+        TWSE_GET_USED += h.attrs["twse_history"].get("requests", _est)
     except Exception as ex:
+        TWSE_GET_USED += getattr(ex, "requests", _est)
         print("[SPLIT-TWSE] %s 官方拆分重建未完成（%s：%s）→ 維持待確認" % (code, type(ex).__name__, str(ex)[:150]))
         _twse_fail_diag("SPLIT-TWSE", code, ex)
         _rn = getattr(ex, "retain_note", None)
@@ -1790,6 +1975,14 @@ def alt_history(tk, code, ticker_code, name=None):
             return _twse_alt_history(code, name, today, dict(HIST_CHECK[code]))
         return None
     inel = _hist_ineligible(code, today)
+    if inel and inel[0] == "new_listing" and name:
+        # DEC01：上市未滿一年只代表一年報酬不足，不代表不能有訊號；Yahoo 不足 5 筆時核官方上市以來日線（同額度）。
+        rec(*inel)
+        try:
+            ld = datetime.date.fromisoformat(_listing_date(code))
+        except (TypeError, ValueError):
+            return None
+        return _twse_alt_history(code, name, today, dict(HIST_CHECK[code]), listing=ld)
     if inel:
         return rec(*inel)
     meta = _hist_meta(tk)
@@ -1825,6 +2018,7 @@ EMEGA_AUM = fetch_emega_aum()
 results = []
 _HIST_SPLITS = {}   # 本輪歷史實際回報的拆分日；沒有歷史的檔不在表內（＝無法確認單位變更）
 for code, name in ALL_ETFS:
+    HIST_SEEN.add(code)
     curated = code in CURATED_CODES
     ticker_code = code + (".TWO" if code in TWO_CODES else SUFFIX)
     try:
@@ -1907,6 +2101,11 @@ for code, name in ALL_ETFS:
         # 新上市 ETF 以面額 NT$10 為基準計算報酬，反映申購成本
         if new_listing and len(adj) >= 2:
             ret1y = round((price - 10.0) / 10.0 * 100, 1)
+        # DEC01：官方上市以來短歷史（Yahoo 不足、TWSE 補核）→ 一年報酬與不足期間的月報酬未知，不套面額 10、不補 0
+        if (hist.attrs.get("twse_history") or {}).get("listing"):
+            ret1y = None
+            if len(adj) < 22:
+                ret1m = None
         # 00986D（發行價非 10 元、尚無可核的原始報酬基準）：上市未滿一年時 ret1y 保留未知，不套 10 元、不猜基準；
         # 滿一年（new_listing False）即回原一年歷史計算
         if new_listing and code in RET1Y_UNKNOWN_BASE:
@@ -1996,7 +2195,7 @@ for code, name in ALL_ETFS:
             **_high_yield_fields(code, safe(price), div_freq, safe(yld), yld_verified),
             "est": div_est, "div_next": div_next,
             "signal": signal, "maD": safe(maD),
-            "ret5d": safe(ret5d), "ret1m": safe(ret1m),
+            "ret5d": safe(ret5d), "ret1m": None if ret1m is None else safe(ret1m),   # DEC01：只有官方新上市短歷史會是 None（未知，不補 0）
             "ret1y": safe(ret1y, default=None), "ret_months": ret_months, "new_listing": new_listing,
             "avg_vol": safe(avg_vol), "cur_vol": safe(cur_vol),
             "vol_ratio": safe(vol_ratio), "heat": safe(heat), "score_cont": safe(score_cont),
@@ -2170,12 +2369,37 @@ except FileNotFoundError:
     pass
 except Exception as e:
     print(f"[HISTORY-ALT] 舊查證狀態無法移除：{e}", file=sys.stderr)
+_precheck_official_history()                          # R2：新一般保存條目先過整檔契約（含 200KB）；不合格者改回歷史不足
+# R3（DEC01）：保存檔先寫、_base 後寫。workflow 的 fetch 步驟 continue-on-error，Gate 直接讀工作樹檔案，
+# 所以「保存寫失敗」只能靠「這輪不寫出 _base」擋：一般新條目（新上市／一年官方歷史）保存寫不出 → 不寫 _base、exit 1，
+# 工作樹 _base 與保存檔都維持上一版（Gate 看到的是舊的合法組合）。只有拆分條目時維持原行為（warning 後照寫 _base）。
+# _base 寫失敗 → 保存檔還原成本輪寫入前的原位元組，兩檔仍是同一版。
+_OH_GENERAL = sorted(c for c, e in _OH_NEW.items() if "window" in e)
+try:
+    _OH_BEFORE = OFFICIAL_HIST.read_bytes() if OFFICIAL_HIST.exists() else None
+except Exception as e:
+    _OH_BEFORE = e
+if _OH_GENERAL and isinstance(_OH_BEFORE, Exception):
+    print(f"::error::[HISTORY-TWSE-HIST] 保存檔讀不出來，無法保證可還原（{_OH_BEFORE}）→ 本輪不寫 _base（一般新條目 {'、'.join(_OH_GENERAL)}）", file=sys.stderr)
+    sys.exit(1)
+if not _write_official_history() and _OH_GENERAL:
+    print(f"::error::[HISTORY-TWSE-HIST] 一般新條目 {'、'.join(_OH_GENERAL)} 的保存檔寫入失敗 → 本輪不寫 _base（工作樹 _base／保存檔維持上一版）", file=sys.stderr)
+    sys.exit(1)
 try:
     atomic_write_json(OUT_BASE, output, validate=validate_base_policy)   # 含商品收錄政策：K／ETN 不得寫入
 except Exception as e:
     print(f"::error::_base.json 未更新（驗證或寫入失敗，原檔保留）：{e}", file=sys.stderr)
+    if _OH_NEW and not isinstance(_OH_BEFORE, Exception):
+        try:                                           # 保存檔還原成本輪寫入前（不存在就移除），兩檔同一版
+            if _OH_BEFORE is None:
+                OFFICIAL_HIST.unlink(missing_ok=True)
+            elif OFFICIAL_HIST.read_bytes() != _OH_BEFORE:
+                _t = OFFICIAL_HIST.with_name(OFFICIAL_HIST.name + ".restore.tmp")
+                _t.write_bytes(_OH_BEFORE); os.replace(_t, OFFICIAL_HIST)
+            print("[SPLIT-TWSE-HIST] _base 未寫出 → 保存檔已還原成本輪前版本", file=sys.stderr)
+        except Exception as e2:
+            print(f"::error::[SPLIT-TWSE-HIST] 保存檔還原失敗：{e2}", file=sys.stderr)
     sys.exit(1)
-_write_official_history()                             # 00662 官方歷史保留：_base 成功後才寫；同一道原 Gate 提交
 
 # 2026-10-27：替代歷史查證狀態（執行期檔，不發布）。R1：綁定本輪執行識別（_run_id）、寫出後 _base 的實際內容 SHA256
 # 與查證時間；daily_check 只採用同一執行、同一份 _base 的紀錄。暫存檔＋os.replace 原子寫出。

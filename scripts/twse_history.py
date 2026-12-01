@@ -276,7 +276,9 @@ def cash_adjust(rows, events):
     return [float(x) for x in adj], used
 
 
-def build_history(months, profile, dividends, code, name, today, official_day, official_price, split=None):
+def build_history(months, profile, dividends, code, name, today, official_day, official_price, split=None, listing=None):
+    """listing（DEC01 新上市短歷史）：可信上市日 date。視窗改為上市日起；須從上市日當天起每一列都有有效官方收盤、
+    至少 5 筆、末日＝官方價格日。一年路徑（listing=None）完全不變；新上市不與已核拆分路徑合用。"""
     import pandas as pd
     import official_frequency as policy
     if not re.fullmatch(r"\d{4,6}[A-Z]?", code) or not isinstance(name, str) or not name:
@@ -285,11 +287,14 @@ def build_history(months, profile, dividends, code, name, today, official_day, o
         split = pinned_event(split, code)
     if not isinstance(today, dt.date) or not isinstance(official_day, dt.date) or not 0 <= (today - official_day).days <= 15:
         raise Unusable("官方末日錯誤／過期")
+    if listing is not None:
+        if split is not None or type(listing) is not dt.date or not listing <= official_day or (official_day - listing).days >= 365:
+            raise Unusable("新上市日無效／已滿一年／與拆分路徑合用")
     payments = verify_split_profile(profile, code, name, split) if split else verify_no_splits(profile, code, name)
-    start = today - dt.timedelta(days=365)
+    start = listing if listing is not None else today - dt.timedelta(days=365)
     expected = month_starts(start, official_day)
     if set(months) != set(expected):
-        raise Unusable("一年月報不完整")
+        raise Unusable("上市以來月報不完整" if listing is not None else "一年月報不完整")
     rows, skipped = [], []
     for month in expected:
         try:
@@ -301,7 +306,26 @@ def build_history(months, profile, dividends, code, name, today, official_day, o
         raise Unusable("官方月報含未來交易日")
     win = [(d, c, v) for d, c, v in rows if start <= d <= official_day]
     dates = [r[0] for r in win]
-    if len(win) < 5 or dates != sorted(set(dates)) or dates[0] > start + dt.timedelta(days=15) or dates[-1] != official_day:
+    if listing is not None:
+        reported = sorted([d for d, _, _ in rows] + [dt.date.fromisoformat(x["date"]) for x in skipped])
+        if not reported or reported[0] != listing:
+            raise Unusable("官方月報第一筆交易日不是上市日")
+        if any(d < listing for d in reported):
+            raise Unusable("官方月報含上市日前交易列")
+        if any(start <= dt.date.fromisoformat(x["date"]) <= official_day for x in skipped):
+            raise Unusable("上市以來有無收盤交易日，不足以證明完整日線")
+        if len(win) < 5 or dates != sorted(set(dates)) or dates[0] != listing or dates[-1] != official_day:
+            raise Unusable("上市以來有效日線不足5筆／未到官方末日")
+        for month in expected:                       # 回應本身宣告的筆數必須與資料列相符（截斷／缺列的回應不採用）
+            d = json.loads(months[month])
+            if type(d.get("total")) is not int or d["total"] != len(d["data"]):
+                raise Unusable("月報%s 宣告筆數與資料列不符" % month.strftime("%Y-%m"))
+        if any((b - a).days > 15 for a, b in zip(dates, dates[1:])):
+            raise Unusable("上市以來日線中間缺口超過15天")
+        import price_unit
+        if any(price_unit.jump(x[1], y[1]) for x, y in zip(win, win[1:])):
+            raise Unusable("上市以來官方收盤有單位斷點，不交回原公式")
+    elif len(win) < 5 or dates != sorted(set(dates)) or dates[0] > start + dt.timedelta(days=15) or dates[-1] != official_day:
         raise Unusable("一年日線涵蓋不足／未到官方末日")
     if any((b - a).days > 15 for a, b in zip(dates, dates[1:])):
         raise Unusable("一年日線中間缺口超過15天")
@@ -338,8 +362,8 @@ def build_history(months, profile, dividends, code, name, today, official_day, o
     for row in payments:
         if row == ["查無資料"]:
             continue
-        if split and row == ["尚無配息資料"] and len(payments) == 1 and not events:
-            continue                    # 拆分重建路徑：商品頁「尚無配息資料」且官方配息清單也是空的才放行（一致）
+        if (split or listing is not None) and row == ["尚無配息資料"] and len(payments) == 1 and not events:
+            continue                    # 拆分重建／新上市路徑：商品頁「尚無配息資料」且官方配息清單也是空的才放行（一致）
         try:
             if len(row) != 2:
                 raise ValueError("payment columns")
@@ -363,6 +387,8 @@ def build_history(months, profile, dividends, code, name, today, official_day, o
         raw_vol = {d: v for d, _, v in raw_win}
         hist["Volume Equiv"] = [raw_vol[d] * split["ratio"] if d < split["resume"] else raw_vol[d] for d in dates]
     hist.attrs["twse_history"] = {"source": "TWSE_STOCK_DAY+ETFortune", "code": code, "first": dates[0].isoformat(), "last": dates[-1].isoformat(), "rows": len(win), "cash_events": used_events, "missing_close_rows": skipped}
+    if listing is not None:
+        hist.attrs["twse_history"]["listing"] = listing.isoformat()
     if split:
         pre = [(d, c) for d, c, _ in raw_win if d < split["resume"]]
         hist.attrs["twse_history"]["split"] = {
@@ -391,6 +417,25 @@ HIST_SCHEMA = 1
 HIST_FULL_DAYS = 7                 # 距上次全量成功滿 7 個台北日曆日 → 當輪強制全量
 HIST_MAX_BYTES = 200_000
 _ENTRY_KEYS = {"name", "event", "full_verified", "months"}
+_GEN_KEYS = {"name", "window", "full_verified", "months"}      # DEC01 R2：一般已核歷史（新上市／一年），契約見 c-new-listing-history-r2/CONTRACT_R2.md
+
+
+def window_for(listing):
+    """一般條目的 window：新上市（上市日）或一年。"""
+    return {"kind": "listing", "listing": listing.isoformat()} if listing is not None else {"kind": "year"}
+
+
+def _valid_window(code, w, today):
+    if not isinstance(w, dict):
+        raise Unusable("%s 保存範圍不是物件" % code)
+    if w == {"kind": "year"}:
+        return None
+    if set(w) != {"kind", "listing"} or w.get("kind") != "listing":
+        raise Unusable("%s 保存範圍欄位不符" % code)
+    ld = _iso_date(w["listing"], "%s 保存上市日" % code)
+    if ld > today:
+        raise Unusable("%s 保存上市日在未來" % code)
+    return ld
 _MONTH_KEYS = {"url", "fetched", "sha256", "raw_b64"}
 
 
@@ -446,6 +491,26 @@ def validate_history_doc(obj, today=None):
         raise Unusable("官方歷史保存檔 etfs 不是物件")
     for code, e in obj["etfs"].items():
         ev = price_unit.EVENTS.get(code) if isinstance(code, str) else None
+        if isinstance(e, dict) and "window" in e:      # R2 一般條目：不得是已核拆分代號（一般寫入不能覆蓋拆分保存）
+            if not isinstance(code, str) or not re.fullmatch(r"\d{4,6}[A-Z]?", code) or ev is not None:
+                raise Unusable("%r 一般保存代號無效或屬已核事件代號" % (code,))
+            if set(e) != _GEN_KEYS:
+                raise Unusable("%s 一般保存欄位不符" % code)
+            if not isinstance(e["name"], str) or not e["name"].strip():
+                raise Unusable("%s 保存名稱無效" % code)
+            ld = _valid_window(code, e["window"], today)
+            if _iso_date(e["full_verified"], "%s 全量核對" % code) > today:
+                raise Unusable("%s 全量核對日期在未來" % code)
+            if not isinstance(e["months"], dict):
+                raise Unusable("%s 保存月份不是物件" % code)
+            for key, rec in e["months"].items():
+                if not isinstance(key, str) or not re.fullmatch(r"\d{4}-(0[1-9]|1[0-2])", key):
+                    raise Unusable("%s 保存月份鍵錯誤：%r" % (code, key))
+                m = dt.date(int(key[:4]), int(key[5:]), 1)
+                if ld is not None and m < ld.replace(day=1):
+                    raise Unusable("%s 保存月份早於上市月" % code)
+                saved_month_bytes(code, e["name"], m, rec, today)
+            continue
         if not isinstance(ev, dict) or ev.get("kind") != "split":
             raise Unusable("%r 沒有已核拆分事件，不得保存" % (code,))
         if not isinstance(e, dict) or set(e) != _ENTRY_KEYS:
@@ -468,7 +533,31 @@ def validate_history_doc(obj, today=None):
     return obj
 
 
-def fetch_history(code, name, today, official_day, official_price, get=None, split=None, saved=None):
+def estimate_requests(code, name, today, official_day, saved=None, listing=None, split=None):
+    """R2：啟動前估算必需 GET（不發請求）。＝商品頁＋配息清單＋需現抓月份（當月、未保存、保存壞掉或全量到期者）。
+    與 fetch_history 的復用判斷相同；估算 >15 的情況 fetch_history 本來就會在額度內失敗，所以呼叫端不會啟動。"""
+    start = listing if listing is not None else today - dt.timedelta(days=365)
+    needed = month_starts(start, official_day)
+    done_before = today.replace(day=1)
+    usable = set()
+    try:
+        if isinstance(saved, dict) and saved.get("name") == name and (split or saved.get("window") == window_for(listing)):
+            fv = _iso_date(saved.get("full_verified"), "全量核對")
+            if not (fv > today or (today - fv).days >= HIST_FULL_DAYS):
+                ms = saved.get("months") if isinstance(saved.get("months"), dict) else {}
+                for m in needed:
+                    key = m.strftime("%Y-%m")
+                    if m < done_before and key in ms:
+                        try:
+                            saved_month_bytes(code, name, m, ms[key], today); usable.add(m)
+                        except Unusable:
+                            pass
+    except Unusable:
+        usable = set()
+    return 2 + sum(1 for m in needed if m not in usable)
+
+
+def fetch_history(code, name, today, official_day, official_price, get=None, split=None, saved=None, listing=None):
     """At most 15 existing official GETs, one pass; any failure stops this fallback.
     saved：已核拆分路徑專用的保存條目（data/_official_history.json 的 etfs[code]）。無保存／全量到期 → 15 GET 全量；
     未到期 → 只沿用有效的已完成月份原文，當月／商品頁／配息清單現抓。成功時 attrs["twse_history"]["retain"] 帶新條目。"""
@@ -506,17 +595,22 @@ def fetch_history(code, name, today, official_day, official_price, get=None, spl
         raise Unusable("代號無效")
     if split is not None:
         split = pinned_event(split, code)          # 錯事件在發出任何請求前就拒用
-    start = today - dt.timedelta(days=365)
+    if listing is not None and (split is not None or type(listing) is not dt.date or not listing <= official_day
+                                or (official_day - listing).days >= 365):
+        raise Unusable("新上市日無效／已滿一年／與拆分路徑合用")     # 發出任何請求前就拒用
+    start = listing if listing is not None else today - dt.timedelta(days=365)
     needed = month_starts(start, official_day)
     done_before = today.replace(day=1)                 # 早於本月 1 日＝抓取當時已過完的月份
     reuse, retain_note = {}, None
-    if split:
+    if split or saved is not None:                     # R2：一般路徑也可帶保存條目（window 須等於本輪可信範圍）
         full_due, why = True, "無保存"
-        if isinstance(saved, dict):
+        if isinstance(saved, dict) and saved:          # 一般冷查傳 {}＝沒有保存，全量並在成功時建立條目
             try:
                 fv = _iso_date(saved.get("full_verified"), "全量核對")
                 if saved.get("name") != name:
                     why = "保存名稱與本輪不符"
+                elif not split and saved.get("window") != window_for(listing):
+                    why = "保存範圍／上市日與本輪可信上市日不符"
                 elif fv > today or (today - fv).days >= HIST_FULL_DAYS:
                     why = "距上次全量成功 %d 日（≥%d 或日期在未來）" % ((today - fv).days, HIST_FULL_DAYS)
                 else:
@@ -551,7 +645,7 @@ def fetch_history(code, name, today, official_day, official_price, get=None, spl
                       request("月報" + m.strftime("%Y-%m"), "/exchangeReport/STOCK_DAY", {"response": "json", "date": m.strftime("%Y%m01"), "stockNo": code}))
                   for m in needed}
         try:
-            hist = build_history(months, profile, dividends, code, name, today, official_day, official_price, split=split)
+            hist = build_history(months, profile, dividends, code, name, today, official_day, official_price, split=split, listing=listing)
         except FetchFailed:
             raise
         except Unusable as ex:
@@ -559,6 +653,7 @@ def fetch_history(code, name, today, official_day, official_price, get=None, spl
     except Exception as ex:
         if retain_note is not None:            # 讓呼叫端 log 出本輪全量／暖檔判定（失敗輪也看得到到期原因）
             ex.retain_note = retain_note
+        ex.requests = len(calls)               # R2：失敗輪實際已發 GET 數（整輪額度照實累計）
         raise
     hist.attrs["twse_history"].update(requests=len(calls), bodies=bodies)
     if retain_note is not None:                        # 整條驗證已通過：組新保存條目（只含已完成月份原文）
@@ -573,9 +668,12 @@ def fetch_history(code, name, today, official_day, official_price, get=None, spl
                 revised.append(key)
             new[key] = {"url": month_url(code, m), "fetched": reuse[m][1] if m in reuse else today.isoformat(),
                         "sha256": sha, "raw_b64": base64.b64encode(raw).decode("ascii")}
-        entry = {"name": name, "event": {"kind": "split", "ratio": split["ratio"], "halt_from": split["halt_from"].isoformat(),
-                                         "resume": split["resume"].isoformat()},
-                 "full_verified": today.isoformat() if retain_note["full"] else saved["full_verified"], "months": new}
+        fv_new = today.isoformat() if retain_note["full"] else saved["full_verified"]
+        if split:
+            entry = {"name": name, "event": {"kind": "split", "ratio": split["ratio"], "halt_from": split["halt_from"].isoformat(),
+                                             "resume": split["resume"].isoformat()}, "full_verified": fv_new, "months": new}
+        else:
+            entry = {"name": name, "window": window_for(listing), "full_verified": fv_new, "months": new}
         hist.attrs["twse_history"]["retain"] = dict(retain_note, entry=entry, revised=revised,
                                                     reused=sorted(k.strftime("%Y-%m") for k in reuse))
     return hist

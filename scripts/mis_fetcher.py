@@ -1009,6 +1009,8 @@ def main():
         # 新上市 ETF：用最終價格和 NT$10 面額重算 ret1y，確保與顯示價格一致
         if e.get("new_listing") and e.get("code") in RET1Y_UNKNOWN_BASE:
             e["ret1y"] = None        # 基準未核實：價格換成官方／MIS 價後也不回填 10 元報酬
+        elif e.get("new_listing") and "ret1y" in b and b["ret1y"] is None:
+            e["ret1y"] = None        # DEC01 R1：基線已明確判定未知（官方短歷史等）→ 保留 null，不以面額 10 回填
         elif e.get("new_listing") and _price > 0 and not _insufficient:
             e["ret1y"] = round((_price - 10.0) / 10.0 * 100, 1)
         if _unit_bad:
