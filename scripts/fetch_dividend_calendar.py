@@ -300,6 +300,12 @@ def _now():
     return datetime.datetime.now(TZ_TW)
 
 
+def _today_tw():
+    """台北日期。Runner 跑在 UTC，date.today() 在台北 00:00～08:00 會落後一天，
+    與 estimate_round.at（台北時間）不同日 → publish_gate 擋下（2026-12-01 16:20Z 實例）。"""
+    return _now().date()
+
+
 def _iso(t):
     return t.astimezone(TZ_TW).isoformat(timespec="seconds")
 
@@ -713,7 +719,7 @@ def load_pool(today):
 # ── Main ────────────────────────────────────────────────────────────
 
 def main():
-    today     = datetime.date.today()
+    today     = _today_tw()
     today_str = today.isoformat()
     print(f"[DIV-CAL] 除息行事曆抓取 ({today_str})")
 
