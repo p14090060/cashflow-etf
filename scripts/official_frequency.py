@@ -1267,7 +1267,7 @@ RESULT_SCHEMA = 1
 RESULT_MAX_PERIODS, RESULT_MAX_UNLINKED, RESULT_MAX_CONFLICTS, RESULT_MAX_TEXT = 6, 4, 4, 8000
 RESULT_CAL_SOURCE = "TWSE 收益分配公告（實際配發金額）"
 ESTIMATE_CAL_SOURCE = "TWSE 收益分配公告（投信預估）"      # 2026-11-30：市場日曆 amount_state=official_estimate 的來源字串
-NOTICE_PARSER_VERSION = 2                                  # 1＝僅評價型句型；2＝加一般 ETF 預估句型與元整 actual
+NOTICE_PARSER_VERSION = 3                                  # 1＝僅評價型句型；2＝加一般 ETF 預估句型與元整 actual；3＝DEC01 再加三種評價日句型、預估金額句與第9項公布日一致性
 REJUDGE_MAX_AGE_DAYS = 60                                  # 舊版本讀過的同一份公告只在公告日 60 天內重判
 URGENT_EX_DAYS = 7                                         # R1：日曆已有官方除息日、今天起 7 日內、尚無官方正額 → 該檔待讀公告優先
 URGENT_SLOTS = 3                                           # R1：每輪 4 份單篇中近期缺額最多占 3 份，至少留 1 份給最久未查的主佇列／回補
@@ -1309,9 +1309,15 @@ _GEN_VAL_FORMS = (
     ("valuation_nav_ymd", re.compile(r"以評價日之淨資產價值進行" + _RY + r"收益分配之評價結果")),                           # 野村 00944／00972／00999A
     ("fund_nav_date", re.compile(r"本基金以" + _R + r"淨資產價值進行收益分配之評價結果")),                                   # 摩根 00401A
     ("valuation_or_decision_made", re.compile(r"以評價日或收益分配決定做成日" + _R + r"淨資產價值進行收益分配之評價結果")),    # 國泰 00400A
+    # DEC01（2026-12-01 X 補件真原件）：句型依文字結構命名，不綁代號；第1項仍須「恰好命中一種、恰好一次、所有日期同一天」
+    ("fund_nav_ymd", re.compile(r"本基金以" + _RY + r"淨資產價值進行收益分配之評價結果")),                                  # 例：富邦 00900／00730
+    ("valuation_date_nav", re.compile(r"以評價日" + _R + r"淨資產價值進行收益分配之評價")),                                   # 例：兆豐 00921／00943
+    ("fund_valuation_paren_nav", re.compile(r"本基金以評價日\(" + _R + r"\)淨資產價值進行收益分配之評價結果")),             # 例：大華 00918
 )
 _GEN_ACT_VAL = re.compile(r"於評價日\(" + _R + r"\)依本基金淨資產價值進行收益分配之評價")                                   # 中信 00406A actual
-_EST_AMT_FORMS = (re.compile(r"預估配發金額為新臺幣" + _AMT + r"元"), re.compile(r"預計配發金額每受益權單位為新臺幣" + _AMT + r"元"))
+_EST_AMT_FORMS = (re.compile(r"預估配發金額為新臺幣" + _AMT + r"元"), re.compile(r"預計配發金額每受益權單位為新臺幣" + _AMT + r"元"),
+                  re.compile(r"每受益權單位為預估新臺幣" + _AMT + r"元"))                                               # DEC01：第1項預估金額句（例：富邦）
+_ITEM9_PUBLISH = re.compile(r"實際每受益權單位可分配金額將於(?:" + _R + r"|" + _RY + r")公告")          # DEC01：第9項預告的實際金額公布日
 _ITEM9_DATE_FORMS = (re.compile(r"依(?:" + _R + r"|" + _RY + r")止之"), re.compile(r"經(?:" + _R + r"|" + _RY + r")收益分配評價後"))
 
 
@@ -1450,6 +1456,10 @@ def notice_fields(stage, subject, description, fund_name):
             amts = texts
             if not _subject_year_ok(subject, val, year):
                 raise ValueError("estimate subject year/date differs")
+            pub = _roc_date(*g[1:4])
+            for m9 in _ITEM9_PUBLISH.finditer(_item9(description)):     # DEC01：多處日期衝突（第2項≠第9項公布日）→ 拒用，不挑一個
+                if _roc_date(*[x for x in m9.groups() if x is not None]) != pub:
+                    raise ValueError("estimate cash publish date conflicts with item 9")
         out = {"valuation_date": val.isoformat(), "year": year, "cash_publish_date": _roc_date(*g[1:4]).isoformat()}
         out.update(common); out["estimate_amount"] = _amount(amts[0])
         return {k: out[k] for k in _EST_FIELDS}

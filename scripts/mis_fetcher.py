@@ -399,6 +399,38 @@ def official_estimate_for(code, meta, ex_date, market_name):
         return None
 
 
+def notice_event_for(code, meta, market_name, today):
+    """DEC01（CONTRACT_A.md）：bulk（dividend_calendar）沒有該代號任何事件時，同版本 dividend_info 已核公告的
+    「唯一一個未來期」投信預估 → (除息日, official_estimate_for 結果)；否則 None。
+    規則：除息日取自公告第 6 項（notice_fields 原文重算），≥ 今天；未來 estimate 期別必須恰好 1 個；
+    同代號任何 unknown（更正／衝突／撤銷）或同日 actual → None；身分／原文重算交給 result_market_view＋result_view_problem
+    （official_estimate_for 內）。不產生金額以外的推算，也不碰 bulk 已有的列。"""
+    try:
+        if not isinstance(meta, dict) or "distribution_result" not in meta:
+            return None
+        view = _official_policy.result_market_view(code, meta)
+        if view is None or _official_policy.result_view_problem(code, view, market_name) is not None:
+            return None
+        if any(p["status"] == "unknown" for p in view["periods"]):
+            return None                                 # 更正／衝突／撤銷：整檔不建列（不猜哪一期還有效）
+        # A R1：未來期可為 estimate 或 actual（同一期 actual 已由 effective_periods 取代 estimate，金額不同也一樣）
+        fut = [p for p in view["periods"] if p["status"] in ("estimate", "actual") and p["ex_date"] >= today.isoformat()]
+        if len(fut) != 1:
+            return None                                 # 多期不明或沒有未來期
+        p, ex = fut[0], fut[0]["ex_date"]
+        if p["status"] == "actual":
+            amt = p["amount"]
+            row = {"ex_dividend_date": ex, "amount": amt, "amount_source": _official_policy.RESULT_CAL_SOURCE}
+            if isinstance(amt, bool) or not isinstance(amt, (int, float)) or not amt > 0 \
+                    or not _official_policy.calendar_amount_verified(code, meta, row):
+                return None                             # 同版本已核 actual（同除息日同金額）對不上 → 不建
+            return ex, {"amount": amt, "actual": True}
+        hit = official_estimate_for(code, meta, ex, market_name)
+        return (ex, hit) if hit is not None else None
+    except (ValueError, TypeError, KeyError, AttributeError):
+        return None
+
+
 # ── 行事曆合併（官方 > 人工核實 > yfinance 估算）────────────────────────────
 def build_calendar(div_info_cal: list, div_cal_etfs: dict,
                    manual_etfs: dict, div_info_etfs: dict) -> list:
@@ -727,6 +759,24 @@ def main():
                     official_estimate=hit["official_estimate"])
         div_cal_etfs[code] = keep
         print(f"[DIV_CAL] {code} {row.get('ex_dividend_date')} 投信預估 {hit['amount']}（TWSE 收益分配公告 {hit['official_estimate']['announced_date']}）")
+    # DEC01：bulk 完全沒有該代號事件時，已核公告（唯一未來期投信預估）建立日曆列；金額仍標投信預估、不進官方正額／殖利率。
+    # bulk 只要有該代號任何一列（不論日期）就不建、不覆蓋（不同來源相異日期不混期、不自稱更正；見 CONTRACT_A.md）。
+    for code in sorted(div_etfs):
+        if code in div_cal_etfs or code not in _names:
+            continue
+        ev = notice_event_for(code, div_etfs.get(code), _names.get(code), datetime.date.today())   # 與 build_calendar 的未來事件篩選同一個「今天」
+        if ev is None:
+            continue
+        ex, hit = ev
+        if hit.get("actual"):                           # A R1：實際配發金額公告已核 → 同一事件改用實際金額，不留任何預估欄位
+            div_cal_etfs[code] = {"code": code, "name": _names[code], "ex_dividend_date": ex, "amount": hit["amount"],
+                                  "amount_source": _official_policy.RESULT_CAL_SOURCE}
+            print(f"[DIV_CAL] {code} {ex} 由已核 TWSE 收益分配公告建立事件（bulk 無此代號）：實際配發 {hit['amount']}")
+            continue
+        div_cal_etfs[code] = {"code": code, "name": _names[code], "ex_dividend_date": ex, "amount": hit["amount"],
+                              "amount_source": _official_policy.ESTIMATE_CAL_SOURCE, "amount_state": "official_estimate",
+                              "official_estimate": hit["official_estimate"]}
+        print(f"[DIV_CAL] {code} {ex} 由已核 TWSE 收益分配公告建立事件（bulk 無此代號）：投信預估 {hit['amount']}")
     if div_cal_etfs:
         print(f"[DIV_CAL] 載入官方公告 {len(div_cal_etfs)} 支")
 
