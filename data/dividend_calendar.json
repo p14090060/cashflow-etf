@@ -1,11 +1,214 @@
 {
   "_meta": {
-    "last_updated": "2026-11-30",
-    "sources": "TWSE ETFortune → TWSE per-ETF → FinMind → MoneyDJ",
+    "last_updated": "2026-12-01",
+    "sources": "TWSE ETFortune → TWSE per-ETF",
     "source_url": "https://www.twse.com.tw/rwd/zh/ETFortune/dividendList",
-    "license": "政府開放資料 (data.gov.tw/license)"
+    "source_urls": [
+      "https://www.twse.com.tw/rwd/zh/ETFortune/dividendList"
+    ],
+    "license": "TWSE 官方資料：政府開放資料 (data.gov.tw/license)；不適用於第三方預估金額",
+    "license_scope": "official-only",
+    "third_party": {
+      "enabled": [],
+      "used": [],
+      "note": "第三方頁面金額只作預估顯示，未取得資料授權；各來源條款限制未經同意的自動化存取，啟用與否依正式發布方案"
+    },
+    "estimate_round": {
+      "at": "2026-12-01T21:26:59+08:00",
+      "finished_at": "2026-12-01T21:26:59+08:00",
+      "sources_enabled": [],
+      "budget": 20,
+      "requests": 0,
+      "per_call_limit_note": "上限為每次 writer 呼叫；workflow 重來時每次各自計算",
+      "queue": 34,
+      "attempted": [],
+      "deferred": [],
+      "official": [
+        "00406A",
+        "00939",
+        "00946",
+        "00984D"
+      ],
+      "no_official_event": [
+        "00402A",
+        "00403A",
+        "00405A",
+        "00407A",
+        "00408A",
+        "00409A",
+        "00410A",
+        "00411A",
+        "00412A",
+        "00413A",
+        "00415A",
+        "00416A",
+        "00418A",
+        "00419A",
+        "00420A",
+        "0050",
+        "0051",
+        "0052",
+        "0053",
+        "0055",
+        "0056",
+        "0057",
+        "0061",
+        "006201",
+        "006203",
+        "006204",
+        "006205",
+        "006206",
+        "006207",
+        "006208",
+        "00636",
+        "00639",
+        "00643",
+        "00645",
+        "00646",
+        "00652",
+        "00657",
+        "00660",
+        "00661",
+        "00662",
+        "00668",
+        "00678",
+        "00690",
+        "00692",
+        "00700",
+        "00701",
+        "00702",
+        "00703",
+        "00709",
+        "00714",
+        "00717",
+        "00731",
+        "00733",
+        "00735",
+        "00736",
+        "00737",
+        "00739",
+        "00752",
+        "00757",
+        "00762",
+        "00770",
+        "00771",
+        "00783",
+        "00830",
+        "00840B",
+        "00850",
+        "00851",
+        "00858",
+        "00861",
+        "00875",
+        "00876",
+        "00877",
+        "00878",
+        "00882",
+        "00885",
+        "00886",
+        "00887",
+        "00888",
+        "00891",
+        "00892",
+        "00893",
+        "00894",
+        "00895",
+        "00897",
+        "00898",
+        "00899",
+        "00901",
+        "00902",
+        "00903",
+        "00904",
+        "00905",
+        "00909",
+        "00910",
+        "00911",
+        "00912",
+        "00913",
+        "00916",
+        "00917",
+        "00920",
+        "00922",
+        "00923",
+        "00924",
+        "00927",
+        "00928",
+        "00929",
+        "00930",
+        "00932",
+        "00935",
+        "00938",
+        "00941",
+        "00947",
+        "00949",
+        "00951",
+        "00954",
+        "00955",
+        "00956",
+        "00960",
+        "00965",
+        "009800",
+        "009801",
+        "009804",
+        "009805",
+        "009806",
+        "009807",
+        "009808",
+        "00980A",
+        "00980D",
+        "009810",
+        "009811",
+        "009812",
+        "009813",
+        "009814",
+        "009815",
+        "009816",
+        "009818",
+        "009819",
+        "009820",
+        "009821",
+        "009822",
+        "009823",
+        "009824",
+        "009825",
+        "009826",
+        "009827",
+        "009828",
+        "009829",
+        "00982A",
+        "009831",
+        "009833",
+        "009835",
+        "00983A",
+        "00984A",
+        "00985A",
+        "00985D",
+        "00986A",
+        "00986D",
+        "00987A",
+        "00988A",
+        "00989A",
+        "00990A",
+        "00991A",
+        "00992A",
+        "00993A",
+        "00994A",
+        "00995A",
+        "00996A",
+        "00997A",
+        "00998A"
+      ]
+    }
   },
   "etfs": {
+    "00907": {
+      "code": "00907",
+      "name": "永豐優息存股",
+      "ex_dividend_date": "2026-12-23",
+      "amount": null,
+      "amount_source": null
+    },
     "00713": {
       "code": "00713",
       "name": "元大台灣高息低波",
@@ -13,9 +216,93 @@
       "amount": null,
       "amount_source": null
     },
+    "00728": {
+      "code": "00728",
+      "name": "第一金工業30",
+      "ex_dividend_date": "2026-12-18",
+      "amount": null,
+      "amount_source": null
+    },
+    "00918": {
+      "code": "00918",
+      "name": "大華優利高填息30",
+      "ex_dividend_date": "2026-12-18",
+      "amount": null,
+      "amount_source": null
+    },
+    "00404A": {
+      "code": "00404A",
+      "name": "主動聯博動能50",
+      "ex_dividend_date": "2026-12-16",
+      "amount": null,
+      "amount_source": null
+    },
+    "00730": {
+      "code": "00730",
+      "name": "富邦臺灣優質高息",
+      "ex_dividend_date": "2026-12-16",
+      "amount": null,
+      "amount_source": null
+    },
+    "00881": {
+      "code": "00881",
+      "name": "國泰台灣科技龍頭",
+      "ex_dividend_date": "2026-12-16",
+      "amount": null,
+      "amount_source": null
+    },
+    "00896": {
+      "code": "00896",
+      "name": "中信綠能及電動車",
+      "ex_dividend_date": "2026-12-16",
+      "amount": null,
+      "amount_source": null
+    },
+    "00900": {
+      "code": "00900",
+      "name": "富邦特選高股息30",
+      "ex_dividend_date": "2026-12-16",
+      "amount": null,
+      "amount_source": null
+    },
+    "00915": {
+      "code": "00915",
+      "name": "凱基優選高股息30",
+      "ex_dividend_date": "2026-12-16",
+      "amount": null,
+      "amount_source": null
+    },
     "00919": {
       "code": "00919",
       "name": "群益台灣精選高息",
+      "ex_dividend_date": "2026-12-16",
+      "amount": null,
+      "amount_source": null
+    },
+    "00921": {
+      "code": "00921",
+      "name": "兆豐龍頭等權重",
+      "ex_dividend_date": "2026-12-16",
+      "amount": null,
+      "amount_source": null
+    },
+    "00926": {
+      "code": "00926",
+      "name": "凱基全球菁英55",
+      "ex_dividend_date": "2026-12-16",
+      "amount": null,
+      "amount_source": null
+    },
+    "00934": {
+      "code": "00934",
+      "name": "中信成長高股息",
+      "ex_dividend_date": "2026-12-16",
+      "amount": null,
+      "amount_source": null
+    },
+    "00943": {
+      "code": "00943",
+      "name": "兆豐電子高息等權",
       "ex_dividend_date": "2026-12-16",
       "amount": null,
       "amount_source": null
@@ -27,9 +314,86 @@
       "amount": null,
       "amount_source": null
     },
+    "00952": {
+      "code": "00952",
+      "name": "凱基台灣AI50",
+      "ex_dividend_date": "2026-12-16",
+      "amount": null,
+      "amount_source": null
+    },
+    "00961": {
+      "code": "00961",
+      "name": "FT臺灣永續高息",
+      "ex_dividend_date": "2026-12-16",
+      "amount": null,
+      "amount_source": null
+    },
+    "00963": {
+      "code": "00963",
+      "name": "中信全球高股息",
+      "ex_dividend_date": "2026-12-16",
+      "amount": null,
+      "amount_source": null
+    },
+    "00964": {
+      "code": "00964",
+      "name": "中信亞太高股息",
+      "ex_dividend_date": "2026-12-16",
+      "amount": null,
+      "amount_source": null
+    },
+    "00971": {
+      "code": "00971",
+      "name": "野村美國研發龍頭",
+      "ex_dividend_date": "2026-12-16",
+      "amount": null,
+      "amount_source": null
+    },
     "00972": {
       "code": "00972",
       "name": "野村日本動能高息",
+      "ex_dividend_date": "2026-12-16",
+      "amount": null,
+      "amount_source": null
+    },
+    "009802": {
+      "code": "009802",
+      "name": "富邦旗艦50",
+      "ex_dividend_date": "2026-12-16",
+      "amount": null,
+      "amount_source": null
+    },
+    "009803": {
+      "code": "009803",
+      "name": "玉山市值動能50",
+      "ex_dividend_date": "2026-12-16",
+      "amount": null,
+      "amount_source": null
+    },
+    "009809": {
+      "code": "009809",
+      "name": "富邦淨零ESG50",
+      "ex_dividend_date": "2026-12-16",
+      "amount": null,
+      "amount_source": null
+    },
+    "00981A": {
+      "code": "00981A",
+      "name": "主動統一台股增長",
+      "ex_dividend_date": "2026-12-16",
+      "amount": null,
+      "amount_source": null
+    },
+    "00982D": {
+      "code": "00982D",
+      "name": "主動富邦動態入息",
+      "ex_dividend_date": "2026-12-16",
+      "amount": null,
+      "amount_source": null
+    },
+    "00983D": {
+      "code": "00983D",
+      "name": "主動富邦複合收益",
       "ex_dividend_date": "2026-12-16",
       "amount": null,
       "amount_source": null
@@ -38,6 +402,20 @@
       "code": "00999A",
       "name": "主動野村臺灣高息",
       "ex_dividend_date": "2026-12-16",
+      "amount": null,
+      "amount_source": null
+    },
+    "00936": {
+      "code": "00936",
+      "name": "台新永續高息中小",
+      "ex_dividend_date": "2026-12-15",
+      "amount": null,
+      "amount_source": null
+    },
+    "00962": {
+      "code": "00962",
+      "name": "台新AI優息動能",
+      "ex_dividend_date": "2026-12-15",
       "amount": null,
       "amount_source": null
     },
@@ -52,8 +430,8 @@
       "code": "00940",
       "name": "元大台灣價值高息",
       "ex_dividend_date": "2026-12-10",
-      "amount": 0.06,
-      "amount_source": "FinMind（估算）"
+      "amount": null,
+      "amount_source": null
     },
     "00400A": {
       "code": "00400A",
@@ -66,8 +444,8 @@
       "code": "00946",
       "name": "群益科技高息成長",
       "ex_dividend_date": "2026-12-03",
-      "amount": null,
-      "amount_source": null
+      "amount": 0.058,
+      "amount_source": "TWSE"
     },
     "00406A": {
       "code": "00406A",
@@ -89,6 +467,62 @@
       "ex_dividend_date": "2026-12-01",
       "amount": 0.085,
       "amount_source": "TWSE"
+    },
+    "009807": {
+      "code": "009807",
+      "name": "台新標普科技精選",
+      "ex_dividend_date": "2026-11-16",
+      "amount": 0.6,
+      "amount_source": "TPEx",
+      "tpex_evidence": {
+        "identity": {
+          "code": "009807",
+          "name": "台新標普科技精選",
+          "full_name": "台新全球傘型證券投資信託基金之台新標普科技精選ETF證券投資信託基金(基金之配息來源可能為收益平準金)",
+          "issuer": "台新投信",
+          "listing_date": "2025-05-28",
+          "url": "https://info.tpex.org.tw/api/etfProduct?lang=zh-tw&query=009807",
+          "sha256": "79b65b4d93a8d5f14e1e248e89e51a8ab65b14154ef4e60ce1e7c7a5afdd5e70"
+        },
+        "url": "https://info.tpex.org.tw/api/etfExDiv",
+        "sha256": "00bd953fe24e4d71f91d18e362b5fbd9fb916cf00b6226e215a19ab8e02187d9",
+        "request_params": {
+          "stkNo": "009807",
+          "startDate": "20250528",
+          "endDate": "20261113",
+          "lang": "zh-tw"
+        },
+        "checked_at": "2026-11-13T09:29:36.324118+08:00",
+        "pay_date": "2026-12-04"
+      }
+    },
+    "009823": {
+      "code": "009823",
+      "name": "群益S&P500",
+      "ex_dividend_date": "2026-11-04",
+      "amount": 0.054,
+      "amount_source": "TPEx",
+      "tpex_evidence": {
+        "identity": {
+          "code": "009823",
+          "name": "群益 S&P500",
+          "full_name": "群益標普500ETF證券投資信託基金",
+          "issuer": "群益投信",
+          "listing_date": "2026-06-25",
+          "url": "https://info.tpex.org.tw/api/etfProduct?lang=zh-tw&query=009823",
+          "sha256": "604fa1c30c680d9084121fcb9393f5196f6a2e4f3ad11c70e9d84d2920dd24cc"
+        },
+        "url": "https://info.tpex.org.tw/api/etfExDiv",
+        "sha256": "aef6884b0ddc0a8b674e7d45ba4a190e9478a68eacee5e499d769d27a4a5f043",
+        "request_params": {
+          "stkNo": "009823",
+          "startDate": "20260625",
+          "endDate": "20261103",
+          "lang": "zh-tw"
+        },
+        "checked_at": "2026-11-03T16:15:28.234442+08:00",
+        "pay_date": "2026-11-30"
+      }
     }
   }
 }
