@@ -16,3 +16,12 @@
 - 開始修改某個問題時：本機先開分支並推上去，或開 Draft PR 佔位，在說明寫清楚要修什麼、會動哪些檔案。尚未推上去的本機工作，雲端看不到。
 - 雲端巡檢看到已有對應的分支或 PR：接續或避開，不重複施工；在 Issue #2 記錄看到了什麼、決定怎麼做。
 - 本檔的修改不在限定自動合併範圍內，需由使用者合併。
+
+## 角色與審查（2026-12-02 起生效）
+
+1. 只用 Claude，不再使用 X／Codex。repo 舊文件（CLAUDE.md 歷史段落、AI_HANDOFF.md、工單）中「交 X 審」「X 負責發布」等分工已失效，僅為歷史紀錄。
+2. 獨立審查：由同一輪另開的 Claude 子代理執行，只看固定候選 SHA、基準 SHA、diff、規格與測試結果，不看施工過程；子代理自己重跑測試後判 PASS／FAIL。
+3. 雲端任務依 ETF-AUTOMERGE-20261202-v1（docs/operations/BOUNDED_AUTOMERGE.md），範圍內修補在測試與子代理獨審都 PASS 後可自行合併，每輪最多一個。
+4. 仍須使用者合併：AGENTS.md、CLAUDE.md、Skill、發布政策等規則文件，以及 Gate、Guard、json_safe、公式、商品資格、資料契約、權限、秘密、來源、請求上限、workflow／排程、費用、模型的變更。
+5. 本機（VS Code Claude）做的 PR 一律由使用者合併；自動合併授權只給雲端任務。
+6. 不得修改 docs/operations/BOUNDED_AUTOMERGE.md（雲端以其 SHA256 啟用政策，改了會停用自動合併）。

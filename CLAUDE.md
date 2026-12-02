@@ -2,16 +2,11 @@
 
 @AGENTS.md
 
-## 現行角色與流程（2026-12-02 起，取代舊文件裡的 X／Codex／GPT Gate 分工）
+## 現行角色與流程（2026-12-02 起）
 
-- **Gavin（PO）**：唯一的核准與合併者。正式發布、範圍外變更、成本／額度、產品規則都由 Gavin 決定。
-- **雲端 Claude（每小時巡檢）**：接手原本 X 的工作，主責「檢查缺口 → 修補 → 更新」。依 AGENTS.md、docs/operations/CLOUD_MAINTENANCE.md、docs/operations/BOUNDED_AUTOMERGE.md 執行；限定範圍內的修補可自行合併，範圍外一律開 PR 等 Gavin。
-- **獨立審查**：由 Claude 另開的獨立子代理執行（不共用施工時的上下文），只讀重跑、對照證據，結論寫進 PR。
-- **本機 Claude（VS Code）**：只在 Gavin 指派時協助（例如需要連到雲端擋掉的網站、或本機才有的檔案），動手前照 AGENTS.md 協調規則查 Issue #2 與開著的 PR。
-- **不再使用 X（Codex）**。舊文件、交接本與工單裡「交 X 審」「X 決定發布」等字樣是歷史紀錄，不是現行流程。
-- 本機與雲端的協調規則見 AGENTS.md「本機與雲端協調」。
-
-靜態 PWA，每日從 TWSE + yfinance + FinMind 抓資料，GitHub Action 自動更新，GitHub Pages 自動部署。
+以 AGENTS.md「角色與審查」與「本機與雲端協調」為準（本檔開頭已以 @AGENTS.md 載入）。重點：只用 Claude、不再使用 X；獨立審查由 Claude 子代理執行；
+雲端任務限定範圍內可自行合併；規則文件與 Gate／Guard／json_safe／來源／額度／workflow 等變更、以及本機做的 PR，一律由 Gavin 合併。
+本檔以下及其他舊文件提到 X／Codex／GPT Gate 的分工皆為歷史紀錄。
 
 ## 🚨 靜態資料填寫鐵則（Claude 必須遵守）
 
