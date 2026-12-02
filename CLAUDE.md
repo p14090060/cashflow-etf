@@ -5,9 +5,9 @@
 ## 現行角色與流程（2026-12-02 起，取代舊文件裡的 X／Codex／GPT Gate 分工）
 
 - **Gavin（PO）**：唯一的核准與合併者。正式發布、範圍外變更、成本／額度、產品規則都由 Gavin 決定。
-- **本機 Claude（VS Code）**：調查、施工、測試，並負責原本 X 的工作：獨立重跑驗證、整理發布候選、寫清楚變更內容與風險後開 PR 給 Gavin。
+- **雲端 Claude（每小時巡檢）**：接手原本 X 的工作，主責「檢查缺口 → 修補 → 更新」。依 AGENTS.md、docs/operations/CLOUD_MAINTENANCE.md、docs/operations/BOUNDED_AUTOMERGE.md 執行；限定範圍內的修補可自行合併，範圍外一律開 PR 等 Gavin。
 - **獨立審查**：由 Claude 另開的獨立子代理執行（不共用施工時的上下文），只讀重跑、對照證據，結論寫進 PR。
-- **雲端 Claude（每小時巡檢）**：依 AGENTS.md、docs/operations/CLOUD_MAINTENANCE.md、docs/operations/BOUNDED_AUTOMERGE.md 巡檢與修補；限定範圍內的修補可自行合併，範圍外一律開 PR 等 Gavin。
+- **本機 Claude（VS Code）**：只在 Gavin 指派時協助（例如需要連到雲端擋掉的網站、或本機才有的檔案），動手前照 AGENTS.md 協調規則查 Issue #2 與開著的 PR。
 - **不再使用 X（Codex）**。舊文件、交接本與工單裡「交 X 審」「X 決定發布」等字樣是歷史紀錄，不是現行流程。
 - 本機與雲端的協調規則見 AGENTS.md「本機與雲端協調」。
 
