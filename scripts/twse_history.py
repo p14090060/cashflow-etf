@@ -89,10 +89,13 @@ def parse_month(raw, code, name, month, pad_title=False):
         raise Unusable("月報不是JSON") from ex
     title = f"{month.year - 1911}年{month.month:02d}月 {code} {name} 各日成交資訊"
     got = d.get("title") if isinstance(d, dict) else None
-    if pad_title and isinstance(got, str):
-        # 已核拆分重建路徑專用：官方名稱欄以半形空白補寬（「富邦NASDAQ       各日」）。只把連續半形空白
-        # 收成一格後逐字比對，代號／名稱／年月仍須完全相同；不做模糊包含。一般路徑行為不變。
+    if isinstance(got, str):
+        # 官方名稱欄以半形空白補寬（「富邦NASDAQ       各日」「野村韓國科技30   各日」）。只把連續半形空白
+        # 收成一格後逐字比對，代號／名稱／年月仍須完全相同；不做模糊包含。
+        # 2026-12-02：原本只套在拆分重建路徑（pad_title），一般／新上市路徑因此把 009833 真月報判成身分不符；改為所有路徑一致。
+        # pad_title 參數保留相容（已不影響行為）。
         got = re.sub(r" +", " ", got)
+        title = re.sub(r" +", " ", title)                 # 兩邊同規則（名稱本身含連續空白時也對稱）
     if not isinstance(d, dict) or d.get("stat") != "OK" or d.get("date") != month.strftime("%Y%m01") or got != title or d.get("fields") != MONTH_FIELDS:
         raise Unusable("月報身分／日期／表頭不符")
     if not isinstance(d.get("data"), list) or not d["data"]:
