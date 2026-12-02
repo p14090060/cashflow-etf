@@ -2179,13 +2179,153 @@ def fetch_esun(date_obj, specific=False):
     return out
 
 
+# ══════════════════════════════════════════════════════════════
+# Adapter：施羅德投信（00419A 主動施羅德AI台股）
+#   GET getEtfPcfAndFundHoldings?isin=…&externalId=…（官網前端 FxPcfSubscriptionRedemptionSection 的呼叫端）
+#   不需認證；值是 HTML 片段＋HTML entity，要 unescape 再剝標籤。
+#   口徑（PO 2026-12-02 決議，Issue #2）：
+#     · 資料日＝淨資產／單位淨值／已發行單位的 asOfDate（DD.MM.YYYY，明確解析）
+#       依據：持股金額÷股數＝前一交易日官方收盤價（6 檔核實）、股票＋現金＝同日淨資產
+#     · 公告日（subscriptionRedemption.heading「申購買回清單公告日: DD.MM.YYYY」）另外存，不混用
+#     · 股數單位＝股
+#     · 沒有歷史查詢（date 類參數被忽略、回應逐位元相同）→ specific=True 回空，
+#       第一次只建立基準，不回補、不產生首日異動；日期倒退／同日矛盾由 STRICT_DATE_GUARD 擋
+#   實測兩個時點：台北 12-02 02:2x 公告日 12-02／資料日 12-01；台北 12-03 01:37 公告日 12-03／資料日 12-02。
+#   不推論固定切換時間。
+#   ⚠ 回應裡沒有 ISIN 或基金名稱，基金身分只能靠請求參數；一致性檢查任一不過就整筆拒用（KEEP）。
+# ══════════════════════════════════════════════════════════════
+SCHDR_API = "https://fev2-vite.schdr.eu-central-1.isgdigital.com/api/v1/getEtfPcfAndFundHoldings"
+SCHDR_FUNDS = {"00419A": ("TW00000419A3", "SCHDR_F00002KHVY", "主動施羅德AI台股")}
+_SCHDR_COLS = ["股票代號", "股票名稱", "股數", "總金額", "權重 (%)"]
+_SCHDR_MAX_GAP = 14      # 公告日最多晚資料日幾個日曆天；同 _ESUN_MAX_GAP 的理由（最長休市 13 天＋1），暫定值
+_SCHDR_SSL = ssl.create_default_context()
+
+
+class _SchdrNoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise urllib.error.HTTPError(req.full_url, code, "施羅德來源轉址拒用（→ %s）" % newurl, headers, fp)
+
+
+def _schdr_url(isin, ext):
+    return SCHDR_API + "?" + urllib.parse.urlencode(
+        {"isin": isin, "externalId": ext, "location": "tw", "channel": "etf", "language": "zh-tw"})
+
+
+def _schdr_get(url):
+    req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "application/json"})
+    opener = urllib.request.build_opener(urllib.request.HTTPSHandler(context=_SCHDR_SSL), _SchdrNoRedirect())
+    with opener.open(req, timeout=25) as r:
+        if r.status != 200 or r.geturl() != url:
+            raise ValueError("施羅德回應狀態或來源不符：%s %s" % (r.status, r.geturl()))
+        body = r.read(2_000_001)
+    if len(body) > 2_000_000:
+        raise ValueError("回應過大")
+    return body
+
+
+def _schdr_text(v):
+    import html as _html
+    return _html.unescape(re.sub(r"<[^>]*>", "", str(v))).strip()
+
+
+def _schdr_int(v):
+    """'新台幣 242,019,000.00' → 242019000；小數部分必須是 0，其他格式 → ValueError。"""
+    s = _schdr_text(v).replace("新台幣", "").strip()
+    m = re.fullmatch(r"(-?\d{1,3}(?:,\d{3})*)(?:\.(\d+))?", s)
+    if not m or (m.group(2) and int(m.group(2)) != 0):
+        raise ValueError("數字格式不符：%r" % s)
+    return int(m.group(1).replace(",", ""))
+
+
+def _schdr_date(s):
+    m = re.fullmatch(r"(\d{2})\.(\d{2})\.(\d{4})", str(s).strip())
+    if not m:
+        raise ValueError("日期格式不符（應為 DD.MM.YYYY）：%r" % s)
+    return datetime.date(int(m.group(3)), int(m.group(2)), int(m.group(1))).isoformat()
+
+
+def parse_schdr(ticker, body, today=None):
+    """施羅德回應 → {name, issuer, data_date, announce_date, holdings}；任何不符 → ValueError（不猜、不補）。"""
+    _isin, _ext, short = SCHDR_FUNDS[ticker]
+    sec = json.loads(body.decode("utf-8")).get("fxPcfSubscriptionRedemptionSection")
+    if not isinstance(sec, dict):
+        raise ValueError("缺 fxPcfSubscriptionRedemptionSection")
+    sr = sec.get("subscriptionRedemption") or {}
+    m = re.fullmatch(r"申購買回清單公告日:\s*(\S+)", _schdr_text(sr.get("heading", "")))
+    if not m:
+        raise ValueError("找不到公告日")
+    announce = _schdr_date(m.group(1))
+    items = {it.get("attribute"): it for it in sr.get("items") or [] if isinstance(it, dict)}
+    need = ("netAssets", "navPerUnitTMinus1", "totalOutstandingUnits")
+    if any(k not in items for k in need):
+        raise ValueError("缺淨資產／單位淨值／已發行單位")
+    as_of = {_schdr_date(items[k].get("asOfDate")) for k in need}
+    if len(as_of) != 1:
+        raise ValueError("asOfDate 不一致：%s" % sorted(as_of))
+    dd = as_of.pop()
+    if today is None:
+        today = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=8))).date().isoformat()
+    gap = (datetime.date.fromisoformat(announce) - datetime.date.fromisoformat(dd)).days
+    if dd > today or not 0 < gap <= _SCHDR_MAX_GAP:
+        raise ValueError("資料日 %s／公告日 %s 不合理" % (dd, announce))
+    net = _schdr_int(items["netAssets"].get("value"))
+
+    at = {it.get("attribute"): it for it in (sec.get("assetType") or {}).get("items") or [] if isinstance(it, dict)}
+    if "totalEquity" not in at:
+        raise ValueError("缺 totalEquity")
+    equity = _schdr_int(at["totalEquity"].get("value"))
+
+    groups = {_schdr_text(g.get("title", "")): g for g in (sec.get("holdings") or {}).get("groups") or []
+              if isinstance(g, dict)}
+    stk, cash = groups.get("股票"), groups.get("現金及其他")
+    if not stk or [_schdr_text(c) for c in stk.get("columns") or []] != _SCHDR_COLS:
+        raise ValueError("股票表缺少或欄位不符")
+    holdings, amt = _Holdings(), 0
+    for r in stk.get("rows") or []:
+        if not (isinstance(r, list) and len(r) == 5):
+            raise ValueError("持股列格式不符：%r" % (r,))
+        raw, name = _schdr_text(r[0]), _schdr_text(r[1])
+        mm = re.fullmatch(r"(\d{4,6}[A-Z]?)\.(TW|TWO)", raw)
+        code = mm.group(1) if mm else raw          # 非台股後綴原樣保留 → 查無台股收盤價 → 進 no_price
+        share, money = _schdr_int(r[2]), _schdr_int(r[3])
+        if not code or not name or share <= 0 or code in holdings:
+            raise ValueError("持股列不合理或代號重複：%r" % (r,))
+        holdings[code] = {"name": name, "shares": share}
+        amt += money
+    if not holdings:
+        raise ValueError("股票表沒有持股列")
+    if amt != equity:
+        raise ValueError("持股金額加總 %d ≠ 股票資產 %d" % (amt, equity))
+    cash_rows = (cash or {}).get("rows") or []
+    if len(cash_rows) != 1 or not isinstance(cash_rows[0], list) or len(cash_rows[0]) != 4:
+        raise ValueError("現金及其他表不符")
+    if equity + _schdr_int(cash_rows[0][2]) != net:
+        raise ValueError("股票＋現金 ≠ 淨資產 %d" % net)
+    return {"name": short, "issuer": "施羅德", "data_date": dd, "announce_date": announce, "holdings": holdings}
+
+
+def fetch_schdr(date_obj, specific=False):
+    if specific:
+        return {}          # 沒有歷史查詢：首次只建立基準
+    out = {}
+    for ticker, (isin, ext, short) in SCHDR_FUNDS.items():
+        try:
+            out[ticker] = parse_schdr(ticker, _schdr_get(_schdr_url(isin, ext)))
+        except Exception as e:
+            print(f"[施羅德] {ticker} {short}：本輪不採用（{e}）")
+            continue
+        print(f"[施羅德] {ticker} {short}：{len(out[ticker]['holdings'])} 檔，"
+              f"資料日 {out[ticker]['data_date']}（公告日 {out[ticker]['announce_date']}）")
+    return out
+
+
 ADAPTERS = [fetch_tsit, fetch_sinopac, fetch_kgi, fetch_taishin, fetch_ctbc,
             fetch_capital, fetch_fubon, fetch_nomura, fetch_fuhwa, fetch_allianz,
             fetch_fsitc, fetch_mega, fetch_yuanta, fetch_jpm, fetch_cathay,
-            fetch_ab, fetch_esun, fetch_allianz_discovered, fetch_nomura_strict]
+            fetch_ab, fetch_esun, fetch_allianz_discovered, fetch_nomura_strict, fetch_schdr]
 
 # NEW_ACTIVE_HOLDINGS：新接兩檔的日期保護（既有其他檔維持原行為）
-STRICT_DATE_GUARD = ("00418A", "00413A", "00412A", "00420A", "00999A")   # 00420A／00999A：較舊／同日矛盾不覆蓋
+STRICT_DATE_GUARD = ("00418A", "00413A", "00412A", "00420A", "00999A", "00419A")   # 00420A／00999A：較舊／同日矛盾不覆蓋
 
 
 def _new_holdings_guard(etfs, prev):
