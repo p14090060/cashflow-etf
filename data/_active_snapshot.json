@@ -1,5 +1,5 @@
 {
-  "fetched": "2026-12-01 21:27",
+  "fetched": "2026-12-02 09:18",
   "etfs": {
     "00981A": {
       "name": "主動統一台股增長",
@@ -5523,7 +5523,7 @@
     "00989A": {
       "name": "主動摩根美國科技",
       "issuer": "摩根",
-      "data_date": "2026-11-30",
+      "data_date": "2026-12-01",
       "holdings": {
         "META": {
           "name": "META PLATFORMS INC-CLASS A",
@@ -5545,10 +5545,6 @@
           "name": "CLOUDFLARE INC - CLASS A",
           "shares": 3066
         },
-        "MSFT": {
-          "name": "MICROSOFT CORP",
-          "shares": 2006
-        },
         "TSLA": {
           "name": "TESLA INC",
           "shares": 2299
@@ -5556,6 +5552,10 @@
         "ANT": {
           "name": "ANTHROPIC PBC-CL A",
           "shares": 8702
+        },
+        "MSFT": {
+          "name": "MICROSOFT CORP",
+          "shares": 2006
         },
         "CRM": {
           "name": "SALESFORCE INC",
@@ -5605,41 +5605,41 @@
           "name": "TEXAS INSTRUMENTS INC",
           "shares": 1718
         },
-        "ACN": {
-          "name": "ACCENTURE PLC-CL A",
-          "shares": 1941
+        "MPWR": {
+          "name": "MONOLITHIC POWER SYSTEMS INC",
+          "shares": 337
         },
         "U": {
           "name": "UNITY SOFTWARE INC",
           "shares": 8868
         },
-        "MPWR": {
-          "name": "MONOLITHIC POWER SYSTEMS INC",
-          "shares": 337
-        },
         "LRCX": {
           "name": "LAM RESEARCH CORP",
           "shares": 2154
+        },
+        "ACN": {
+          "name": "ACCENTURE PLC-CL A",
+          "shares": 1941
         },
         "TSM": {
           "name": "TAIWAN SEMICONDUCTOR-SP ADR",
           "shares": 1068
         },
-        "ADBE": {
-          "name": "ADOBE INC",
-          "shares": 1642
-        },
         "PLTR": {
           "name": "PALANTIR TECHNOLOGIES INC-A",
           "shares": 2201
+        },
+        "INTC": {
+          "name": "INTEL CORP",
+          "shares": 6084
         },
         "HUBS": {
           "name": "HUBSPOT INC",
           "shares": 1853
         },
-        "INTC": {
-          "name": "INTEL CORP",
-          "shares": 6084
+        "ADBE": {
+          "name": "ADOBE INC",
+          "shares": 1642
         },
         "RIVN": {
           "name": "RIVIAN AUTOMOTIVE INC-A",
@@ -5649,29 +5649,29 @@
           "name": "ANALOG DEVICES INC",
           "shares": 912
         },
-        "TEM": {
-          "name": "TEMPUS AI INC",
-          "shares": 5266
-        },
-        "ILMN": {
-          "name": "ILLUMINA INC",
-          "shares": 1464
-        },
         "HOOD": {
           "name": "ROBINHOOD MARKETS INC - A",
           "shares": 4496
+        },
+        "TEM": {
+          "name": "TEMPUS AI INC",
+          "shares": 5266
         },
         "TEAM": {
           "name": "ATLASSIAN CORP PLC-CLASS A",
           "shares": 2121
         },
+        "ILMN": {
+          "name": "ILLUMINA INC",
+          "shares": 1464
+        },
         "VEEV": {
           "name": "VEEVA SYSTEMS INC-CLASS A",
           "shares": 1101
         },
-        "OKTA": {
-          "name": "OKTA INC",
-          "shares": 1281
+        "DDOG": {
+          "name": "DATADOG INC - CLASS A",
+          "shares": 1570
         },
         "CDNS": {
           "name": "CADENCE DESIGN SYS INC",
@@ -5681,21 +5681,21 @@
           "name": "SPACE EXPLORATION TECHN-CL A",
           "shares": 1967
         },
-        "DDOG": {
-          "name": "DATADOG INC - CLASS A",
-          "shares": 1570
+        "OKTA": {
+          "name": "OKTA INC",
+          "shares": 1281
         },
-        "SWKS": {
-          "name": "SKYWORKS SOLUTIONS INC",
-          "shares": 2896
+        "ROK": {
+          "name": "ROCKWELL AUTOMATION INC",
+          "shares": 610
         },
         "IBM": {
           "name": "INTL BUSINESS MACHINES CORP",
           "shares": 1005
         },
-        "ROK": {
-          "name": "ROCKWELL AUTOMATION INC",
-          "shares": 610
+        "SWKS": {
+          "name": "SKYWORKS SOLUTIONS INC",
+          "shares": 2896
         },
         "ESTC": {
           "name": "ELASTIC NV",
@@ -5705,37 +5705,37 @@
           "name": "MONGODB INC",
           "shares": 657
         },
-        "TXG": {
-          "name": "10X GENOMICS INC-CLASS A",
-          "shares": 3403
-        },
         "GWRE": {
           "name": "GUIDEWIRE SOFTWARE INC",
           "shares": 1315
         },
-        "TWST": {
-          "name": "TWIST BIOSCIENCE CORP",
-          "shares": 1647
-        },
-        "CRDO": {
-          "name": "CREDO TECHNOLOGY GROUP HOLDI",
-          "shares": 1556
+        "TXG": {
+          "name": "10X GENOMICS INC-CLASS A",
+          "shares": 3403
         },
         "WRBY": {
           "name": "WARBY PARKER INC-CLASS A",
           "shares": 8004
         },
+        "TWST": {
+          "name": "TWIST BIOSCIENCE CORP",
+          "shares": 1647
+        },
         "LITE": {
           "name": "LUMENTUM HOLDINGS INC",
           "shares": 322
         },
-        "LMND": {
-          "name": "LEMONADE INC",
-          "shares": 4146
-        },
         "CIEN": {
           "name": "CIENA CORP",
           "shares": 620
+        },
+        "CRDO": {
+          "name": "CREDO TECHNOLOGY GROUP HOLDI",
+          "shares": 1556
+        },
+        "LMND": {
+          "name": "LEMONADE INC",
+          "shares": 4146
         },
         "XYZ": {
           "name": "BLOCK INC",
@@ -5745,25 +5745,25 @@
           "name": "SYMBOTIC INC",
           "shares": 3600
         },
-        "SNPS": {
-          "name": "SYNOPSYS INC",
-          "shares": 327
-        },
         "MTSI": {
           "name": "MACOM TECHNOLOGY SOLUTIONS H",
           "shares": 624
+        },
+        "SNPS": {
+          "name": "SYNOPSYS INC",
+          "shares": 327
         },
         "NOW": {
           "name": "SERVICENOW INC",
           "shares": 1467
         },
-        "NU": {
-          "name": "NU HOLDINGS LTD/CAYMAN ISL-A",
-          "shares": 7564
-        },
         "ENTG": {
           "name": "ENTEGRIS INC",
           "shares": 658
+        },
+        "NU": {
+          "name": "NU HOLDINGS LTD/CAYMAN ISL-A",
+          "shares": 7564
         },
         "ALAB": {
           "name": "ASTERA LABS INC",
@@ -6647,7 +6647,7 @@
     "00413A": {
       "name": "主動玉山關鍵科技",
       "issuer": "玉山",
-      "data_date": "2026-11-27",
+      "data_date": "2026-12-01",
       "holdings": {
         "2330": {
           "name": "台積電",
@@ -6657,33 +6657,29 @@
           "name": "聯發科",
           "shares": 22500
         },
-        "3017": {
-          "name": "奇鋐",
-          "shares": 29000
-        },
         "2383": {
           "name": "台光電",
           "shares": 22000
+        },
+        "3017": {
+          "name": "奇鋐",
+          "shares": 29000
         },
         "3443": {
           "name": "創意",
           "shares": 12274
         },
-        "3653": {
-          "name": "健策",
-          "shares": 12000
-        },
         "6223": {
           "name": "旺矽",
           "shares": 14000
         },
+        "3653": {
+          "name": "健策",
+          "shares": 12000
+        },
         "3037": {
           "name": "欣興電子",
           "shares": 80000
-        },
-        "2308": {
-          "name": "台達電",
-          "shares": 40000
         },
         "1303": {
           "name": "南亞塑膠",
@@ -6697,6 +6693,10 @@
           "name": "大立光",
           "shares": 10000
         },
+        "2308": {
+          "name": "台達電",
+          "shares": 40000
+        },
         "3081": {
           "name": "聯亞",
           "shares": 27000
@@ -6709,10 +6709,6 @@
           "name": "南電",
           "shares": 50000
         },
-        "2368": {
-          "name": "金像電",
-          "shares": 35000
-        },
         "6515": {
           "name": "穎崴",
           "shares": 9500
@@ -6721,17 +6717,21 @@
           "name": "頎邦",
           "shares": 240000
         },
+        "2368": {
+          "name": "金像電",
+          "shares": 35000
+        },
         "2059": {
           "name": "川湖",
           "shares": 4000
         },
-        "6274": {
-          "name": "台燿",
-          "shares": 35000
-        },
         "3105": {
           "name": "穩懋",
           "shares": 55000
+        },
+        "6274": {
+          "name": "台燿",
+          "shares": 35000
         },
         "3529": {
           "name": "力旺",
@@ -7136,27 +7136,27 @@
     "00420A": {
       "name": "主動野村亞洲科技",
       "issuer": "野村",
-      "data_date": "2026-11-30",
+      "data_date": "2026-12-01",
       "holdings": {
         "2330": {
           "name": "台灣積體電路製造",
-          "shares": 39000
+          "shares": 27000
         },
-        "6857 JP": {
-          "name": "愛德萬測試",
-          "shares": 9200
+        "3037": {
+          "name": "欣興電子",
+          "shares": 56000
         },
         "3017": {
           "name": "奇鋐科技",
           "shares": 15000
         },
+        "6857 JP": {
+          "name": "愛德萬測試",
+          "shares": 7500
+        },
         "009150 KS": {
           "name": "三星電機",
           "shares": 1825
-        },
-        "3037": {
-          "name": "欣興電子",
-          "shares": 56000
         },
         "2454": {
           "name": "聯發科技",
@@ -7170,65 +7170,65 @@
           "name": "台光電子材料",
           "shares": 7000
         },
-        "000660 KS": {
-          "name": "愛思開海力士公司",
-          "shares": 818
-        },
         "6981 JP": {
           "name": "村田製作所",
           "shares": 22500
         },
-        "8035 JP": {
-          "name": "東京威力科創",
-          "shares": 12600
-        },
-        "005930 KS": {
-          "name": "三星電子",
-          "shares": 4725
+        "000660 KS": {
+          "name": "愛思開海力士公司",
+          "shares": 769
         },
         "3711": {
           "name": "日月光投資控股",
           "shares": 38000
         },
+        "005930 KS": {
+          "name": "三星電子",
+          "shares": 4372
+        },
+        "5801 JP": {
+          "name": "古河電氣工業",
+          "shares": 46600
+        },
         "4004 JP": {
           "name": "Resonac",
           "shares": 6800
-        },
-        "6861 JP": {
-          "name": "Keyence Corp",
-          "shares": 5800
         },
         "6223": {
           "name": "旺矽科技",
           "shares": 4000
         },
+        "6701 JP": {
+          "name": "日本電氣公司",
+          "shares": 18800
+        },
         "3443": {
           "name": "創意電子",
           "shares": 3000
         },
-        "5801 JP": {
-          "name": "古河電氣工業",
-          "shares": 36400
+        "8035 JP": {
+          "name": "東京威力科創",
+          "shares": 10000
         },
-        "2308": {
-          "name": "台達電子工業",
-          "shares": 13000
-        },
-        "2368": {
-          "name": "金像電子（股）公司",
-          "shares": 13000
+        "6861 JP": {
+          "name": "Keyence Corp",
+          "shares": 5000
         },
         "5803 JP": {
           "name": "藤倉",
           "shares": 26100
         },
-        "095340 KS": {
-          "name": "ISC",
-          "shares": 3714
+        "2368": {
+          "name": "金像電子（股）公司",
+          "shares": 13000
         },
         "2455": {
           "name": "全新光電科技",
           "shares": 37000
+        },
+        "095340 KS": {
+          "name": "ISC",
+          "shares": 3714
         },
         "5274": {
           "name": "信驊科技",
@@ -7237,6 +7237,10 @@
         "3653": {
           "name": "健策精密工業",
           "shares": 2000
+        },
+        "2308": {
+          "name": "台達電子工業",
+          "shares": 9000
         },
         "4958": {
           "name": "臻鼎科技控股",

@@ -1,6 +1,6 @@
 {
   "_meta": {
-    "last_updated": "2026-12-01",
+    "last_updated": "2026-12-02",
     "sources": "TWSE ETFortune → TWSE per-ETF",
     "source_url": "https://www.twse.com.tw/rwd/zh/ETFortune/dividendList",
     "source_urls": [
@@ -14,8 +14,8 @@
       "note": "第三方頁面金額只作預估顯示，未取得資料授權；各來源條款限制未經同意的自動化存取，啟用與否依正式發布方案"
     },
     "estimate_round": {
-      "at": "2026-12-01T21:26:59+08:00",
-      "finished_at": "2026-12-01T21:26:59+08:00",
+      "at": "2026-12-02T09:18:08+08:00",
+      "finished_at": "2026-12-02T09:18:08+08:00",
       "sources_enabled": [],
       "budget": 20,
       "requests": 0,
@@ -25,9 +25,7 @@
       "deferred": [],
       "official": [
         "00406A",
-        "00939",
-        "00946",
-        "00984D"
+        "00946"
       ],
       "no_official_event": [
         "00402A",
@@ -139,6 +137,7 @@
         "00932",
         "00935",
         "00938",
+        "00939",
         "00941",
         "00947",
         "00949",
@@ -182,6 +181,7 @@
         "009835",
         "00983A",
         "00984A",
+        "00984D",
         "00985A",
         "00985D",
         "00986A",
@@ -452,20 +452,6 @@
       "name": "主動中信台灣收益",
       "ex_dividend_date": "2026-12-02",
       "amount": 0.138,
-      "amount_source": "TWSE"
-    },
-    "00939": {
-      "code": "00939",
-      "name": "統一台灣高息動能",
-      "ex_dividend_date": "2026-12-01",
-      "amount": 0.15,
-      "amount_source": "TWSE × FinMind 核實"
-    },
-    "00984D": {
-      "code": "00984D",
-      "name": "主動聯博全球非投",
-      "ex_dividend_date": "2026-12-01",
-      "amount": 0.085,
       "amount_source": "TWSE"
     },
     "009807": {
