@@ -1,0 +1,13 @@
+00419A 補充擷取（PO 授權的單次 GET，不重試、未部署 adapter）
+URL: https://fev2-vite.schdr.eu-central-1.isgdigital.com/api/v1/getEtfPcfAndFundHoldings?isin=TW00000419A3&externalId=SCHDR_F00002KHVY&location=tw&channel=etf&language=zh-tw
+fetched_utc: 2026-12-02T17:37:35Z (Taipei 2026-12-03 01:37)
+http_status: 200
+size_bytes: 14204
+sha256: 4d2da036edddd16a6505aafcdc2d02e0d3b769e436014755c387156e6cb75c2d
+announce_date: 回應內無公告日欄位（heading 僅「申購買回清單公告」）
+asOfDate: 02.12.2026 (netAssets / navPerUnitTMinus1 / totalOutstandingUnits)
+equity_rows: 34 (codes unique 34, .TW/.TWO 後綴)
+shares_total: 175000
+equity_amount_total: 242019000 (= assetType.totalEquity 242,019,000.00)
+cash_and_other: 35393698 (12.76%)
+net_assets: 277412698
