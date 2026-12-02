@@ -1,5 +1,7 @@
 # ETF 存股雷達
 
+@AGENTS.md
+
 靜態 PWA，每日從 TWSE + yfinance + FinMind 抓資料，GitHub Action 自動更新，GitHub Pages 自動部署。
 
 ## 🚨 靜態資料填寫鐵則（Claude 必須遵守）
