@@ -1,5 +1,9 @@
 # AI_HANDOFF — Claude × Codex 交接本
 
+## 現行有效入口（2026-12-02）
+
+角色已改：不再使用 X（Codex）。只用 Claude；雲端 Claude 每小時巡檢修補（限定範圍內可自行合併）；獨立審查由 Claude 子代理；規則文件、範圍外變更與本機 PR 由 Gavin 合併。以 AGENTS.md「角色與審查」為準。以下內容為歷史紀錄，其中提到 X／Codex／GPT Gate 的分工已不適用。
+
 ## 0. 目前唯一有效狀態（Compact 後先讀這一節）
 
 **Phase 3、Phase 4 已 VERIFIED / CLOSED（2026-10-05；baseline 分別為 `82ce3ee9`、`edb065d2`）。** Compact 後先讀本節；Phase 5 已完成 GPT Gate 決策（見「Phase 5 — GPT Gate 決策」），尚未寫 Plan、未 coding。§0.5 以下為 Phase 3 的過程紀錄。
