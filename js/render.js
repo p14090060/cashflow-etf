@@ -369,7 +369,7 @@ function renderAll(etfs, cal, updatedAt, market, isClosed, isHoliday, meta) {
         <div class="cal-lastbuy">${lb}</div>
         <div class="cal-r">${amtHtml}</div>
         <div class="cal-srcrow">${srcHtml}<div class="cal-ulbl">${c.amt != null ? '每單位' : ''}</div></div>
-        ${(p => p ? `<div class="cal-prev">前次配息 ${p.amount.toFixed(3)} 元（${_homeEsc(p.ex_date.slice(5).replace('-', '/'))}）</div>` : '')(calPrev(c))}
+        ${(p => p ? `<div class="cal-prev">前次配息 ${p.amount.toFixed(3)} 元</div>` : '')(calPrev(c))}
         <div></div>
         <div class="cal-pillcell">${pill}</div>
       </div>
