@@ -237,6 +237,10 @@
   .cal-grid .cal-ulbl { text-align:right; font-size:12px; flex-shrink:0; }
   .cal-prev  { grid-column:1 / -1; font-size:12px; color:var(--dim); }
   .cal-pillcell { text-align:right; }
+  /* 2026-12-03 PO：代碼與配息金額放大（老花友善） */
+  .cal-grid .cal-code2 { font-size:19px; }
+  .cal-grid .cal-amt { font-size:20px; }
+  .cal-grid .cal-est { display:block; line-height:1.2; }   /* 放大後窄螢幕放不下同一行：「投信預估」移到金額上方 */
   .cal-pillcell .soon-pill { font-size:14px; }
   .src-official    { color:var(--src-official); }
   .src-estimate    { color:var(--dim); }
