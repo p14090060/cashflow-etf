@@ -173,20 +173,14 @@ function calSrcLabel(c) {
   return { cls: 'src-estimate', text: 'ℹ ' + pre + t };
 }
 
-// 2026-12-03（PO 卡片改版）：日曆卡上只放短來源字，完整說明保留在 title（滑鼠停留／無障礙）與 Detail
+// 2026-12-03（PO 卡片改版）：只把「投信預估」那段長說明縮成「官方除息日｜公告原文」；
+// 其他來源照 calSrcLabel 原文（去掉開頭圖示）顯示，保留「參考金額」「保留前值」「差異 N%」「非官方公告」等語意。
+// 完整說明另放 title（滑鼠停留、無障礙）與 Detail。
 function calSrcShort(c) {
   const full = calSrcLabel(c);
-  const pre = c.source === 'official' ? '官方除息日' : '';
-  const as = String(c.amount_source || '');
-  let t;
-  if (calIsOfficialEstimate(c)) t = pre;                                   // 後面接「公告原文」連結
-  else if (c.source === 'manual' && (!as || as === 'manual')) t = '人工提供（參考金額）';
-  else if (calIsEstimate(c)) t = (pre ? pre + '｜' : '') + '預估金額';
-  else if (c.source === 'estimate' && !as) t = '歷史平均估算';
-  else if (as === 'FinMind（估算）') t = (pre ? pre + '｜' : '') + 'FinMind 估算';
-  else if (/^TWSE/.test(as)) t = (pre ? pre + '｜' : '') + 'TWSE';
-  else t = (pre ? pre + '｜' : '') + '參考金額';
-  return { cls: full.cls, text: t, title: full.text.replace(/^\S+\s/, ''), href: full.href };
+  const body = full.text.replace(/^\S+\s/, '');
+  const t = calIsOfficialEstimate(c) ? (c.source === 'official' ? '官方除息日' : '') : body;
+  return { cls: full.cls, text: t, title: body, href: full.href };
 }
 function calFreq(code) {
   const e = (typeof ETFS !== 'undefined' && Array.isArray(ETFS)) ? ETFS.find(x => x.code === code) : null;
