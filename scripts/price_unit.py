@@ -35,6 +35,20 @@ EVENTS = {
              "sha256": "3f8c2ae2760b34e1be8d6329cb7fa3954b1efca157cc63ed53678932800b5c34"},
         ],
     },
+    # 2026-12-03 PO 核准登記：0053 元大科技市值（原元大電子）受益人會議通過分割＋不配息，1 拆 8；
+    # 12-01 為分割前最後交易日、12-02～12-07 暫停交易、12-08 恢復交易。
+    # ⚠ 雲端環境連不到 TWSE／元大投信，尚未取得官方公告原件（sha256 為 None＝未存證，不是空值占位）；
+    #   以下為多家媒體一致報導（比例、停牌、復牌三項皆一致），官方原件待補存。
+    #   比率若與官方不符：twse_history.split_normalize 只擋得住 ≥1.8 倍的錯（7 與 8 擋不住），務必以原件核對。
+    "0053": {
+        "kind": "split", "ratio": 8, "halt_from": "2026-12-02", "resume": "2026-12-08",
+        "sources": [
+            {"url": "https://news.cnyes.com/news/id/6624681", "sha256": None},
+            {"url": "https://www.businessweekly.com.tw/business/blog/3023531", "sha256": None},
+            {"url": "https://udn.com/news/story/123006/9809175", "sha256": None},
+            {"url": "https://www.ftnn.com.tw/news/585700", "sha256": None},
+        ],
+    },
 }
 _WINDOW_DAYS = 400
 
