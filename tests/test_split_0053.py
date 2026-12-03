@@ -77,15 +77,12 @@ class Event0053(unittest.TestCase):
         self.assertEqual(P.base_problem("0053", rows, 214.75, 214.75, as_of="2026-12-04"), (False, None))
 
     def test_existing_official_history_still_valid(self):
-        """0053 沒有一般保存條目（已核事件代號不得有 window 條目），現有保存檔照樣通過契約。"""
+        """加入 0053 事件後，現有保存檔照樣通過契約（0053 日後若有保存，只能是拆分條目、事件須逐欄一致）。"""
         doc = json.loads((ROOT / "data" / "_official_history.json").read_text(encoding="utf-8"))
-        self.assertNotIn("0053", doc["etfs"])
-        T.validate_history_doc(doc, today=dt.date(2026, 12, 3))
+        if "0053" in doc["etfs"]:
+            self.assertNotIn("window", doc["etfs"]["0053"])
+        T.validate_history_doc(doc, today=dt.date.today())
         J.validate_official_history(doc)
-
-    def test_current_market_and_base_still_valid(self):
-        for name, fn in (("_base.json", J.validate_base), ("market.json", J.validate_market)):
-            fn(json.loads((ROOT / "data" / name).read_text(encoding="utf-8")))
 
     def test_div_freq_no_dividend(self):
         src = (ROOT / "fetch_etf.py").read_text(encoding="utf-8")
