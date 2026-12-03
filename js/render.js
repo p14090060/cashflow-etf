@@ -173,6 +173,36 @@ function calSrcLabel(c) {
   return { cls: 'src-estimate', text: 'ℹ ' + pre + t };
 }
 
+// 2026-12-03（PO 卡片改版）：只把「投信預估」那段長說明縮成「官方除息日｜公告原文」；
+// 其他來源照 calSrcLabel 原文（去掉開頭圖示）顯示，保留「參考金額」「保留前值」「差異 N%」「非官方公告」等語意。
+// 完整說明另放 title（滑鼠停留、無障礙）與 Detail。
+function calSrcShort(c) {
+  const full = calSrcLabel(c);
+  const body = full.text.replace(/^\S+\s/, '');
+  const t = calIsOfficialEstimate(c) ? (c.source === 'official' ? '官方除息日' : '') : body;
+  return { cls: full.cls, text: t, title: body, href: full.href };
+}
+// 2026-12-03 PO：卡片加「前次配息」。只用同份資料已核的官方配息事件（yield_basis.events，TWSE 等官方來源，
+// 經 yieldView 的有效性檢查）；取本列除息日之前、已除息的最近一期。沒有就不顯示，不補 0、不用 est／平均值。
+function calPrev(c) {
+  try {
+    if (typeof yieldView !== 'function') return null;
+    const e = (typeof ETFS !== 'undefined' && Array.isArray(ETFS)) ? ETFS.find(x => x.code === c.code) : null;
+    const v = e && yieldView(e);
+    if (!v) return null;
+    const cut = c.iso_date || new Date().toLocaleDateString('sv-SE');
+    const evs = v.basis.events.filter(x => x && !x.future && typeof x.ex_date === 'string' && x.ex_date < cut && Number(x.amount) > 0)
+      .sort((a, b) => a.ex_date < b.ex_date ? -1 : 1);
+    const p = evs.pop();
+    return p ? { amount: Number(p.amount), ex_date: p.ex_date } : null;
+  } catch (_) { return null; }
+}
+function calFreq(code) {
+  const e = (typeof ETFS !== 'undefined' && Array.isArray(ETFS)) ? ETFS.find(x => x.code === code) : null;
+  const f = e && (e.div_frequency || e.div_freq);
+  return f && f !== '不明' && f !== '不配息' ? f : '';
+}
+
 const LAST_BUY_MAX_STEPS = 31;
 function _isoUtc(s) {                 // 嚴格真實日期：2026-02-30 這類會被 JS 自動進位的一律 null
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(typeof s === 'string' ? s : '');
@@ -317,29 +347,31 @@ function renderAll(etfs, cal, updatedAt, market, isClosed, isHoliday, meta) {
   const futureCal = cal.filter(c => !c.iso_date || c.iso_date >= todayStr);
   document.getElementById('calList').innerHTML = futureCal.map(c => {
     const isToday    = c.iso_date === todayStr || c.days_until === 0;
-    const lbl = c.amt == null ? null : calSrcLabel(c);
-    const srcHtml = lbl ? `<div class="src-lbl ${lbl.cls}">${_homeEsc(lbl.text)}${lbl.href
-      ? ` <a class="cal-src-link" href="${_homeEsc(lbl.href)}" target="_blank" rel="noopener" style="position:relative;z-index:2;pointer-events:auto">公告原文</a>` : ''}</div>` : '';
+    const lbl = c.amt == null ? null : calSrcShort(c);
+    const srcHtml = lbl ? `<div class="src-lbl ${lbl.cls}" title="${_homeEsc(lbl.title)}">${_homeEsc(lbl.text)}${lbl.href
+      ? `${lbl.text ? '｜' : ''}<a class="cal-src-link" href="${_homeEsc(lbl.href)}" target="_blank" rel="noopener" style="position:relative;z-index:2;pointer-events:auto">公告原文</a>` : ''}</div>` : '<div></div>';
     const pill = isToday
       ? `<div class="soon-pill today-pill">今日配息</div>`
       : c.soon ? `<div class="soon-pill">快配息囉～</div>` : '';
     const amtHtml = c.amt != null
-      ? `<div class="cal-amt">${calIsOfficialEstimate(c) ? '<span class="cal-est">投信預估</span> ' : calIsEstimate(c) ? '<span class="cal-est">預估</span> ' : ''}${c.amt.toFixed(3)} 元</div><div class="cal-ulbl">每單位</div>`
+      ? `<div class="cal-amt">${calIsOfficialEstimate(c) ? '<span class="cal-est">投信預估</span> ' : calIsEstimate(c) ? '<span class="cal-est">預估</span> ' : ''}${c.amt.toFixed(3)} 元</div>`
       : `<div class="cal-amt" style="color:var(--dim);font-size:14px;font-weight:400;">待公告</div>`;
+    const freq = calFreq(c.code);
+    const lb = calLastBuyText(c);
     return `
     <div class="cal-item ${isToday?'today':c.soon?'soon':''}" data-code="${_homeEsc(c.code)}">
       <button type="button" class="cal-hit" aria-label="${_homeEsc(c.code)} ${_homeEsc(c.name)} 配息，查看詳細資料"></button>
       <div class="cal-date"><span class="cal-day">${c.day}</span><span class="cal-mon">${c.mon}</span></div>
       <div class="cal-line"></div>
-      <div class="cal-info">
-        <div class="cal-code2">${c.code}</div>
+      <div class="cal-info cal-grid">
+        <div class="cal-head"><span class="cal-code2">${c.code}</span>${freq ? `<span class="cal-freq">${_homeEsc(freq)}</span>` : ''}</div>
         <div class="cal-name2">${c.name}</div>
-        ${(t => t ? `<div class="cal-lastbuy" style="font-size:12px;color:var(--dim);margin-top:2px;">${t}</div>` : '')(calLastBuyText(c))}
-        ${srcHtml}
-      </div>
-      <div class="cal-r">
-        ${amtHtml}
-        ${pill}
+        <div class="cal-lastbuy">${lb}</div>
+        <div class="cal-r">${amtHtml}</div>
+        <div class="cal-srcrow">${srcHtml}<div class="cal-ulbl">${c.amt != null ? '每單位' : ''}</div></div>
+        ${(p => p ? `<div class="cal-prev">前次配息 ${p.amount.toFixed(3)} 元</div>` : '')(calPrev(c))}
+        <div></div>
+        <div class="cal-pillcell">${pill}</div>
       </div>
     </div>`;
   }).join('');
