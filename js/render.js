@@ -182,6 +182,21 @@ function calSrcShort(c) {
   const t = calIsOfficialEstimate(c) ? (c.source === 'official' ? '官方除息日' : '') : body;
   return { cls: full.cls, text: t, title: body, href: full.href };
 }
+// 2026-12-03 PO：卡片加「前次配息」。只用同份資料已核的官方配息事件（yield_basis.events，TWSE 等官方來源，
+// 經 yieldView 的有效性檢查）；取本列除息日之前、已除息的最近一期。沒有就不顯示，不補 0、不用 est／平均值。
+function calPrev(c) {
+  try {
+    if (typeof yieldView !== 'function') return null;
+    const e = (typeof ETFS !== 'undefined' && Array.isArray(ETFS)) ? ETFS.find(x => x.code === c.code) : null;
+    const v = e && yieldView(e);
+    if (!v) return null;
+    const cut = c.iso_date || new Date().toLocaleDateString('sv-SE');
+    const evs = v.basis.events.filter(x => x && !x.future && typeof x.ex_date === 'string' && x.ex_date < cut && Number(x.amount) > 0)
+      .sort((a, b) => a.ex_date < b.ex_date ? -1 : 1);
+    const p = evs.pop();
+    return p ? { amount: Number(p.amount), ex_date: p.ex_date } : null;
+  } catch (_) { return null; }
+}
 function calFreq(code) {
   const e = (typeof ETFS !== 'undefined' && Array.isArray(ETFS)) ? ETFS.find(x => x.code === code) : null;
   const f = e && (e.div_frequency || e.div_freq);
@@ -354,6 +369,7 @@ function renderAll(etfs, cal, updatedAt, market, isClosed, isHoliday, meta) {
         <div class="cal-lastbuy">${lb}</div>
         <div class="cal-r">${amtHtml}</div>
         <div class="cal-srcrow">${srcHtml}<div class="cal-ulbl">${c.amt != null ? '每單位' : ''}</div></div>
+        ${(p => p ? `<div class="cal-prev">前次配息 ${p.amount.toFixed(3)} 元（${_homeEsc(p.ex_date.slice(5).replace('-', '/'))}）</div>` : '')(calPrev(c))}
         <div></div>
         <div class="cal-pillcell">${pill}</div>
       </div>
