@@ -222,7 +222,7 @@ HIGH_DIV_KEYWORDS = ["高股息", "高息", "精選高息", "永續高息", "價
 # ── 配息頻率靜態對照表（ETF 配息頻率幾乎不變，寫死最可靠）──────────
 DIV_FREQ = {
     # ── 年配 ──
-    "0050":"半年配","0051":"年配",  "0052":"年配",   "0053":"年配",
+    "0050":"半年配","0051":"年配",  "0052":"年配",   "0053":"不配息",   # 2026-12-08 起分割 1 拆 8 並改不配息（受益人會議通過；鉅亨／商周／聯合新聞一致，2026-12-03 PO 核准）
     "0055":"年配",  "006201":"年配", "00646":"不配息",
     "00402A":"年配",
     "00909":"年配", "00951":"年配",  "00971":"年配",
@@ -1529,7 +1529,8 @@ HIST_CHECK_OUT  = Path(os.environ.get("ETF_HISTORY_CHECK") or (Path(__file__).pa
 HIST_CHECK = {}                                       # {代號: {"status", "detail", "range"}}
 HIST_TWSE_USED = False                                # 一般通道：每輪最多一檔；13月＋商品頁／配息頁最多15個GET
 HIST_TWSE_TARGET = None                               # （R1 起不再使用；保留名稱相容）
-HIST_TWSE_SPLIT_USED = False                          # DEC01 R1 拆分通道：已核拆分重建每輪最多一檔／15 GET，與一般通道分開（整輪 ≤30 GET）
+HIST_TWSE_SPLIT_USED = 0                              # 拆分通道本輪已啟動的重建檔數（DEC01 R1 原為每輪一檔；2026-12-03 PO 核准改每輪最多 SPLIT_SLOTS 檔）
+SPLIT_SLOTS = 2                                       # 0053（1拆8）與 00662（1拆5）同時在事件期間：一檔一個名額，每檔仍 ≤15 GET、整輪仍 ≤30 GET
 HIST_SEEN = set()                                     # 本輪主迴圈已處理（含處理中）的代號：用來判斷排在前面的候選是否已確定不需要
 
 
@@ -1682,7 +1683,7 @@ def _new_listing_plan(end):
 
 
 _GENERAL_PLAN = None
-TWSE_GET_CAP, TWSE_FUND_CAP, SPLIT_RESERVE = 30, 15, 15     # DEC01 R2（本機候選）：整輪硬上限 30、單基金 15、拆分未處理前保留 15
+TWSE_GET_CAP, TWSE_FUND_CAP, SPLIT_RESERVE = 30, 15, 15     # DEC01 R2（本機候選）：整輪硬上限 30、單基金 15、拆分未處理前每檔保留預估（≤15）
 TWSE_GET_USED = 0
 _GEN_SAVED = None
 _EST = {}
@@ -1721,10 +1722,27 @@ def _gen_est(c, name, end):
     return _EST[c]
 
 
-def _split_pending():
-    """已核拆分代號在池內、本輪還沒處理到、拆分通道還沒用 → 一般通道保留 SPLIT_RESERVE。"""
-    pool = {c for c, _ in ALL_ETFS}
-    return not HIST_TWSE_SPLIT_USED and any(c in pool and c not in HIST_SEEN and c not in TWO_CODES for c in _price_unit.EVENTS)
+def _split_est(code, name):
+    """已核拆分代號本輪重建的預估 GET（不發請求；與 _twse_split_rebuild 同一套估算），上限 SPLIT_RESERVE；估不出來 → SPLIT_RESERVE。"""
+    try:
+        import twse_history
+        end = datetime.datetime.strptime(_TWSE_PRICE_DATE, "%Y%m%d").date()
+        saved = ((_official_history_doc() or {}).get("etfs") or {}).get(code)
+        est = twse_history.estimate_requests(code, name, _hist_today(), end, saved=saved, split=twse_history.split_event(code))
+        return min(int(est), SPLIT_RESERVE)
+    except Exception:
+        return SPLIT_RESERVE
+
+
+def _split_reserve():
+    """已核拆分代號在池內、本輪還沒處理到、拆分通道還有名額 → 一般通道為它們保留預估 GET。
+    只保留「剩餘名額」數量的檔（取預估最大者），每檔 ≤ SPLIT_RESERVE；沒有待處理 → 0。"""
+    names = dict(ALL_ETFS)
+    left = SPLIT_SLOTS - HIST_TWSE_SPLIT_USED
+    pend = [c for c in _price_unit.EVENTS if c in names and c not in HIST_SEEN and c not in TWO_CODES]
+    if left <= 0 or not pend:
+        return 0
+    return sum(sorted((_split_est(c, names[c]) for c in pend), reverse=True)[:left])
 
 
 def _general_allow(code, name, end):
@@ -1735,7 +1753,7 @@ def _general_allow(code, name, end):
     if est > TWSE_FUND_CAP:
         return False, "預估 %d GET 超過單基金 %d" % (est, TWSE_FUND_CAP), est
     maint = {c for c in _general_saved() if c in names and c not in TWO_CODES}
-    reserve = SPLIT_RESERVE if _split_pending() else 0
+    reserve = _split_reserve()
     reserve += sum(min(_gen_est(c, names[c], end), TWSE_FUND_CAP) for c in maint if c != code and c not in HIST_SEEN)
     if code not in maint:
         _general_waits_for(code, end)                    # 建立冷查輪替順序（只排序）
@@ -1903,8 +1921,8 @@ def _write_official_history():
 
 
 def _twse_split_rebuild(code, name, hist):
-    """已核官方拆分（price_unit.EVENTS，目前僅 00662 1拆5）且 Yahoo 一年日線被原 price_unit 判為單位不一致時，
-    改用既有 TWSE 官方一年月報（同 15 GET 上限、同一輪一檔額度、失敗不重試）重建同單位序列，交回原公式計算。
+    """已核官方拆分（price_unit.EVENTS：00662 1拆5、0053 1拆8）且 Yahoo 一年日線被原 price_unit 判為單位不一致時，
+    改用既有 TWSE 官方一年月報（同 15 GET 上限、每輪最多 SPLIT_SLOTS 檔、失敗不重試）重建同單位序列，交回原公式計算。
     Yahoo 已一致 → 不發任何請求；重建失敗 → 回 None，保留 Yahoo 序列，由原 price_unit 照舊標待確認／null。
     不對 Yahoo 混調價格做任何除比例，不清 price_unit 狀態。"""
     global HIST_TWSE_SPLIT_USED, TWSE_GET_USED
@@ -1929,15 +1947,15 @@ def _twse_split_rebuild(code, name, hist):
     bad, _brk = _price_unit.base_problem(code, rows, price, round(float(c.tail(60).mean()), 2), as_of=end)
     if not bad:
         return None                                   # 來源已一致：照原路徑，不額外請求
-    if HIST_TWSE_SPLIT_USED:
-        print("[SPLIT-TWSE] %s 本輪 TWSE 官方拆分通道額度已用，不重建（維持待確認）" % code)
+    if HIST_TWSE_SPLIT_USED >= SPLIT_SLOTS:
+        print("[SPLIT-TWSE] %s 本輪 TWSE 官方拆分通道 %d 個名額已用完，不重建（維持待確認）" % (code, SPLIT_SLOTS))
         return None
     _saved = ((_official_history_doc() or {}).get("etfs") or {}).get(code)
     _est = twse_history.estimate_requests(code, name, _hist_today(), end, saved=_saved, split=event)
     if TWSE_GET_USED + _est > TWSE_GET_CAP:
         print("[SPLIT-TWSE] %s 整輪 TWSE 額度不足（已用 %d＋預估 %d > %d），不重建（維持待確認）" % (code, TWSE_GET_USED, _est, TWSE_GET_CAP))
         return None
-    HIST_TWSE_SPLIT_USED = True                       # DEC01 R1：拆分通道獨立，不占一般通道（新上市／舊 ETF）額度
+    HIST_TWSE_SPLIT_USED += 1                         # DEC01 R1：拆分通道獨立，不占一般通道（新上市／舊 ETF）額度；每檔占一個名額
     try:
         h = twse_history.fetch_history(code, name, _hist_today(), end, price, split=event, saved=_saved)
         TWSE_GET_USED += h.attrs["twse_history"].get("requests", _est)
