@@ -7,7 +7,7 @@
 ## 現行角色與流程（2026-12-02 起）
 
 以 AGENTS.md「角色與審查」與「本機與雲端協調」為準（本檔開頭已以 @AGENTS.md 載入）。重點：只用 Claude、不再使用 X；獨立審查由 Claude 子代理執行；
-雲端任務限定範圍內可自行合併；規則文件與 Gate／Guard／json_safe／來源／額度／workflow 等變更、以及本機做的 PR，一律由 PO（Gavin）合併。
+雲端任務依 ETF-AUTOMERGE-20261203-v2 可自主合併範圍內修補（含新增公開的主動式 ETF 持股來源）；規則文件與 Gate／Guard 邏輯／json_safe／公式／商品資格／額度／權限／workflow／費用等重大變更、以及本機做的 PR，一律由 PO（Gavin）合併。
 本檔以下及其他舊文件提到 X／Codex／GPT Gate 的分工皆為歷史紀錄。
 
 ## 🚨 靜態資料填寫鐵則（Claude 必須遵守）
