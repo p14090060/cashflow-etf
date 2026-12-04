@@ -1,6 +1,6 @@
 {
   "_meta": {
-    "last_updated": "2026-12-03",
+    "last_updated": "2026-12-04",
     "sources": "TWSE ETFortune → TWSE per-ETF",
     "source_url": "https://www.twse.com.tw/rwd/zh/ETFortune/dividendList",
     "source_urls": [
@@ -14,17 +14,17 @@
       "note": "第三方頁面金額只作預估顯示，未取得資料授權；各來源條款限制未經同意的自動化存取，啟用與否依正式發布方案"
     },
     "estimate_round": {
-      "at": "2026-12-03T15:09:43+08:00",
-      "finished_at": "2026-12-03T15:09:43+08:00",
+      "at": "2026-12-04T09:23:52+08:00",
+      "finished_at": "2026-12-04T09:23:52+08:00",
       "sources_enabled": [],
       "budget": 20,
       "requests": 0,
       "per_call_limit_note": "上限為每次 writer 呼叫；workflow 重來時每次各自計算",
-      "queue": 35,
+      "queue": 34,
       "attempted": [],
       "deferred": [],
       "official": [
-        "00946"
+        "00400A"
       ],
       "no_official_event": [
         "00402A",
@@ -138,6 +138,7 @@
         "00938",
         "00939",
         "00941",
+        "00946",
         "00947",
         "00949",
         "00951",
@@ -443,14 +444,7 @@
       "code": "00400A",
       "name": "主動國泰動能高息",
       "ex_dividend_date": "2026-12-08",
-      "amount": null,
-      "amount_source": null
-    },
-    "00946": {
-      "code": "00946",
-      "name": "群益科技高息成長",
-      "ex_dividend_date": "2026-12-03",
-      "amount": 0.058,
+      "amount": 0.06,
       "amount_source": "TWSE"
     },
     "009807": {
