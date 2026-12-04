@@ -2698,6 +2698,55 @@ def _non_equity_decide(non_equity, prev_raw, old_out):
     return accept, reject
 
 
+_BARE_TW = re.compile(r"^\d{4,6}[A-Z]?$")
+
+
+def reprice_no_price(row, closes_for=None):
+    """已輸出的紀錄裡，no_price 中「裸數字代碼」再用同一資料日的收盤價補算一次。
+
+    2026-12-03 TPEx 單次逾時，00406A 的 7 檔上櫃股（富喬、欣銓、穩懋…）
+    因此進了 no_price、金額少算。PCF 之後若沒有新異動，這筆紀錄會被原樣沿用，
+    錯誤就一直留在畫面上。這裡在每次執行時用 row["price_date"] 那天的
+    TWSE＋TPEx 收盤重試：查到的移回 flow 並重算 buy／sell／changed，
+    查不到的照舊留在 no_price。只用同一天的價格，不拿別天的價格頂替。
+    回傳補回的代碼清單。
+    """
+    np_rows = row.get("no_price") or []
+    pd = row.get("price_date")
+    cand = [x for x in np_rows if isinstance(x, dict)
+            and _BARE_TW.match(str(x.get("code", "")).strip())
+            and x.get("delta_shares")]
+    if not cand or not pd:
+        return []
+    try:
+        day = datetime.datetime.strptime(str(pd), "%Y%m%d").date()
+    except ValueError:
+        return []
+    ds, closes = (closes_for or closes_on)(day)
+    if ds != str(pd) or not closes:
+        return []
+    fixed, keep = [], []
+    flow = list(row.get("flow") or [])
+    for x in np_rows:
+        price = closes.get(str(x.get("code", "")).strip()) if x in cand else None
+        if not price:
+            keep.append(x)
+            continue
+        flow.append({"code": x["code"], "name": x.get("name", ""),
+                     "delta_shares": x["delta_shares"],
+                     "amount": round(x["delta_shares"] * price, 0)})
+        fixed.append(x["code"])
+    if not fixed:
+        return []
+    flow.sort(key=lambda r: -abs(r["amount"]))
+    row.update({
+        "flow": flow, "no_price": keep, "changed": len(flow),
+        "buy":  round(sum(r["amount"] for r in flow if r["amount"] > 0), 0),
+        "sell": round(sum(r["amount"] for r in flow if r["amount"] < 0), 0),
+    })
+    return fixed
+
+
 def main():
     now_tw = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=8)))
     today  = now_tw.date()
@@ -2903,6 +2952,11 @@ def main():
             out_etfs[code] = row
         else:
             out_etfs[code] = dict(old, fetched=False, anomaly=ne_reject[code] or old.get("anomaly"))
+
+    for code, r in out_etfs.items():
+        got = reprice_no_price(r)
+        if got:
+            print(f"[REPRICE] {code} 資料日 {r.get('price_date')} 原本查無收盤價的 {got} 已補算金額")
 
     with open(OUT, "w", encoding="utf-8") as f:
         json.dump({
