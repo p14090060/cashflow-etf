@@ -116,14 +116,20 @@ function rankVolState(etfs, a) {
     }
     if (ok) ready.add(e.code);
   }
-  const pending = list.filter(e => e.price > 0 && !ready.has(e.code)).length;
+  // 已核官方停牌期間（market.json trading_halt，0053 分割 12-02～12-07）：當日本來就沒有成交量，
+  // 不算「尚未確認」，否則一檔停牌會讓整張榜連續多天標「暫」。停牌檔本身仍不給名次。
+  const tday = day || upDay;
+  const halted = e => !!(tday && e.trading_halt && typeof e.trading_halt.from === 'string' && typeof e.trading_halt.resume === 'string'
+    && e.trading_halt.from <= tday && tday < e.trading_halt.resume);
+  const haltN = valid ? list.filter(e => e.price > 0 && !ready.has(e.code) && halted(e)).length : 0;
+  const pending = list.filter(e => e.price > 0 && !ready.has(e.code)).length - haltN;
   // 標示文字：有來源交易日用它；舊格式休市檔不知道日期 → 只說先前交易日，不補日期
   let when = '';
   if (valid) {
     const d = day || (newFmt ? null : (holiday ? null : upDay));
     when = d ? d.slice(5).replace('-', '/') + (d === upDay ? ' ' + upHm : '') : (holiday ? '先前交易日' : '');
   }
-  return { valid: valid, day: day, ready: ready, pending: pending, when: when };
+  return { valid: valid, day: day, ready: ready, pending: pending, halted: haltN, when: when };
 }
 function rankVolReady(st, e) { return !!(st && e && st.ready.has(e.code)); }
 
@@ -141,7 +147,8 @@ function _rankStateLine(st) {
   let txt, warn = false;
   if (!st.valid) { txt = '⏳ 資料時間無法確認，成交量名次暫不排定'; warn = true; }
   else if (st.pending > 0) { txt = '⏳ 排行更新中：' + st.pending + ' 檔成交量尚未確認，名次暫定' + (st.when ? '（資料 ' + st.when + '）' : ''); warn = true; }
-  else txt = st.when ? '成交量資料 ' + st.when : '成交量資料時間待確認';
+  else txt = (st.when ? '成交量資料 ' + st.when : '成交量資料時間待確認')
+    + (st.halted > 0 ? '（另 ' + st.halted + ' 檔暫停交易，不列名次）' : '');
   el.dataset.state = !st.valid ? 'invalid' : st.pending > 0 ? 'pending' : 'ready';
   el.style.color = warn ? 'var(--warn)' : 'var(--dim)';
   el.textContent = txt;

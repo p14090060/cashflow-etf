@@ -1065,6 +1065,12 @@ def main():
             e["ret1y"] = round((_price - 10.0) / 10.0 * 100, 1)
         if _unit_bad:
             _price_unit.apply_market(e)
+        # 已核官方事件的停牌期間（0053 1拆8：12-02～12-07）：標記給前端，成交量排行不因它整榜標「暫」
+        _halt = _price_unit.halt_on(code, today_iso)
+        if _halt:
+            e["trading_halt"] = _halt
+        else:
+            e.pop("trading_halt", None)
 
         # 殖利率：_base.json 有合理值（fetch_etf.py 用 TWSE 多筆平均算的）→ 直接沿用
         # 不靠 mis_fetcher 的 "單筆×頻率" 反算，那樣對變動配息 ETF 會嚴重失真
