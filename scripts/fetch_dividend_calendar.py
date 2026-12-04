@@ -716,6 +716,31 @@ def load_pool(today):
     return {e["code"] for e in keep}, dropped
 
 
+def official_estimate_pending(code, ex_date, today):
+    """同除息日已有「已核」TWSE 收益分配評價公告（投信預估）且尚未到公告寫明的現金收益公布日 → 該預估摘要；否則 None。
+
+    2026-12-03/04：00940（除息 12-10）在 7 天告警窗內一天推 2 次「查無配息金額」，但網站早已顯示
+    TWSE 11-25 公告的投信預估 0.06，實際金額依公告第 2 項於 12-08 才公布——在那之前「查無正額」是正常狀態。
+    驗證與網站同一套（mis_fetcher.official_estimate_for：同代號、同除息日、唯一、原文重算、可信身分）；
+    任何讀檔／驗證失敗 → None（照常告警，不因本函式出錯而靜音）。到了公布日當天仍無正額就恢復告警。
+    """
+    try:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import mis_fetcher
+        meta = json.load(open(ROOT / "data" / "dividend_info.json", encoding="utf-8"))["etfs"].get(code)
+        names = {e.get("code"): e.get("name") for e in json.load(open(BASE, encoding="utf-8"))["etfs"] if isinstance(e, dict)}
+        hit = mis_fetcher.official_estimate_for(code, meta, ex_date, names.get(code))
+        if hit is None:
+            return None
+        oe = hit["official_estimate"]
+        if not (today < datetime.date.fromisoformat(oe["cash_publish_date"])):
+            return None
+        return {"amount": hit["amount"], "announced_date": oe["announced_date"], "cash_publish_date": oe["cash_publish_date"]}
+    except Exception as e:
+        print(f"  [EST-PENDING] {code} 投信預估核對失敗（{type(e).__name__}: {e}），照常告警")
+        return None
+
+
 # ── Main ────────────────────────────────────────────────────────────
 
 def main():
@@ -831,7 +856,12 @@ def main():
                     entry["amount_source"] = None
                     print(f"  [NO DATA] {code} 除息日 {ex_date}，距今 {days_left} 天，官方／FinMind／人工查無金額")
                     if days_left <= ALERT_DAYS:
-                        alerts.append((code, entry.get("name", code), ex_date, days_left))
+                        est = official_estimate_pending(code, ex_date, today)
+                        if est is not None:
+                            print(f"  [EST-PENDING] {code} 已有已核 TWSE 投信預估 {est['amount']}（公告 {est['announced_date']}），"
+                                  f"實際金額預定 {est['cash_publish_date']} 公布 → 公布日前不發 TG")
+                        else:
+                            alerts.append((code, entry.get("name", code), ex_date, days_left))
 
     if alerts:
         lines = ["⚠️ 配息金額查無通知"]
