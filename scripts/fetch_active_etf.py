@@ -2701,7 +2701,7 @@ def _non_equity_decide(non_equity, prev_raw, old_out):
 _BARE_TW = re.compile(r"^\d{4,6}[A-Z]?$")
 
 
-def reprice_no_price(row, closes_for=None):
+def reprice_no_price(row, closes_for=None, today=None):
     """已輸出的紀錄裡，no_price 中「裸數字代碼」再用同一資料日的收盤價補算一次。
 
     2026-12-03 TPEx 單次逾時，00406A 的 7 檔上櫃股（富喬、欣銓、穩懋…）
@@ -2721,6 +2721,10 @@ def reprice_no_price(row, closes_for=None):
     try:
         day = datetime.datetime.strptime(str(pd), "%Y%m%d").date()
     except ValueError:
+        return []
+    # 只重試近 14 天內的紀錄：東京裸四碼（6981 村田）這種真海外持股永遠查不到，
+    # 不設上限的話每次執行都會為它多打一輪收盤請求。
+    if (today or datetime.date.today()) - day > datetime.timedelta(days=14):
         return []
     ds, closes = (closes_for or closes_on)(day)
     if ds != str(pd) or not closes:

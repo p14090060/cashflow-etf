@@ -285,7 +285,10 @@ function _dtHoldingsHtml(fe) {
   if (fe.reason === 'no_basis') {
     state = '尚無前一份持股可比對';
   } else if (!flow.length) {
-    state = np.length ? '本次異動皆為海外持股，無台股報價換算金額'
+    // flow.js 舊快取沒有 _npAllForeign 時一律走中性說法，不宣稱海外
+    const npForeign = typeof _npAllForeign === 'function' && _npAllForeign(np);
+    state = np.length ? (npForeign ? '本次異動皆為海外持股，無台股報價換算金額'
+                                   : '本次異動皆查不到收盤價，無法換算金額')
                       : '最新 PCF（資料日 ' + (fe.data_date || '--') + '）持股與前一份相同';
   } else {
     const up = flow.filter(x => x.amount > 0).length;
@@ -305,7 +308,9 @@ function _dtHoldingsHtml(fe) {
   h += '<div class="dt-note"><b>' + _dtEsc(state) + '</b></div>';
   notes.forEach(n => { h += '<div class="dt-note">⚠ ' + _dtEsc(n) + '</div>'; });
   if (hasAmt) h += '<div class="dt-note">金額為兩份 PCF 快照相減的推估值，不等同基金實際成交。</div>';
-  if (np.length) h += '<div class="dt-note">另有 ' + np.length + ' 檔海外持股異動，無台股報價無法換算金額，完整清單見主動頁。</div>';
+  if (np.length) h += '<div class="dt-note">另有 ' + np.length + ' 檔'
+    + ((typeof _npAllForeign === 'function' && _npAllForeign(np)) ? '海外持股異動，無台股報價' : '持股異動查不到收盤價')
+    + '，無法換算金額，完整清單見主動頁。</div>';
   if (_flowInScope(fe.code || _curEtfCode)) h += '<button class="gs-flow-btn" onclick="detailGoFlow(\'' + _dtEsc(fe.code || _curEtfCode) + '\')">查看完整持股異動 ›</button>';
   return h;
 }
