@@ -10,12 +10,38 @@ let _flowStatus = 'loading';
 // Holdings-change scope only. General product data are retained.
 function _flowInScope(code) { return !/^\d{5}D$/.test(code); }
 
+// 首頁「主動 ETF 資金流向」卡的計數：最新一份 PCF 真的有持股異動的檔數（不是跨 ETF 彙總，只計數）。
+// 只算：本次有抓到、PCF 有前進、異動就是這一份（flow_to＝data_date）、且有台股或海外異動；沿用舊紀錄的不算。
+function homeFlowCount(d) {
+  const etfs = (d && d.etfs) || {};
+  let total = 0, n = 0; const days = [];
+  for (const [code, e] of Object.entries(etfs)) {
+    if (!_flowInScope(code) || !e || e.reason === 'not_applicable') continue;
+    total++;
+    if (e.fetched !== false && e.advanced === true && e.flow_to && e.flow_to === e.data_date
+        && ((e.flow && e.flow.length) || (e.no_price && e.no_price.length))) { n++; days.push(e.data_date); }
+  }
+  days.sort();
+  return { total: total, changed: n, from: days[0] || null, to: days[days.length - 1] || null };
+}
+function renderHomeFlowStat() {
+  const el = document.getElementById('homeFlowStat');
+  if (!el) return;
+  const c = _flowData ? homeFlowCount(_flowData) : null;
+  if (!c || !c.total) { el.hidden = true; el.textContent = ''; return; }
+  const md = s => s.slice(5).replace('-', '/');
+  el.textContent = c.changed
+    ? c.total + ' 檔中 ' + c.changed + ' 檔有換股・資料 ' + md(c.from) + (c.to !== c.from ? '～' + md(c.to) : '')
+    : '追蹤 ' + c.total + ' 檔・最新 PCF 皆無換股';
+  el.hidden = false;
+}
+
 function fetchFlow() {
   // 先試同源相對路徑（GitHub Pages 上最新、本機開檔也能測），失敗再退 raw
   const ok = r => { if (!r.ok) throw 0; return r.json(); };
   return fetch('data/active_flow.json?t=' + Date.now()).then(ok)
     .catch(() => fetch('https://raw.githubusercontent.com/p14090060/cashflow-etf/main/data/active_flow.json?t=' + Date.now()).then(ok))
-    .then(d => { _flowData = d; _flowStatus = 'ok'; detailOnFlowUpdate(); if (_flowLayerOn) _flowLayerRender(); else if (typeof Category !== "undefined") Category.onFlowData(); return d; })
+    .then(d => { _flowData = d; _flowStatus = 'ok'; renderHomeFlowStat(); detailOnFlowUpdate(); if (_flowLayerOn) _flowLayerRender(); else if (typeof Category !== "undefined") Category.onFlowData(); return d; })
     .catch(() => { _flowStatus = 'failed'; detailOnFlowUpdate(); return null; });
 }
 

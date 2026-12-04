@@ -40,9 +40,9 @@
     tag.src = 'https://www.googletagmanager.com/gtag/js?id=' + ID;
     document.head.appendChild(tag);
     // 固定事件名稱方便在GA4事件報表查看；不附代號、金額、清單或搜尋文字。
-    var tools = { toolRank: 'open_volume_rank', toolYield: 'open_yield_rank', toolDiv: 'open_dividend_calendar', toolFlow: 'open_active_flow' };
+    var tools = { toolRank: 'open_volume_rank', toolYield: 'open_yield_rank', toolDiv: 'open_dividend_calendar', toolFlow: 'open_active_flow', homeGoFlow: 'home_open_active_flow' };
     document.addEventListener('click', function (ev) {
-      var target = ev.target && typeof ev.target.closest === 'function' ? ev.target.closest('.tool-card') : null;
+      var target = ev.target && typeof ev.target.closest === 'function' ? ev.target.closest('.tool-card, #homeGoFlow') : null;
       var name = target && tools[target.id];
       if (name && !window['ga-disable-' + ID]) window.gtag('event', name, { send_to: ID });
     });
