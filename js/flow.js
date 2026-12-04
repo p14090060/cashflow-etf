@@ -263,6 +263,13 @@ function _npRows(e) {
     (typeof x === 'string') ? { code: x, name: '', delta_shares: null } : x);
 }
 
+// 裸數字代碼（1815、3105…）可能是上櫃收盤暫缺的台股，也可能是東京裸四碼（6981 村田），
+// 單憑代碼分不出來，所以只要清單裡有這種碼就不能宣稱「海外」，改用中性說法。
+// 2026-12-03 TPEx 逾時，00406A 的 7 檔上櫃股就被標成「海外持股異動」。
+function _npAllForeign(rows) {
+  return rows.every(r => !/^\d{4,6}[A-Z]?$/.test(String(r.code || '').trim()));
+}
+
 function _npList(rows) {
   const body = rows.map(r => {
     // 統一投信給 Bloomberg 格式「TWLO US」「285A JP」，摩根給純代號「NVDA」，
@@ -285,7 +292,8 @@ function _npList(rows) {
       '</div>';
   }).join('');
   return '<div class="np-wrap">' +
-    '<div class="np-hd">海外持股異動 <b>' + rows.length + '</b> 檔　' +
+    '<div class="np-hd">' + (_npAllForeign(rows) ? '海外持股異動' : '查無收盤價的持股異動') +
+      ' <b>' + rows.length + '</b> 檔　' +
       '查無報價來源，只列增減股數（紅加碼、綠減碼）</div>' +
     '<div class="np-list">' + body + '</div></div>';
 }
@@ -534,7 +542,9 @@ function renderFlow(code) {
     // 不標的話會被當成整檔基金的動作。np 與 tips 都在上面才宣告，
     // 這段一定要放在它們之後——const 有 TDZ，寫前面是 ReferenceError 整頁掛掉。
     if (np && (e.changed || 0) > 0)
-      tips.push('※ 上方金額僅計台股部分，海外持股見下方藍色清單');
+      tips.push(_npAllForeign(npRows)
+        ? '※ 上方金額僅計台股部分，海外持股見下方藍色清單'
+        : '※ 上方金額僅計查得到收盤價的持股，其餘見下方藍色清單');
     document.getElementById('flowTip').textContent = tips.join('　');
     // 一定要在所有 early return 之前畫。no_basis 與「rows 空」那兩條路徑都會
     // 提前 return，寫在後面的話，全海外持股那幾檔反而永遠看不到清單。
@@ -564,7 +574,8 @@ function renderFlow(code) {
       // 是查不到台股收盤價算不出金額。這兩種要分開講，否則畫面會自相矛盾：
       // 上面提示「另有 N 檔海外持股有異動」，下面卻寫「持股與前一份相同」。
       if (np) {
-        _tmEmpty(box, '這次異動的 ' + np + ' 檔都是海外持股，無台股報價換算不出金額<br>'
+        _tmEmpty(box, '這次異動的 ' + np + ' 檔'
+          + (_npAllForeign(npRows) ? '都是海外持股，無台股報價' : '都查不到收盤價') + '，換算不出金額<br>'
           + '明細見下方清單（PCF 資料日 ' + (e.data_date || '-') + '）', 'sea');
       } else {
         _tmEmpty(box, e.name + ' 目前沒有可顯示的調整紀錄<br>'
