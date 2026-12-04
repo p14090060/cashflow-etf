@@ -825,6 +825,12 @@ def validate_market(obj, ctx=None):
                 raise DataInvalid(f"{code} indicator_status／listing_date 無效")
             _check_insufficient_nulls(code, e)
         _check_price_unit(code, e, market=True)
+        if "trading_halt" in e:              # 可選；只允許 price_unit.EVENTS 已核停牌期間原樣
+            import price_unit
+            th, ev = e["trading_halt"], price_unit.EVENTS.get(code) or {}
+            if not isinstance(th, dict) or set(th) != {"from", "resume"} \
+                    or th.get("from") != ev.get("halt_from") or th.get("resume") != ev.get("resume"):
+                raise DataInvalid(f"{code} trading_halt 無效：{th!r}")
         if "distribution_result" in e:       # 可選；mis 重新核驗後才搬，存在但不合法 → 拒用
             import official_frequency
             why = official_frequency.result_view_problem(code, e["distribution_result"], e.get("name"))   # R1：身分＋原文證據

@@ -139,27 +139,42 @@ mega_feed.set_calendar(_is_trading_day)
 
 
 
-def fetch_tpex_closes(date_str):
-    """櫃買中心當日收盤行情。date_str 為 YYYYMMDD，回傳 {代碼: 收盤價}。"""
+def fetch_tpex_closes(date_str, attempts=2, wait=5):
+    """櫃買中心當日收盤行情。date_str 為 YYYYMMDD，回傳 {代碼: 收盤價}。
+
+    連線例外（逾時、reset）最多再試一次。2026-12-02～12-04 的 fetch 有 3 輪
+    在這裡單次逾時，整份上櫃收盤變成空的：00406A 12-03 的 7 檔上櫃持股
+    （穩懋、欣銓、富喬…）因此查不到價，被列進 no_price（畫面上和海外持股
+    同一張清單），金額也少算。只在例外時重試，正常情況請求數不變。
+    """
     try:
         d = datetime.datetime.strptime(date_str, "%Y%m%d").date()
-        url = ("https://www.tpex.org.tw/www/zh-tw/afterTrading/otc"
-               f"?date={d.strftime('%Y/%m/%d')}&type=EW&response=json")
-        req = urllib.request.Request(url, headers={"User-Agent": UA})
-        with urllib.request.urlopen(req, timeout=20, context=_SSL) as r:
-            resp = json.loads(r.read().decode("utf-8"))
-        rows = (resp.get("tables") or [{}])[0].get("data") or []
-        out = {}
-        for row in rows:                       # [代號, 名稱, 收盤, ...]
-            try:
-                out[row[0].strip()] = float(str(row[2]).replace(",", ""))
-            except (ValueError, IndexError):
-                pass
-        print(f"[TPEx] 上櫃收盤 {date_str}（{len(out)} 檔）")
-        return out
-    except Exception as e:
+    except ValueError as e:
         print(f"[TPEx] {date_str} 抓取失敗: {e}")
         return {}
+    url = ("https://www.tpex.org.tw/www/zh-tw/afterTrading/otc"
+           f"?date={d.strftime('%Y/%m/%d')}&type=EW&response=json")
+    for i in range(attempts):
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": UA})
+            with urllib.request.urlopen(req, timeout=20, context=_SSL) as r:
+                resp = json.loads(r.read().decode("utf-8"))
+            rows = (resp.get("tables") or [{}])[0].get("data") or []
+            out = {}
+            for row in rows:                       # [代號, 名稱, 收盤, ...]
+                try:
+                    out[row[0].strip()] = float(str(row[2]).replace(",", ""))
+                except (ValueError, IndexError):
+                    pass
+            print(f"[TPEx] 上櫃收盤 {date_str}（{len(out)} 檔）")
+            return out
+        except Exception as e:
+            print(f"[TPEx] {date_str} 抓取失敗: {e}")
+            if i + 1 < attempts:
+                print(f"[TPEx] {date_str} {wait} 秒後重試（第 {i + 2}/{attempts} 次）")
+                time.sleep(wait)
+    print(f"[WARN] [TPEx] {date_str} 上櫃收盤取得失敗，本次上櫃持股異動會進 no_price、不計金額")
+    return {}
 
 
 def fetch_twse_closes(max_lookback=6, end=None):

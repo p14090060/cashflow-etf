@@ -77,6 +77,18 @@ def event_active(code, as_of=None):
     return ev["halt_from"] <= a <= end
 
 
+def halt_on(code, as_of):
+    """已核官方事件的暫停交易期間內（halt_from ≤ as_of < resume）→ {"from","resume"}；否則 None。
+
+    只給前端判斷「這檔今天沒有成交量是因為停牌，不是資料還沒到」，不改價格／指標。
+    """
+    ev = EVENTS.get(code)
+    a = _iso(as_of)
+    if ev is None or not a or not (ev["halt_from"] <= a < ev["resume"]):
+        return None
+    return {"from": ev["halt_from"], "resume": ev["resume"]}
+
+
 def _pos(x):
     return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x) and x > 0
 
