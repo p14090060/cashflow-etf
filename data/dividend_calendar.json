@@ -14,17 +14,18 @@
       "note": "第三方頁面金額只作預估顯示，未取得資料授權；各來源條款限制未經同意的自動化存取，啟用與否依正式發布方案"
     },
     "estimate_round": {
-      "at": "2026-12-08T09:37:58+08:00",
-      "finished_at": "2026-12-08T09:37:58+08:00",
+      "at": "2026-12-08T15:21:47+08:00",
+      "finished_at": "2026-12-08T15:21:47+08:00",
       "sources_enabled": [],
       "budget": 20,
       "requests": 0,
       "per_call_limit_note": "上限為每次 writer 呼叫；workflow 重來時每次各自計算",
-      "queue": 34,
+      "queue": 33,
       "attempted": [],
       "deferred": [],
       "official": [
-        "00400A"
+        "00400A",
+        "00940"
       ],
       "no_official_event": [
         "00402A",
@@ -437,8 +438,8 @@
       "code": "00940",
       "name": "元大台灣價值高息",
       "ex_dividend_date": "2026-12-10",
-      "amount": null,
-      "amount_source": null
+      "amount": 0.06,
+      "amount_source": "TWSE"
     },
     "00400A": {
       "code": "00400A",
