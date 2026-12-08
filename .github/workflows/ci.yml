@@ -1,0 +1,105 @@
+name: CI
+
+# 2026-12-08（PR #24 第1批）：repo 之前沒有任何 CI，PR 的 checks 永遠是空的。
+# 這支 workflow 只在伺服器上跑「離線純單元測試」（全程以假資料接手網路、不讀 repo 外的本機
+# 資料檔），讓 PR 有可驗證的綠燈。它不抓資料、不發布、不碰 secrets、不發通知。
+#
+# 觸發（依 owner 指定）：
+#   - pull_request：base 為 feat/finmind-sponsor-source 或 main 的 PR（含 PR #24）
+#   - push：推到 feat/finmind-batch1（PR #24 的 head 分支）
+#   - workflow_dispatch：手動觸發
+on:
+  pull_request:
+    branches:
+      - feat/finmind-sponsor-source
+      - main
+  push:
+    branches:
+      - feat/finmind-batch1
+  workflow_dispatch:
+
+# 只讀程式碼跑測試：不需要寫入權限。
+permissions:
+  contents: read
+
+# CI 自己的佇列，與抓資料的 fetch-etf-data 佇列完全分開，互不影響；新 push 取消過期的 CI run。
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unit-tests:
+    name: Offline unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      # 依 repo 既有 requirements 安裝（yfinance 會連帶帶入 pandas／numpy，FinMind 橋接需要 pandas）。
+      # pytest 不在 requirements.txt（那是執行期依賴清單），CI 另外裝，不改 requirements.txt。
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pytest
+
+      # token 保衛戰：CI 這支 workflow 從頭到尾「不引用 secrets.FINMIND_TOKEN」，
+      # 所以 runner 環境本來就不會有它。這裡只做一道防禦性確認——若環境不知怎的被塞了 token，
+      # 主動移除且絕不印出值。FinMind 測試全程以假資料接手 requests.get／fetch_dataset，
+      # 不打外部 API、不需要 token，因此沒有任何測試需要真 token。
+      - name: Ensure no FinMind token reaches the test run
+        run: |
+          if [ -n "${FINMIND_TOKEN:-}" ]; then
+            echo "::warning::偵測到環境中有 FINMIND_TOKEN（值不印出）；CI 測試應全程離線，已主動移除"
+            unset FINMIND_TOKEN
+          else
+            echo "FINMIND_TOKEN 未設定：符合預期。FinMind 測試以假資料接手 I/O，不打外部 API、不需要 token。"
+          fi
+
+      # 逐檔獨立跑（每檔一個 pytest 程序）：repo 內部分測試會把解壓到 temp 的舊 json_safe.py
+      # 塞進 sys.path 且不清回，同程序混跑會互相污染 import（與本 PR 無關的既有隔離問題）。
+      # 逐檔隔離可排除這種交叉污染，結果穩定。
+      #
+      # 納入清單＝離線可跑、只依賴 stdlib／pandas(via yfinance)／requests、且只讀 repo 內已提交
+      # 檔案（tests/fixtures、data/）的純單元測試。test_finmind_source.py 為本 PR 的測試（必跑）。
+      #
+      # 刻意「不納入」的測試（非改斷言變綠，而是它們本就不屬於「不依賴網路／本機資料檔的純單元測試」，
+      # 且在 base 382e27c6 就已紅／無法收集，本 PR 未新增任何失敗）：
+      #   - test_mega_transport.py / test_mega_feed.py：需要 curl_cffi（非 requirements 依賴，未安裝）
+      #   - test_yield_comparison.py：讀 repo 外的 evidence 目錄（ROOT.parents[1]/evidence/...）
+      #   - test_automatic_policy_recovery.py：解壓 repo 快照到 temp 後 import 污染（收集錯誤）
+      #   - test_pool.py：AST 抽取 pool_excluded 但未提供 _policy（fetch_etf 2026-10-10 起引用，既有）
+      #   - test_mis_price_recovery.py / test_official_frequency_recovery.py：既有失敗（base 同紅）
+      - name: Run offline unit tests (isolated per file)
+        run: |
+          rc=0
+          tests="
+            tests/test_finmind_source.py
+            tests/test_dividend_calendar_date.py
+            tests/test_div_cal_estimate_alert.py
+            tests/test_esun_dates.py
+            tests/test_home_flow_count.py
+            tests/test_maintenance_audit.py
+            tests/test_split_0053.py
+            tests/test_split_slots.py
+            tests/test_twse_title_padding.py
+            tests/test_twse_history_pending.py
+            tests/test_tpex_closes_retry.py
+            tests/test_trading_halt.py
+            tests/test_kgi_incident.py
+            tests/test_schdr_00419A.py
+          "
+          for t in $tests; do
+            echo "::group::pytest $t"
+            if python -m pytest "$t" -q -p no:cacheprovider; then
+              echo "OK  $t"
+            else
+              echo "::error::FAILED $t"
+              rc=1
+            fi
+            echo "::endgroup::"
+          done
+          exit $rc
