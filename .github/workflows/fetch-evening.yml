@@ -1,0 +1,87 @@
+name: Fetch ETF Data (20:00 FinMind Recalc)
+
+# 2026-12-08 第1批（PO 拍板）：新增台北 20:00 夜間輪，用 FinMind 整表重算歷史價／均線／殖利率。
+# 為什麼是 20:00（2026-12-07 平日新鮮度實測）：TaiwanStockPrice 約 16:45 補齊、
+#   PriceAdj 分兩批、19:45 才補齊 → 20:00 後整表才完整。
+# 09:00／15:00 保留原樣（fetch.yml，cron-job.org 觸發）：15:00 用 TWSE/TPEx 官方收盤＋配息公告。
+# 原生 schedule 只排這一條 20:00：不與 cron-job.org 的 09:00／15:00 重複（fetch.yml 移除原生
+#   schedule 的原因是重複執行重疊，本條沒有重複對象）；GitHub cron 即使延遲數小時，
+#   對「收盤後重算」無害（越晚 PriceAdj 越齊），與 fetch.yml 共用 concurrency 佇列不互踩。
+on:
+  schedule:
+    - cron: "0 12 * * 1-5"   # UTC 12:00 ＝ 台北 20:00，週一至週五
+  workflow_dispatch:           # 支援手動觸發（PO 決定何時跑；施工期間不自動觸發正式 Actions）
+
+# 與 fetch.yml／dividend-update.yml 同一個佇列：重疊的觸發排隊等前一個做完（不取消進行中的 run）
+concurrency:
+  group: fetch-etf-data
+  cancel-in-progress: false
+  queue: max
+
+permissions:
+  contents: write
+
+jobs:
+  evening:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install yfinance requests
+
+      # FinMind 整表價格快取：夜間輪負責更新（fetch_etf.py --evening），日間輪只讀（fetch.yml restore）。
+      # 冷啟動（無快取）→ 腳本自動回補最近 400 曆日（上限 600 發，約 8~10 分鐘），其間日間輪降 yfinance 備援。
+      - name: Restore FinMind price cache
+        uses: actions/cache/restore@v4
+        with:
+          path: .finmind
+          key: finmind-price-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            finmind-price-
+
+      # 夜間重算：整表更新快取（今日＋修訂回補窗）→ 重算全部指標／殖利率 → 寫 data/_base.json。
+      # 這步失敗（含 PoolIncomplete 安全中止）→ 不發布、job 紅燈；既有已發布資料原樣保留。
+      # FINMIND_TOKEN 只讀成變數（secrets）；token 不進 log／commit／PR 描述。
+      - name: Fetch ETF base data (evening FinMind recalc)
+        id: fetch_evening
+        env:
+          FINMIND_TOKEN: ${{ secrets.FINMIND_TOKEN }}
+          ETF_EVENING: "1"
+        run: python fetch_etf.py --evening
+
+      # 更新後的快取存回 Actions cache（供隔日 09:00／15:00／20:00 輪讀取）。
+      # 即便上面失敗也嘗試保存（失敗前已合併的部分不丟失）；保存失敗不擋發布判定以外的動作。
+      - name: Save FinMind price cache
+        if: always()
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: .finmind
+          key: finmind-price-${{ github.run_id }}-${{ github.run_attempt }}
+
+      # 發布關卡（與 fetch.yml 同一套 publish_gate.py）：契約驗證、逐檔重驗、固定 SHA 推送、不 force。
+      # 夜間輪只跑 fetch_etf.py，所以清單＝它會寫到的檔：_base／dividend_info（D-022 成對）／
+      # pool 證據／排除清單／官方歷史保存檔。其他檔（market／日曆等）由各自 workflow 發布。
+      - name: Commit and push (validated)
+        id: publish
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          python scripts/publish_gate.py --message "chore: update ETF base data (20:00 FinMind) $(date +'%Y-%m-%d %H:%M' -d '+8 hours')" \
+            data/_base.json data/dividend_info.json data/etf_pool_cache.json \
+            data/excluded_products.json data/_official_history.json
+
+      # 夜間輪不發 Telegram、不跑 daily_check（09:00／15:00 輪既有通知不變，避免一天三次通知）；
+      # 成敗看 job 燈號與 fetch_sources（_base.json 內）。心跳監控沿用 fetch.yml 的 healthchecks.io。
+      - name: Fail if evening recalc did not complete
+        if: failure()
+        run: |
+          echo "::error::20:00 FinMind 夜間重算未完成（fetch=${{ steps.fetch_evening.outcome }}, publish=${{ steps.publish.outcome }}）；既有已發布資料原樣保留"
+          exit 1

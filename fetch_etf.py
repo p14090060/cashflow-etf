@@ -9,6 +9,7 @@ import product_policy as _policy   # noqa: E402
 import yield_comparison as _yield_cmp   # noqa: E402  殖利率排行比較資料（不影響 yld／訊號）
 import official_frequency as _official   # noqa: E402  D-068：官方政策證據／待公告解除的單一驗證規則
 import price_unit as _price_unit   # noqa: E402  00662 incident：歷史單位不一致 → 指標／訊號如實 null（待確認）
+import finmind_source as _fm_src   # noqa: E402  2026-12-08 第1批：FinMind 整表來源層（快取橋接歷史價／逐來源紀錄）
 
 # Windows 本機主控台常是 cp950，print() 遇到 ✓/⚠ 等符號會 UnicodeEncodeError 整支腳本崩潰
 # （GitHub Actions 的 Ubuntu 預設 UTF-8 不受影響，但本機手動執行會中招，2026-07-08 發現）
@@ -17,6 +18,23 @@ try:
     sys.stderr.reconfigure(encoding="utf-8", errors="replace")
 except Exception:
     pass
+
+# 20:00 夜間輪（fetch-evening.yml，PO 2026-12-08 拍板）：唯一打 FinMind 整表更新價格快取的輪次
+# （實測 Price 16:45、PriceAdj 19:45 才補齊，所以排 20:00）；09:00／15:00 日間輪只讀快取。
+EVENING_MODE = ("--evening" in sys.argv[1:]) or os.environ.get("ETF_EVENING") == "1"
+
+
+def _fm_summary():
+    """逐來源成功／失敗紀錄摘要（嵌進 _base.json 的 fetch_sources）。來源層任何例外都不得擋主流程。"""
+    try:
+        fm = globals().get("_FM")
+        if fm is not None:
+            return fm.summary()
+    except Exception:
+        pass
+    return {"mode": "evening" if EVENING_MODE else "day",
+            "sources": _fm_src.SOURCE_LOG.get("sources", {}),
+            "token_present": bool(_fm_src.get_token())}
 
 OUT_BASE  = Path(__file__).parent / "data" / "_base.json"
 OUT_MARKET = Path(__file__).parent / "data" / "market.json"   # 初始化核對用（唯讀）
@@ -945,17 +963,32 @@ def calc_signal(price, ma20, ma60, low52, high52, ret5d, vol_ratio, rsi, yld, na
 def fetch_finmind_yld(code, price, div_freq="不明"):
     """從 FinMind 抓配息紀錄，依頻率取最近 N 次加總算年化殖利率。
     拉 730 天確保各頻率都能抓到足夠筆數；不配息直接回 0。
-    """
+    2026-12-08 第1批：補帶 FINMIND_TOKEN（Bearer，只讀成變數）；每發成功／失敗進逐來源紀錄。
+    殖利率公式本身不變（公式改寫是第 3 批）。"""
     if div_freq == "不配息":
         return 0.0
+    _recorded = False
     try:
         from datetime import datetime, timedelta
         start = (datetime.now() - timedelta(days=730)).strftime('%Y-%m-%d')
+        headers = {"User-Agent": "Mozilla/5.0"}
+        headers.update(_fm_src.auth_headers())
         r = requests.get(
             f'https://api.finmindtrade.com/api/v4/data?dataset=TaiwanStockDividend&data_id={code}&start_date={start}',
-            timeout=8, headers={"User-Agent": "Mozilla/5.0"}
+            timeout=8, headers=headers
         )
-        data = r.json().get('data', [])
+        if r.status_code != 200:
+            _fm_src.record_yld_call(code, False, "HTTP %d" % r.status_code)
+            _recorded = True
+            return 0.0
+        try:
+            data = r.json().get('data', [])
+        except Exception:
+            _fm_src.record_yld_call(code, False, "JSON 解析失敗")
+            _recorded = True
+            return 0.0
+        _fm_src.record_yld_call(code, True, None)
+        _recorded = True
         if not data:
             return 0.0
 
@@ -982,8 +1015,9 @@ def fetch_finmind_yld(code, price, div_freq="不明"):
 
         if annual > 0 and price > 0:
             return round(annual / price * 100, 1)
-    except Exception:
-        pass
+    except Exception as e:
+        if not _recorded:
+            _fm_src.record_yld_call(code, False, "%s: %s" % (type(e).__name__, e))
     return 0.0
 
 def _parse_roc_date(s):
@@ -1502,6 +1536,7 @@ def history_fallback(code, name, curated):
         return None, "上市日 %s 晚於官方收盤日 %s（尚未上市）" % (ld, off_iso)
     entry = {
         "code": code, "name": name, "curated": curated, "otc": otc,
+        "hist_source": "twse_official",   # 歷史不足保留路徑：價格來自官方收盤證據，無日線歷史
         "price": px, "ma60": None, "ma20": None, "low52": None, "high52": None, "rsi": None,
         "yld": 0.0, "yld_verified": False, "yld_pending": _yld_pending_for(code),
         "days": DIV_DAYS.get(code, 90), "est": DIV_EST.get(code, 0.30), "div_next": None,
@@ -2033,6 +2068,27 @@ except PoolIncomplete as _pi:
     sys.exit(1)
 EMEGA_AUM = fetch_emega_aum()
 
+# ── FinMind 整表來源層（2026-12-08 第1批，PO 拍板）──────────────────────────
+# 夜間（20:00）輪用整表下載更新價格快取（.finmind/，不進 git；Actions 由 actions/cache 保存）；
+# 日間輪只讀快取。這一層任何失敗只降級（逐檔 yfinance 備援＋逐來源紀錄標明），不得中斷主抓取。
+_FM = None
+try:
+    _FM = _fm_src.FinMindSource(evening=EVENING_MODE, codes={c for c, _ in ALL_ETFS},
+                                listing_dates=dict(ISIN_LISTING_DATE))
+    _FM.refresh()
+except Exception as _fm_e:
+    print("::warning::[FINMIND] 來源層初始化失敗，本輪歷史價全部降 yfinance 備援：%s: %s"
+          % (type(_fm_e).__name__, _fm_e))
+    _FM = None
+
+# 逐來源紀錄：既有 TWSE／TPEx 官方收盤核對來源也進同一份紀錄（哪個來源這一輪掛了要看得到）
+_fm_src.record_source("twse_official_closes", status="ok" if _TWSE_PRICE_DATE else "fail",
+                      date=_TWSE_PRICE_DATE, rows=len(_TWSE_OFFICIAL_ROWS),
+                      reason=None if _TWSE_PRICE_DATE else "TWSE MI_INDEX 全市場收盤抓取失敗（price 降 yfinance 原始價格）")
+_fm_src.record_source("tpex_official_rows", status="ok" if _TPEX_DATE else "fail",
+                      date=_TPEX_DATE, rows=len(_TPEX_OFFICIAL_ROWS),
+                      reason=None if _TPEX_DATE else "TPEx 上櫃收盤抓取失敗（上櫃 ETF 本輪無官方收盤證據）")
+
 results = []
 _HIST_SPLITS = {}   # 本輪歷史實際回報的拆分日；沒有歷史的檔不在表內（＝無法確認單位變更）
 for code, name in ALL_ETFS:
@@ -2041,11 +2097,17 @@ for code, name in ALL_ETFS:
     ticker_code = code + (".TWO" if code in TWO_CODES else SUFFIX)
     try:
         tk = yf.Ticker(ticker_code)
-        hist = tk.history(period="1y", auto_adjust=False)
+        # FinMind 整表快取優先（2026-12-08 第1批）；Gate 不過（快取缺漏／停牌過久／成長期）→ 降 yfinance 備援，
+        # 用到備援的檔在 hist_source 與 fetch_sources 逐來源紀錄標明（PO 要求可追溯）。
+        hist = _FM.history(code) if _FM is not None else None
+        hist_source = "finmind" if hist is not None else "yfinance"
+        if hist is None:
+            hist = tk.history(period="1y", auto_adjust=False)
         if hist.empty or len(hist) < 5 or "Close" not in hist.columns or len(hist["Close"].dropna()) < 5:
             alt = alt_history(tk, code, ticker_code, name)  # Yahoo不足才按額度核官方一年日線及調整事件
             if alt is not None:
                 hist = alt
+                hist_source = "twse_official" if hist.attrs.get("twse_history") else "yfinance"
         if hist.empty or len(hist) < 5:
             raise ValueError("insufficient data")
         if code in _price_unit.EVENTS and "Close" in hist.columns and len(hist["Close"].dropna()) >= 5:
@@ -2058,10 +2120,15 @@ for code, name in ALL_ETFS:
         v = hist["Volume"].dropna()
         if len(c) < 5:
             raise ValueError("insufficient clean data")
-        _HIST_SPLITS[code] = ([d.date() for d, r in hist["Stock Splits"].items() if r and r != 1]
-                              if "Stock Splits" in hist.columns else None)
-        price_date = c.index[-1].date().isoformat()     # yfinance 最後一筆的日期（第三方，非收盤證明）
-        price_prev = round(float(c.iloc[-2]), 2)        # 同一序列的前一筆收盤（yfinance 價格算漲跌用）
+        if hist_source == "finmind":
+            # FinMind 橋接沒有 Stock Splits 欄位：由快取的 raw／adj 跳變偵測拆分日（觀測語意同 Yahoo，
+            # 供 yield_comparison 單位變更核對；偵測不到＝空清單，代號不在快取＝None）
+            _HIST_SPLITS[code] = _FM.observed_split_dates(code)
+        else:
+            _HIST_SPLITS[code] = ([d.date() for d, r in hist["Stock Splits"].items() if r and r != 1]
+                                  if "Stock Splits" in hist.columns else None)
+        price_date = c.index[-1].date().isoformat()     # 本輪歷史價來源（FinMind 快取或 yfinance）最後一筆的日期（第三方，非收盤證明）
+        price_prev = round(float(c.iloc[-2]), 2)        # 同一序列的前一筆收盤（算漲跌用）
 
         # Adj Close：拆分回溯調整，用於報酬率計算；Close 用於現價/均線/訊號
         adj = hist["Adj Close"].dropna() if "Adj Close" in hist.columns else c
@@ -2206,6 +2273,9 @@ for code, name in ALL_ETFS:
             "code": code, "name": name, "curated": curated,
             # 上櫃註記：mis_fetcher 要靠它決定 MIS 用 otc_ 還是 tse_ 前綴
             "otc": code in TWO_CODES,
+            # 本輪歷史價來源（2026-12-08 第1批）：finmind＝整表快取橋接；yfinance＝備援（FinMind 缺漏）；
+            # twse_official＝官方日線重建。逐來源可追溯，前端不讀此欄位。
+            "hist_source": hist_source,
             "price": safe(price), "ma60": safe(ma60), "ma20": safe(ma20),
             "low52": safe(low52), "high52": safe(high52),
             "rsi": safe(rsi),
@@ -2219,7 +2289,7 @@ for code, name in ALL_ETFS:
             "vol_ratio": safe(vol_ratio), "heat": safe(heat), "score_cont": safe(score_cont),
             "aum": safe(aum), "div_freq": div_freq,
             # 逐檔資料來源（mis_fetcher 判斷有效日期／收盤證據用）：
-            # price_date／price_prev＝yfinance 最後一筆日期與前一筆收盤；official_close＝逐檔官方收盤證據
+            # price_date／price_prev＝本輪歷史價來源（hist_source）最後一筆日期與前一筆收盤；official_close＝逐檔官方收盤證據
             # （上市取 TWSE MI_INDEX、上櫃取 TPEx，各自驗證報表日期；status traded／no_trade；表內沒有＝None）
             "price_date": price_date, "price_prev": safe(price_prev),
             "official_close": (_TPEX_OFFICIAL_ROWS if code in TWO_CODES else _TWSE_OFFICIAL_ROWS).get(code),
@@ -2245,6 +2315,7 @@ for code, name in ALL_ETFS:
             results.append({
                 "code": code, "name": name, "curated": True,
                 "otc": code in TWO_CODES,
+                "hist_source": "none",
                 "price": 0, "ma60": 0, "ma20": 0, "low52": 0, "high52": 0,
                 "rsi": 50,
                 "yld": 0, "yld_verified": False, "days": DIV_DAYS.get(code, 90), "est": DIV_EST.get(code, 0.30),
@@ -2361,6 +2432,9 @@ output = {
     "etfs": results,
     "calendar": calendar,
     "twse_price_check_date": _TWSE_PRICE_DATE,   # None 代表本次 TWSE 官方核對來源抓取失敗
+    # 逐來源成功／失敗紀錄（2026-12-08 第1批）：每個來源的成功／失敗、筆數、時間（失敗含原因），
+    # 以及本輪歷史價來源分布（finmind／yfinance 備援／twse_official）。前端不讀此欄位。
+    "fetch_sources": _fm_summary(),
 }
 
 # 殖利率排行比較資料：本輪最多 2 個整批請求；任何失敗都不影響 _base 其他內容
@@ -2464,6 +2538,26 @@ if _TWSE_PRICE_DATE:
     print(f"✓ TWSE 官方收盤核對（{_TWSE_PRICE_DATE}）：覆蓋 {_twse_override_count} 支價格")
 else:
     print("⚠ 本次未能取得 TWSE 官方收盤核對來源，price 僅來自 yfinance")
+
+# 逐來源紀錄摘要（與 _base.json 的 fetch_sources 同內容）：Actions log 一眼看出哪個來源這一輪掛了
+try:
+    _src_sum = _fm_summary()
+    _hs = {}
+    for _r in results:
+        _k = _r.get("hist_source", "?")
+        _hs[_k] = _hs.get(_k, 0) + 1
+    print("[SOURCES] mode=%s token=%s finmind_calls=%s history_source=%s"
+          % (_src_sum.get("mode"), _src_sum.get("token_present"),
+             _src_sum.get("finmind_calls"), _hs))
+    for _name, _e in sorted((_src_sum.get("sources") or {}).items()):
+        if isinstance(_e, dict):
+            print("[SOURCES]   %s: status=%s %s=%s%s"
+                  % (_name, _e.get("status"),
+                     "rows" if "rows" in _e else ("days" if "days" in _e else "calls"),
+                     _e.get("rows", _e.get("days", _e.get("calls", "-"))),
+                     (" reason=%s" % _e["reason"]) if _e.get("reason") else ""))
+except Exception as _se:
+    print("[SOURCES] 摘要輸出失敗：%s" % _se)
 
 if _div_failed:
     sys.exit(1)

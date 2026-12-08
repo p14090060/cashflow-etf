@@ -10,3 +10,6 @@ data/verify_run.log
 data/dividend_audit_report.txt
 data/yld_verify_report.json
 _mega_feed/
+
+# FinMind 整表價格快取（2026-12-08 第1批）：執行期狀態，Actions 用 actions/cache 保存，不進版控、不發布
+.finmind/
