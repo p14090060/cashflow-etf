@@ -163,9 +163,9 @@ def fetch_mis_etfs(codes, otc_codes=(), today=None):
     batch_size, pause = mis_batch_params()
     results = {}
     batches = [codes[i:i+batch_size] for i in range(0, len(codes), batch_size)]
-    for idx, batch in enumerate(batches):
-        if idx > 0:
-            time.sleep(pause)
+    failed = []
+
+    def _one(idx, batch, retry=False):
         ex_ch = "|".join(("otc_" if c in otc else "tse_") + c + ".tw" for c in batch)
         try:
             d = _fetch_url(f"{MIS_URL}?json=1&delay=0&ex_ch={ex_ch}")
@@ -217,8 +217,25 @@ def fetch_mis_etfs(codes, otc_codes=(), today=None):
                     }
                 except (ValueError, TypeError):
                     pass
+            if retry:
+                print(f"[MIS] batch {idx} 重試成功", file=sys.stderr)
         except Exception as e:
-            print(f"[MIS] batch {idx} 失敗: {e}", file=sys.stderr)
+            if retry:
+                print(f"[MIS] batch {idx} 重試仍失敗: {e}", file=sys.stderr)
+            else:
+                print(f"[MIS] batch {idx} 失敗: {e}", file=sys.stderr)
+                failed.append(idx)
+
+    for idx, batch in enumerate(batches):
+        if idx > 0:
+            time.sleep(pause)
+        _one(idx, batch)
+    # 2026-12-08：MIS 對 Actions 偶發 Connection reset／TLS 逾時，最常落在第一批（0050、0056、00406A 等量最大的 20 檔），
+    # 沒有重試時整批停在昨收、被排行就緒判定排除，整個早上 TOP 榜看不到這幾檔。
+    # 失敗批次在主迴圈結束後各重試一次（同樣間隔、不再重試第二次）；沒有失敗時請求數與原本完全相同。
+    for idx in failed:
+        time.sleep(pause)
+        _one(idx, batches[idx], retry=True)
     return results
 
 def fetch_twii_prev_close():
