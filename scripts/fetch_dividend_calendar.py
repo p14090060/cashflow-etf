@@ -97,7 +97,7 @@ def ssl_ctx():
 def notify_tg(msg: str):
     print(f"[TG] {msg}")
     if not TG_TOKEN or not TG_CHAT_ID:
-        return
+        return False
     try:
         data = json.dumps({"chat_id": TG_CHAT_ID, "text": msg}).encode()
         req  = urllib.request.Request(
@@ -106,8 +106,31 @@ def notify_tg(msg: str):
             headers={"Content-Type": "application/json"},
         )
         urllib.request.urlopen(req, timeout=10)
+        return True
     except Exception as e:
         print(f"[TG ERROR] {e}", file=sys.stderr)
+        return False
+
+
+def _alert_key(code, ex_date):
+    return f"{code}|{ex_date}"
+
+
+def split_no_amount_alerts(alerts, old_meta, today_str):
+    """同一檔＋同一除息日，同一個台北日只推一次「配息金額查無」（PO 2026-12-08 同意）。
+
+    已推紀錄存在上一份 dividend_calendar.json 的 _meta.no_amount_alerted = {date, keys}；
+    日期不是今天就當作沒推過（隔天照常提醒）。紀錄缺漏或格式不符 → 視為沒推過（寧可重複，不漏推）。
+    回傳 (本輪要推的, 今天已推過而略過的, 今天已推過的 keys)。
+    """
+    rec = (old_meta or {}).get("no_amount_alerted")
+    sent = set()
+    if isinstance(rec, dict) and rec.get("date") == today_str and isinstance(rec.get("keys"), list):
+        sent = {k for k in rec["keys"] if isinstance(k, str)}
+    send, skip = [], []
+    for a in alerts:
+        (skip if _alert_key(a[0], a[2]) in sent else send).append(a)
+    return send, skip, sent
 
 
 # ── Source 1: TWSE ETFortune bulk list ──────────────────────────────
@@ -863,12 +886,22 @@ def main():
                         else:
                             alerts.append((code, entry.get("name", code), ex_date, days_left))
 
-    if alerts:
+    old_meta = {}
+    if OUT.exists():
+        try:
+            old_meta = json.load(open(OUT, encoding="utf-8")).get("_meta") or {}
+        except Exception:
+            old_meta = {}
+    send_alerts, skip_alerts, alerted_keys = split_no_amount_alerts(alerts, old_meta, today_str)
+    for code, _name, ex_date, _d in skip_alerts:
+        print(f"  [TG-SKIP] {code} 除息日 {ex_date} 今天（{today_str}）已推過「配息金額查無」，本輪不重複推")
+    if send_alerts:
         lines = ["⚠️ 配息金額查無通知"]
-        for code, name, ex_date, days_left in alerts:
+        for code, name, ex_date, days_left in send_alerts:
             lines.append(f"• {code} {name}\n  除息日 {ex_date}（距今 {days_left} 天）")
         lines.append("TWSE ETFortune 及 FinMind 均查無配息金額，請人工確認")
-        notify_tg("\n".join(lines))
+        if notify_tg("\n".join(lines)):        # 真的送出才記；沒送出下一輪照推
+            alerted_keys |= {_alert_key(a[0], a[2]) for a in send_alerts}
 
     # 套用人工確認值（僅在自動源查無時補入）
     for code in _MANUAL_OVERRIDE:
@@ -960,6 +993,7 @@ def main():
                 "note":    "第三方頁面金額只作預估顯示，未取得資料授權；各來源條款限制未經同意的自動化存取，啟用與否依正式發布方案",
             },
             "estimate_round": est_meta,
+            "no_amount_alerted": {"date": today_str, "keys": sorted(alerted_keys)},
         },
         "etfs": candidates,
     }
