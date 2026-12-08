@@ -2212,6 +2212,7 @@ def fetch_esun(date_obj, specific=False):
 SCHDR_API = "https://fev2-vite.schdr.eu-central-1.isgdigital.com/api/v1/getEtfPcfAndFundHoldings"
 SCHDR_FUNDS = {"00419A": ("TW00000419A3", "SCHDR_F00002KHVY", "主動施羅德AI台股")}
 _SCHDR_COLS = ["股票代號", "股票名稱", "股數", "總金額", "權重 (%)"]
+_SCHDR_CASH_TITLES = ("現金及其他", "現金及保證金")
 _SCHDR_MAX_GAP = 14      # 公告日最多晚資料日幾個日曆天；同 _ESUN_MAX_GAP 的理由（最長休市 13 天＋1），暫定值
 _SCHDR_SSL = ssl.create_default_context()
 
@@ -2292,7 +2293,11 @@ def parse_schdr(ticker, body, today=None):
 
     groups = {_schdr_text(g.get("title", "")): g for g in (sec.get("holdings") or {}).get("groups") or []
               if isinstance(g, dict)}
-    stk, cash = groups.get("股票"), groups.get("現金及其他")
+    # 2026-12-08 施羅德把「現金及其他」改名為「現金及保證金」（結構、欄位與加總關係不變）。
+    # 兩個名稱擇一，同時出現或都沒有 → 下面的筆數檢查拒用；加總核對不放寬。
+    cash_titles = [t for t in _SCHDR_CASH_TITLES if t in groups]
+    stk = groups.get("股票")
+    cash = groups[cash_titles[0]] if len(cash_titles) == 1 else None
     if not stk or [_schdr_text(c) for c in stk.get("columns") or []] != _SCHDR_COLS:
         raise ValueError("股票表缺少或欄位不符")
     holdings, amt = _Holdings(), 0
