@@ -11,6 +11,7 @@ import fetch_active_etf as F     # noqa: E402
 
 FIX = ROOT / "tests" / "fixtures" / "schdr_00419A_20261202T173735Z.json"
 RAW = json.loads(FIX.read_text(encoding="utf-8"))
+RAW2 = json.loads((ROOT / "tests" / "fixtures" / "schdr_00419A_20261208_cash_margin.json").read_text(encoding="utf-8"))
 TODAY = "2026-12-03"
 
 
@@ -110,6 +111,30 @@ class Schdr(unittest.TestCase):
         r = self.parse(d)
         self.assertIn("6981.T", r["holdings"])      # 不會被當成台股 6981
         self.assertNotIn("6981", r["holdings"])
+
+    # ── 2026-12-08：現金表改名「現金及保證金」──
+    def test_cash_margin_title_real_response(self):
+        r = self.parse(RAW2, today="2026-12-08")
+        self.assertEqual(r["data_date"], "2026-12-07")
+        self.assertEqual(r["announce_date"], "2026-12-08")
+        self.assertEqual(len(r["holdings"]), 34)
+        self.assertEqual(sum(v["shares"] for v in r["holdings"].values()), 175000)
+
+    def test_cash_margin_mismatch_rejected(self):
+        d = copy.deepcopy(RAW2)
+        sec(d)["holdings"]["groups"][1]["rows"][0][2] = money(35_355_393)
+        with self.assertRaises(ValueError):
+            self.parse(d, today="2026-12-08")
+
+    def test_both_cash_titles_rejected(self):
+        def m(d):
+            g = copy.deepcopy(sec(d)["holdings"]["groups"][1])
+            g["title"] = "現金及保證金"
+            sec(d)["holdings"]["groups"].append(g)
+        self.bad(m)
+
+    def test_unknown_cash_title_rejected(self):
+        self.bad(lambda d: sec(d)["holdings"]["groups"][1].__setitem__("title", "現金"))
 
     # ── 跨日比對：首日只建基準，換日才出異動 ──
     def test_build_flow_cross_day(self):
