@@ -1722,6 +1722,7 @@ TWSE_GET_CAP, TWSE_FUND_CAP, SPLIT_RESERVE = 30, 15, 15     # DEC01 R2（本機�
 TWSE_GET_USED = 0
 _GEN_SAVED = None
 _EST = {}
+_DEFER_FULL = set()   # 本輪「全量到期但額度不足 → 延後全量、沿用保存原文」的一般維護代號（PO 2026-12-09 核准）
 
 
 def _general_saved():
@@ -1801,7 +1802,19 @@ def _general_allow(code, name, end):
         reserve += sum(min(_gen_est(c, names.get(c, ""), end), TWSE_FUND_CAP) for c in _GENERAL_PLAN
                        if c != code and c not in maint and c not in HIST_SEEN and c in names and key(c) < key(code))
     if TWSE_GET_USED + reserve + est > TWSE_GET_CAP:
-        return False, "整輪已用 %d＋保留 %d＋本檔預估 %d > %d" % (TWSE_GET_USED, reserve, est, TWSE_GET_CAP), est
+        why = "整輪已用 %d＋保留 %d＋本檔預估 %d > %d" % (TWSE_GET_USED, reserve, est, TWSE_GET_CAP)
+        saved = _general_saved().get(code)
+        if code in maint and saved:
+            # 維護條目只因 7 日全量到期而超額 → 在 30 日期限內延後全量，沿用保存原文、只現抓商品頁／配息清單／當月
+            import twse_history
+            w = _gen_window(code, end)
+            if w is not False and twse_history.full_deferrable(saved, _hist_today()):
+                est2 = twse_history.estimate_requests(code, name, _hist_today(), end, saved=saved, listing=w, defer_full=True)
+                if est2 < est and TWSE_GET_USED + reserve + est2 <= TWSE_GET_CAP:
+                    _DEFER_FULL.add(code)
+                    print("[HISTORY-TWSE] %s 全量到期但額度不足（%s）→ 延後全量，本輪預估 %d" % (code, why, est2))
+                    return True, "", est2
+        return False, why, est
     return True, "", est
 
 
@@ -1863,7 +1876,7 @@ def _twse_alt_history(code, name, today, previous, listing=None):
         print("[HISTORY-TWSE] %s queued（%s）" % (code, why_q))
         return None
     try:
-        h = twse_history.fetch_history(code, name, today, end, price, listing=listing, saved=saved)
+        h = twse_history.fetch_history(code, name, today, end, price, listing=listing, saved=saved, defer_full=code in _DEFER_FULL)
         proof = dict(h.attrs["twse_history"])
         TWSE_GET_USED += proof.get("requests", est)
         ret = proof.pop("retain", None)
