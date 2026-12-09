@@ -4,7 +4,7 @@ scripts/intraday_notify.py
 保留 update-data.yml 的既有呼叫介面，空通知時段讓腳本正常略過；
 行情更新與其他資料／故障通知的設定不變。
 """
-import json, os, sys, urllib.request, datetime
+import json, os, subprocess, sys, urllib.request, datetime
 from pathlib import Path
 
 ROOT   = Path(__file__).parent.parent
@@ -53,6 +53,77 @@ def notify(msg: str) -> bool:
     return True
 
 
+# ── 盤中行情斷線告警（PO 2026-12-08 核准）──
+# 12-08 09:01～09:30 MIS 第一批連續 4 次 Connection reset，0050／00406A 等 20 檔整早停在前一天的資料、
+# 從成交量排行消失，最後是 PO 自己看畫面發現。PR #21 已加「失敗批次重試一次」；這裡補「重試也救不回來時通知 PO」。
+# 規則：盤中（09:00～13:30）連續 2 次發布的 market.json，都有 ≥ STALE_MIN 檔不是當日 MIS 報價（停牌期間除外）→ 發一則 TG。
+# 只在「第 2 次」那一輪發（再前一次沒達門檻），同一段斷線不會每 10 分鐘重複發。
+# 不需要另存狀態：前幾版就是 git 裡已發布的 market.json（Actions checkout 是淺層，先 deepen 再讀）。
+STALE_MIN = 10
+SESSION = ("09:00", "13:30")
+
+
+def stale_codes(market):
+    """回傳 (交易日, 不是當日 MIS 報價的代碼 list)；不在盤中或格式不對 → (None, [])。"""
+    up = str((market or {}).get("updated") or "")
+    if len(up) != 16 or market.get("is_holiday") is True:
+        return None, []
+    day, hm = up[:10], up[11:]
+    if not (SESSION[0] <= hm <= SESSION[1]):
+        return None, []
+    etfs = market.get("etfs") or []
+    if not any(isinstance(e, dict) and "quote_src" in e for e in etfs):
+        return None, []                                # 2026-10-27 前的舊格式沒有逐檔來源，無法判斷
+    out = []
+    for e in etfs:
+        if not isinstance(e, dict) or not (isinstance(e.get("price"), (int, float)) and e["price"] > 0):
+            continue
+        h = e.get("trading_halt") or {}
+        if isinstance(h, dict) and isinstance(h.get("from"), str) and isinstance(h.get("resume"), str) \
+                and h["from"] <= day < h["resume"]:
+            continue                                   # 已核官方停牌：本來就沒有當日報價
+        if e.get("quote_src") != "MIS" or e.get("quote_date") != day:
+            out.append(str(e.get("code")))
+    return day, out
+
+
+def published_history(n=3):
+    """最近 n 份已發布的 market.json（新→舊）。讀不到 → 盡量回傳已讀到的。"""
+    try:
+        subprocess.run(["git", "-C", str(ROOT), "fetch", "-q", "--deepen=30", "origin", "main"],
+                       capture_output=True, timeout=60)
+        shas = subprocess.run(["git", "-C", str(ROOT), "log", f"-n{n}", "--format=%H", "HEAD", "--", "data/market.json"],
+                              capture_output=True, text=True, timeout=30, check=True).stdout.split()
+        out = []
+        for sha in shas:
+            raw = subprocess.run(["git", "-C", str(ROOT), "show", f"{sha}:data/market.json"],
+                                 capture_output=True, timeout=30, check=True).stdout
+            out.append(json.loads(raw.decode("utf-8")))
+        return out
+    except Exception as e:
+        print(f"::warning::[MIS-STALE] 讀不到已發布歷史（{type(e).__name__}），本輪無法判斷是否連續斷線")
+        return []
+
+
+def mis_stale_alert(history):
+    """history：已發布 market.json，新→舊。回傳要發的訊息或 None。"""
+    if len(history) < 2:
+        return None
+    d0, s0 = stale_codes(history[0])
+    d1, s1 = stale_codes(history[1])
+    if not d0 or d0 != d1 or len(s0) < STALE_MIN or len(s1) < STALE_MIN:
+        return None
+    if len(history) >= 3:
+        d2, s2 = stale_codes(history[2])
+        if d2 == d0 and len(s2) >= STALE_MIN:
+            return None                                # 同一段斷線已在前一輪通知過
+    shown = "、".join(s0[:20]) + ("…" if len(s0) > 20 else "")
+    return (f"⚠ 盤中行情連續 2 次缺漏：{len(s0)} 檔不是今天的 MIS 報價（重試後仍失敗）\n"
+            f"• 期間：{history[1].get('updated')} 起，最新 {history[0].get('updated')}\n"
+            f"• 代號：{shown}\n"
+            f"這些 ETF 不會出現在今日成交量排行，網站價格停在前一天。恢復後不另行通知。")
+
+
 def current_slot():
     now = datetime.datetime.utcnow()
     for h, m, label in NOTIFY_SLOTS:
@@ -65,10 +136,23 @@ def current_slot():
 
 def main() -> int:
     """回傳 exit code：0＝已送達或正常略過（非通知時段、沒有便宜訊號）；1＝該送卻沒送成。"""
+    rc = 0
+    try:
+        with open(MARKET, encoding="utf-8") as f:
+            cur = json.load(f)
+        day, sc = stale_codes(cur)
+        if day:
+            print(f"[MIS-STALE] {cur.get('updated')} 非當日 MIS 報價 {len(sc)} 檔（門檻 {STALE_MIN}）")
+            if len(sc) >= STALE_MIN:
+                msg = mis_stale_alert(published_history(3))
+                if msg and not notify(msg):
+                    rc = 1
+    except Exception as e:
+        print(f"::warning::[MIS-STALE] 檢查失敗：{type(e).__name__}")
     slot = current_slot()
     if not slot:
         print("[SKIP] 非通知時間點")
-        return 0
+        return rc
 
     try:
         with open(MARKET, encoding="utf-8") as f:
