@@ -2031,6 +2031,27 @@ def _twse_split_rebuild(code, name, hist):
     return h
 
 
+YAHOO_TRUNC_DAYS = 30   # Yahoo 第一筆比「可信上市日／一年前」晚超過這麼多天 → 視為截斷（PO 2026-12-09 核准）
+
+
+def yahoo_truncated(code, hist, today):
+    """Yahoo 一年請求筆數夠（≥5）卻只回最近幾天：00972（2025-01-09 上市）12-08、12-09 15:00 兩輪只回約 8 筆，
+    被當成新上市 → ret1y 以面額算成 123.6%、均線／52 週高低／訊號都只用 8 天。
+    回截斷說明（應改走替代查證）或 None。沒有可信上市日、沒有資料 → None（照原本流程）。"""
+    try:
+        ld = datetime.date.fromisoformat(_listing_date(code) or "")
+    except (TypeError, ValueError):
+        return None
+    if hist is None or hist.empty:
+        return None
+    first = hist.index[0].date()
+    expect = max(ld, today - datetime.timedelta(days=365))
+    if (first - expect).days > YAHOO_TRUNC_DAYS:
+        return "Yahoo 一年請求第一筆 %s，比應有起點 %s（上市 %s）晚 %d 天、只有 %d 筆" % (
+            first, expect, ld, (first - expect).days, len(hist))
+    return None
+
+
 def alt_history(tk, code, ticker_code, name=None):
     """period=1y 不足時的替代區間查證。合格回傳一年視窗日線，否則 None（狀態記在 HIST_CHECK）。"""
     today = _hist_today()
@@ -2117,11 +2138,16 @@ for code, name in ALL_ETFS:
         hist_source = "finmind" if hist is not None else "yfinance"
         if hist is None:
             hist = tk.history(period="1y", auto_adjust=False)
-        if hist.empty or len(hist) < 5 or "Close" not in hist.columns or len(hist["Close"].dropna()) < 5:
+        trunc = yahoo_truncated(code, hist, _hist_today()) if hist_source == "yfinance" else None
+        if trunc:
+            print("[HISTORY-TRUNC] %s %s → 改走替代查證；查不到就當歷史不足，不用截斷資料算指標" % (code, trunc))
+        if trunc or hist.empty or len(hist) < 5 or "Close" not in hist.columns or len(hist["Close"].dropna()) < 5:
             alt = alt_history(tk, code, ticker_code, name)  # Yahoo不足才按額度核官方一年日線及調整事件
             if alt is not None:
                 hist = alt
                 hist_source = "twse_official" if hist.attrs.get("twse_history") else "yfinance"
+            elif trunc:
+                raise ValueError("insufficient data")
         if hist.empty or len(hist) < 5:
             raise ValueError("insufficient data")
         if code in _price_unit.EVENTS and "Close" in hist.columns and len(hist["Close"].dropna()) >= 5:
