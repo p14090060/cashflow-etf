@@ -434,6 +434,7 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
 # ── 00662 官方歷史保留（data/_official_history.json；契約見 c-00662-history-retention/CONTRACT.md）──
 HIST_SCHEMA = 1
 HIST_FULL_DAYS = 7                 # 距上次全量成功滿 7 個台北日曆日 → 當輪強制全量
+HIST_DEFER_MAX_DAYS = 14           # 全量到期但整輪額度不足時，最多延後到距上次全量 14 日；期間沿用保存原文（逐月 SHA256＋原文驗證照做）
 HIST_MAX_BYTES = 200_000
 _ENTRY_KEYS = {"name", "event", "full_verified", "months"}
 _GEN_KEYS = {"name", "window", "full_verified", "months"}      # DEC01 R2：一般已核歷史（新上市／一年），契約見 c-new-listing-history-r2/CONTRACT_R2.md
@@ -552,9 +553,19 @@ def validate_history_doc(obj, today=None):
     return obj
 
 
-def estimate_requests(code, name, today, official_day, saved=None, listing=None, split=None):
+def full_deferrable(saved, today):
+    """全量到期（≥HIST_FULL_DAYS）但距上次全量 < HIST_DEFER_MAX_DAYS、日期不在未來 → 可延後全量、本輪沿用保存原文。"""
+    try:
+        fv = _iso_date(saved.get("full_verified"), "全量核對") if isinstance(saved, dict) else None
+    except Unusable:
+        return False
+    return fv is not None and fv <= today and HIST_FULL_DAYS <= (today - fv).days < HIST_DEFER_MAX_DAYS
+
+
+def estimate_requests(code, name, today, official_day, saved=None, listing=None, split=None, defer_full=False):
     """R2：啟動前估算必需 GET（不發請求）。＝商品頁＋配息清單＋需現抓月份（當月、未保存、保存壞掉或全量到期者）。
-    與 fetch_history 的復用判斷相同；估算 >15 的情況 fetch_history 本來就會在額度內失敗，所以呼叫端不會啟動。"""
+    與 fetch_history 的復用判斷相同；估算 >15 的情況 fetch_history 本來就會在額度內失敗，所以呼叫端不會啟動。
+    defer_full（一般通道、額度不足時）：全量到期但仍在 full_deferrable 期限內 → 照未到期估（沿用保存月份）。"""
     start = listing if listing is not None else today - dt.timedelta(days=365)
     needed = month_starts(start, official_day)
     done_before = today.replace(day=1)
@@ -562,7 +573,7 @@ def estimate_requests(code, name, today, official_day, saved=None, listing=None,
     try:
         if isinstance(saved, dict) and saved.get("name") == name and (split or saved.get("window") == window_for(listing)):
             fv = _iso_date(saved.get("full_verified"), "全量核對")
-            if not (fv > today or (today - fv).days >= HIST_FULL_DAYS):
+            if not (fv > today or (today - fv).days >= HIST_FULL_DAYS) or (defer_full and not split and full_deferrable(saved, today)):
                 ms = saved.get("months") if isinstance(saved.get("months"), dict) else {}
                 for m in needed:
                     key = m.strftime("%Y-%m")
@@ -576,8 +587,9 @@ def estimate_requests(code, name, today, official_day, saved=None, listing=None,
     return 2 + sum(1 for m in needed if m not in usable)
 
 
-def fetch_history(code, name, today, official_day, official_price, get=None, split=None, saved=None, listing=None):
+def fetch_history(code, name, today, official_day, official_price, get=None, split=None, saved=None, listing=None, defer_full=False):
     """At most 15 existing official GETs, one pass; any failure stops this fallback.
+    defer_full：同 estimate_requests；延後全量時保存條目的 full_verified 維持原日期（下輪仍到期、額度夠就全量）。
     saved：已核拆分路徑專用的保存條目（data/_official_history.json 的 etfs[code]）。無保存／全量到期 → 15 GET 全量；
     未到期 → 只沿用有效的已完成月份原文，當月／商品頁／配息清單現抓。成功時 attrs["twse_history"]["retain"] 帶新條目。"""
     if type(today) is not dt.date or type(official_day) is not dt.date or not 0 <= (today - official_day).days <= 15:
@@ -630,6 +642,9 @@ def fetch_history(code, name, today, official_day, official_price, get=None, spl
                     why = "保存名稱與本輪不符"
                 elif not split and saved.get("window") != window_for(listing):
                     why = "保存範圍／上市日與本輪可信上市日不符"
+                elif defer_full and not split and full_deferrable(saved, today):
+                    full_due, why = False, "距上次全量成功 %d 日，全量到期但本輪額度不足 → 延後全量（上限 %d 日）、沿用保存原文" % (
+                        (today - fv).days, HIST_DEFER_MAX_DAYS)
                 elif fv > today or (today - fv).days >= HIST_FULL_DAYS:
                     why = "距上次全量成功 %d 日（≥%d 或日期在未來）" % ((today - fv).days, HIST_FULL_DAYS)
                 else:
