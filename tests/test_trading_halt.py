@@ -30,6 +30,13 @@ def _market():
         return json.load(f)
 
 
+def _market_1204():
+    """前端測試固定用 2026-12-04 15:19 正式 market.json 的快照（只留 rankVolState 用到的欄位）。
+    原本讀當下的 data/market.json，盤中每 10 分鐘就換一版 → 12-08 起 0053 不再是 12-02 報價，測試必紅。"""
+    with open(os.path.join(ROOT, "tests", "fixtures", "market_20261204_1519_rankvol.json"), encoding="utf-8") as f:
+        return json.load(f)
+
+
 class JsonSafe(unittest.TestCase):
     def _row(self, m, code):
         return next(e for e in m["etfs"] if e["code"] == code)
@@ -71,7 +78,7 @@ class FrontRankVolState(unittest.TestCase):
 
     def test_halt_not_pending(self):
         # 2026-12-04 15:19 的正式 market.json：205 檔官方收盤、0053 停牌（yfinance 12-02、0 量）
-        m = _market()
+        m = _market_1204()
         args = {"updatedAt": "2026-12-04 15:19", "isHoliday": False}
         assert self._row0053(m).get("quote_date") == "2026-12-02"
         no_flag = copy.deepcopy(m["etfs"])
@@ -93,7 +100,7 @@ class FrontRankVolState(unittest.TestCase):
         self.assertEqual((r[2]["pending"], r[2]["halted"]), (1, 0))
 
     def test_other_pending_still_counts(self):
-        m = _market()
+        m = _market_1204()
         args = {"updatedAt": "2026-12-04 15:19", "isHoliday": False}
         etfs = copy.deepcopy(m["etfs"])
         next(e for e in etfs if e["code"] == "0053")["trading_halt"] = dict(HALT)
