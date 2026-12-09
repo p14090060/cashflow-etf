@@ -434,7 +434,7 @@ class _NoRedirect(urllib.request.HTTPRedirectHandler):
 # ── 00662 官方歷史保留（data/_official_history.json；契約見 c-00662-history-retention/CONTRACT.md）──
 HIST_SCHEMA = 1
 HIST_FULL_DAYS = 7                 # 距上次全量成功滿 7 個台北日曆日 → 當輪強制全量
-HIST_DEFER_MAX_DAYS = 14           # 全量到期但整輪額度不足時，最多延後到距上次全量 14 日；期間沿用保存原文（逐月 SHA256＋原文驗證照做）
+HIST_DEFER_MAX_DAYS = 30           # 全量到期但整輪額度不足時，最多延後到距上次全量 30 日；期間沿用保存原文（逐月 SHA256＋原文驗證照做）
 HIST_MAX_BYTES = 200_000
 _ENTRY_KEYS = {"name", "event", "full_verified", "months"}
 _GEN_KEYS = {"name", "window", "full_verified", "months"}      # DEC01 R2：一般已核歷史（新上市／一年），契約見 c-new-listing-history-r2/CONTRACT_R2.md

@@ -1805,7 +1805,7 @@ def _general_allow(code, name, end):
         why = "整輪已用 %d＋保留 %d＋本檔預估 %d > %d" % (TWSE_GET_USED, reserve, est, TWSE_GET_CAP)
         saved = _general_saved().get(code)
         if code in maint and saved:
-            # 維護條目只因 7 日全量到期而超額 → 在 14 日期限內延後全量，沿用保存原文、只現抓商品頁／配息清單／當月
+            # 維護條目只因 7 日全量到期而超額 → 在 30 日期限內延後全量，沿用保存原文、只現抓商品頁／配息清單／當月
             import twse_history
             w = _gen_window(code, end)
             if w is not False and twse_history.full_deferrable(saved, _hist_today()):
