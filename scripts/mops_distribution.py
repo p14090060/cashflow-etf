@@ -184,7 +184,7 @@ def _amount(flat, patterns):
 
 
 def _field(flat, label, pattern=None):
-    m = re.search(pattern or (re.escape(label) + r"(\d{2,3})年(\d{1,2})月(\d{1,2})日"), flat)
+    m = re.search(pattern or (re.escape(label) + r"[:：]?(\d{2,3})年(\d{1,2})月(\d{1,2})日"), flat)
     if not m:
         return None
     try:
