@@ -12,6 +12,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from daily_check import no_distribution_note   # D-053：與 D-052 TG 告警同一套官方「本期不分配」判定
 import official_frequency as _official_policy     # D-068：官方政策證據的單一驗證規則
+import mops_distribution as _mops_distribution     # 第 2 批：上櫃 MOPS 分配收益公告（官方實際配發金額）
 
 sys.path.append(str(Path(__file__).resolve().parent))
 from yield_comparison import refresh_market_entry as _refresh_yield_basis
@@ -386,9 +387,10 @@ _OFFICIAL_AMOUNT_RE = _re_cal.compile(r"^(TWSE|TWSE × FinMind 核實|TWSE（Fin
 
 
 def _cal_amount_official(src) -> bool:
-    """日曆金額是否為官方金額（TWSE bulk／逐檔、TPEx、R3 官方實際配發公告；其他＝參考金額）。
-    TPEx／R3 的同事件核對在各自既有流程（tpex_calendar_problem／calendar_amount_verified）。"""
+    """日曆金額是否為官方金額（TWSE bulk／逐檔、TPEx、MOPS 實際配發、R3 官方實際配發公告；其他＝參考金額）。
+    TPEx／MOPS／R3 的同事件核對在各自既有流程（tpex_calendar_problem／mops_calendar_problem／calendar_amount_verified）。"""
     return isinstance(src, str) and (_OFFICIAL_AMOUNT_RE.match(src) is not None or src == "TPEx"
+                                     or src in _mops_distribution.OFFICIAL_SOURCES
                                      or src == _official_policy.RESULT_CAL_SOURCE)
 
 
@@ -503,8 +505,13 @@ def build_calendar(div_info_cal: list, div_cal_etfs: dict,
                if d.get("amount_state") == "estimate" and d.get("amount") is not None else None)   # 第三方預估：證據原樣傳遞
         if d.get("amount_state") == "official_estimate" and d.get("amount") is not None:
             est = {"amount_state": "official_estimate", "official_estimate": d["official_estimate"]}   # 投信預估：公告來源欄位
+        # 第 2 批：發放日一起帶到 market 日曆列（frontend 用既有欄位；沒有就不寫）。
+        # 只多一個獨立欄位，不動 amount_state／estimate 的既有契約。
+        extra = dict(est or {})
+        if isinstance(d.get("pay_date"), str) and d["pay_date"]:
+            extra["pay_date"] = d["pay_date"]
         _append(code, d["name"], ex_date, d.get("amount"), "official",
-                d.get("amount_source"), est)
+                d.get("amount_source"), extra or None)
 
     # 2. 人工核實（覆蓋 yfinance，但不蓋掉官方）
     for code, d in manual_etfs.items():
@@ -719,6 +726,12 @@ def main():
     div_cal_etfs = {code: row for code, row in div_cal_etfs.items()
                     if not (row.get('amount_source') == 'TPEx' or 'tpex_evidence' in row)
                     or _official_policy.tpex_calendar_problem(code, row) is None}
+    # 第 2 批：MOPS 上櫃列自己帶原文證據；證據不自洽（代號／除息日／發放日／金額／參數）→ 本輪不採用該列
+    div_cal_etfs = {code: row for code, row in div_cal_etfs.items()
+                    if not (row.get('amount_source') in _mops_distribution.OFFICIAL_SOURCES
+                            or row.get('amount_source') == _mops_distribution.ESTIMATE_SOURCE
+                            or 'mops_evidence' in row)
+                    or _mops_distribution.mops_calendar_problem(code, row) is None}
     # R1-F4：本機制寫入的日曆金額（官方實際配發公告）只在有效 actual 同除息日同金額時才信任；否則以金額未知進入殖利率與日曆
     for code, row in list(div_cal_etfs.items()):
         if isinstance(row, dict) and row.get("amount_source") == _official_policy.RESULT_CAL_SOURCE and                 not _official_policy.calendar_amount_verified(code, div_etfs.get(code), row):

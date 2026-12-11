@@ -1,11 +1,19 @@
 """
 scripts/fetch_dividend_calendar.py
-多源除息行事曆抓取：TWSE ETFortune（主）→ FinMind（副）→ MoneyDJ（三源）
+多源除息行事曆抓取：TWSE ETFortune（主）→ 上櫃 MOPS 分配收益公告 → FinMind（副）→ MoneyDJ（三源）
 - TWSE 金額為 0 時自動向 FinMind 補查
 - TWSE + FinMind 都查無時，再試 MoneyDJ HTML 解析
 - 三源全無且距除息日 ≤ 7 天 → TG 通知
 - amount=null 代表真正查無，前端顯示「待公告」
+- 發放日：TWSE bulk 第 5 欄（收益分配發放日）與 MOPS 詳頁（收益分配發放日）都存成 pay_date
 輸出 data/dividend_calendar.json
+
+2026-12-12（第 2 批・本次配息）：
+- 上櫃 ETF 新增 MOPS 分配收益公告（t108sb30 清單／t108sb19 詳頁，見 scripts/mops_distribution.py），
+  身分以詳頁「交易證券代號」核對；投信預估（評價結果）先寫入，較晚的實際配發金額公告同日覆蓋。
+- 上市身分驗證：每輪一次載入 SITCA 公會 ETF 基本資料月報（整張代號↔簡稱／全名表，
+  最多 2 次請求），上市列以同代號＋同簡稱核對；月報沒有該代號（新上市）不阻擋，只記數。
+- 公告讀取上限不動：ETFortune 仍是每輪 2 頁、4 篇詳頁；MOPS 另計 1 次清單＋每輪最多 4 篇詳頁。
 
 收錄母體（2026-11-17 漏收修補）：本輪有效 data/_base.json 的 ETF 全池（與 mis_fetcher 同一套商品政策：
 K 尾碼／ETN／無合格 ETF 類型證據一律不收），主動／被動同規則；不再用固定 20 檔白名單。
@@ -24,6 +32,9 @@ K 尾碼／ETN／無合格 ETF 類型證據一律不收），主動／被動同�
 """
 import json, sys, ssl, os, datetime, re, time, urllib.request, urllib.parse, urllib.error, hashlib, html as _html, math
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import mops_distribution                                     # 第 2 批：上櫃 MOPS 分配收益公告
 
 ROOT     = Path(__file__).parent.parent
 OUT      = ROOT / "data" / "dividend_calendar.json"
@@ -49,7 +60,8 @@ _MANUAL_OVERRIDE: dict = {
     "00939": {"amount": 0.072, "amount_source": "Gavin 人工確認"},
 }
 # 官方金額來源（可帶「（保留前值）」）；其餘一律是參考金額，只有寫了同一除息日的 amount_period 才能沿用（契約見證據 CONTRACT.md）
-OFFICIAL_AMOUNT_RE = re.compile(r"^(TWSE|TWSE × FinMind 核實|TWSE（FinMind 差異 [0-9]+%）)(（保留前值）)?$")
+# MOPS＝上櫃分配收益公告的「實際配發金額」（2026-12-12 第 2 批新增）
+OFFICIAL_AMOUNT_RE = re.compile(r"^(TWSE|TWSE × FinMind 核實|TWSE（FinMind 差異 [0-9]+%）|MOPS)(（保留前值）)?$")
 
 
 def is_official_amount_source(src) -> bool:
@@ -153,7 +165,10 @@ def _parse_twse_html(html: str) -> list:
             amount = None                      # 空白／無法判讀＝金額未定，不是 0
         if amount is not None and not (amount > 0 and amount == amount and amount != float("inf")):
             amount = None                      # 只有官方正額才採用
-        results.append({"code": code, "name": cells[1], "ex_dividend_date": ex_date, "amount": amount})
+        results.append({"code": code, "name": cells[1], "ex_dividend_date": ex_date, "amount": amount,
+                        # 第 4 欄＝收益分配基準日、第 5 欄＝收益分配發放日（表頭已在 _parse_twse_report 核對）
+                        "record_date": roc_to_iso(cells[3]) or None,
+                        "pay_date": roc_to_iso(cells[4]) or None})
     return results
 
 
@@ -619,11 +634,12 @@ EST_RESULT_CAL_SOURCE = "TWSE 收益分配公告（實際配發金額）"   # �
 
 
 def _est_official(entry):
-    """官方正額（TWSE bulk／逐檔、TPEx、R3 官方實際配發公告）→ 不進預估、直接取代。"""
+    """官方正額（TWSE bulk／逐檔、TPEx、MOPS 實際配發、R3 官方實際配發公告）→ 不進預估、直接取代。"""
     src = entry.get("amount_source")
     amt = entry.get("amount")
     return (isinstance(amt, (int, float)) and not isinstance(amt, bool) and amt > 0
-            and (is_official_amount_source(src) or src in ("TPEx", EST_RESULT_CAL_SOURCE) or "tpex_evidence" in entry))
+            and (is_official_amount_source(src) or src in ("TPEx", EST_RESULT_CAL_SOURCE)
+                 or src in mops_distribution.OFFICIAL_SOURCES or "tpex_evidence" in entry))
 
 
 def estimate_round(candidates, conflicts, old_etfs, pool, today):
@@ -718,8 +734,9 @@ def estimate_round(candidates, conflicts, old_etfs, pool, today):
 # ── 收錄母體：本輪有效 _base.json 全池 ─────────────────────────────
 
 def load_pool(today):
-    """回傳 (合格代號集合, 被政策拿掉的 [(代號, 原因)])；_base 無效、商品政策讀不到、有未核實的拿掉原因
-    或母體為空 → (None, 原因)。與 mis_fetcher 同一套政策與安全語意：只有 K 尾碼／排除清單可逐檔拿掉。"""
+    """回傳 (合格代號集合, 被政策拿掉的 [(代號, 原因)], {代號: {name, otc}})；_base 無效、商品政策讀不到、
+    有未核實的拿掉原因或母體為空 → (None, 原因, {})。與 mis_fetcher 同一套政策與安全語意：
+    只有 K 尾碼／排除清單可逐檔拿掉。第三項是上櫃 MOPS 需要的名稱與市場別（全部來自同一份已驗過的 _base）。"""
     try:
         sys.path.insert(0, str(Path(__file__).resolve().parent))
         from json_safe import load_strict, validate_base
@@ -730,13 +747,14 @@ def load_pool(today):
         evidence = product_policy.load_etf_evidence(as_of=today, listed=listed)
         keep, dropped = product_policy.split_etfs(base["etfs"], listed, evidence)
     except Exception as e:
-        return None, f"{type(e).__name__}: {e}"
+        return None, f"{type(e).__name__}: {e}", {}
     # R1 F1：與 MIS 相同的安全語意——只有已核實的不收錄商品（K 尾碼、排除清單）可以拿掉；
     # 缺證據／證據日期異常等未核實原因或空母體 → 本輪不能更新（不縮池發布、不刪既有公告、不推定退市）
     unverified = [(c, r) for c, r in dropped if r not in ("suffix-K", "excluded-list")]
     if unverified or not keep:
-        return None, f"{len(unverified)} 檔沒有有效的 ETF 類型證據 {unverified[:10]}" if unverified else "合格母體為空"
-    return {e["code"] for e in keep}, dropped
+        return (None, f"{len(unverified)} 檔沒有有效的 ETF 類型證據 {unverified[:10]}" if unverified else "合格母體為空", {})
+    rows = {e["code"]: {"name": e.get("name") or "", "otc": bool(e.get("otc"))} for e in keep}
+    return {e["code"] for e in keep}, dropped, rows
 
 
 def official_estimate_pending(code, ex_date, today):
@@ -764,6 +782,138 @@ def official_estimate_pending(code, ex_date, today):
         return None
 
 
+# ── 身分驗證：TWSE 一次載入 SITCA 整張代號↔全名表（PO 2026-12-08）────────────
+
+def load_sitca_table(today):
+    """一次載入 SITCA 投資投顧公會「ETF 基本資料」月報（整張代號↔簡稱／基金全名／分類）。
+
+    回傳 (statement 或 None, attempts)。用 official_frequency 既有的讀取器，最多 SITCA_MONTHS＝2 次請求；
+    讀不到只記事件、不阻擋日曆更新（沒有身分證據就不冒稱已核）。
+    """
+    try:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import official_frequency
+        return official_frequency.load_sitca(today)
+    except Exception as e:                                  # 讀取器本身出錯：本輪沒有身分證據
+        return None, [{"url": "sitca", "status": "failed", "reason": type(e).__name__}]
+
+
+def listed_identity_problem(code, name, statement):
+    """上市列身分：月報有同代號 → 簡稱必須相同（NFKC＋空白正規化，臺／台不互換）。
+    月報沒有該代號（新上市、月報還沒更新）不算不符 → "absent"，照原行為收列、只記數；
+    回傳 (status, detail／None)：verified／absent／conflict／unavailable。"""
+    if not statement:
+        return "unavailable", None
+    rows = statement["rows"].get(code)
+    if not rows:
+        return "absent", None
+    try:
+        sys.path.insert(0, str(Path(__file__).resolve().parent))
+        import official_frequency
+        if any(official_frequency._norm(r[0]) != official_frequency._norm(name) for r in rows):
+            return "conflict", "SITCA %s 簡稱 %r ≠ TWSE 簡稱 %r" % (statement["report_month"], rows[0][0], name)
+        return "verified", rows[0][1]
+    except Exception:
+        return "unavailable", None
+
+
+# ── 上櫃 MOPS 分配收益公告（第 2 批・本次配息）─────────────────────────
+
+def mops_calendar_entry(m, name):
+    """MOPS 判讀結果 → 日曆列。預估（評價結果）標「MOPS 投信預估」並寫同一期 amount_period；
+    實際配發金額標「MOPS」（官方金額）。兩者都留原文證據（網址／sha256／按鈕參數／公告日／序號／階段）。"""
+    src = mops_distribution.ACTUAL_SOURCE if m["stage"] == "actual" else mops_distribution.ESTIMATE_SOURCE
+    entry = {
+        "code": m["code"], "name": name or m["name"],
+        "ex_dividend_date": m["ex_dividend_date"], "pay_date": m["pay_date"],
+        "amount": m["amount"], "amount_source": src,
+        "mops_evidence": {
+            "identity": {"code": m["code"], "name": m["name"], "market": "otc"},
+            "url": m["url"], "sha256": m["sha256"],
+            "request_params": dict(m["request_params"]),
+            "announced_date": m["announced_date"], "seq": m["seq"], "stage": m["stage"],
+            "checked_at": m["checked_at"],
+            "record_date": m.get("record_date"), "cash_publish_date": m.get("cash_publish_date"),
+        },
+    }
+    if m["stage"] == "estimate" and m["amount"] is not None:
+        entry["amount_period"] = m["ex_dividend_date"]    # 參考金額：只認同一除息日（沿用既有契約）
+    return entry
+
+
+def _mops_stage(entry):
+    ev = entry.get("mops_evidence") if isinstance(entry, dict) else None
+    return ev.get("stage") if isinstance(ev, dict) else None
+
+
+def apply_mops(candidates, m, name, today_str, events):
+    """把一份 MOPS 判讀併進候選表；回傳動作（adopted／estimate_overridden／kept_older／kept_period／
+    kept_twse／ignored_past）。規則：
+    - 上市 TWSE 列是主來源：同除息日只補發放日，不覆蓋金額。
+    - 上櫃：同除息日實際金額覆蓋預估；較早公告不覆蓋較晚公告；不同除息日只收「較近的未來期」。
+    - 除息日已過 → 不進本次配息。
+    """
+    code = m["code"]
+    if m["ex_dividend_date"] < today_str:
+        return "ignored_past"
+    new = mops_calendar_entry(m, name)
+    cur = candidates.get(code)
+    if cur is None:
+        candidates[code] = new
+        events.append((code, "mops_adopted",
+                       "%s %s 除息 %s 發放 %s（公告 %s #%s）" % (
+                           m["stage"], m["amount"], m["ex_dividend_date"], m["pay_date"],
+                           m["announced_date"], m["seq"])))
+        return "adopted"
+    if cur.get("amount_source") in (None, "TWSE", "TWSE × FinMind 核實") or \
+            str(cur.get("amount_source") or "").startswith("TWSE"):
+        if cur.get("ex_dividend_date") == m["ex_dividend_date"] and not cur.get("pay_date"):
+            cur["pay_date"] = m["pay_date"]
+            events.append((code, "mops_pay_date_filled", m["pay_date"]))
+        return "kept_twse"                                   # 主來源 TWSE：不動金額
+    old_ex = cur.get("ex_dividend_date")
+    if old_ex != m["ex_dividend_date"]:
+        if old_ex < today_str or m["ex_dividend_date"] < old_ex:
+            candidates[code] = new
+            events.append((code, "mops_period_replaced", "%s → %s" % (old_ex, m["ex_dividend_date"])))
+            return "adopted"
+        return "kept_period"                                 # 既有列是更近的未來期
+    old_ev = cur.get("mops_evidence") or {}
+    if old_ev.get("stage") == "actual" and m["stage"] == "estimate":
+        return "kept_older"                                  # 實際金額已是定案，不被預估蓋回
+    if str(m["announced_date"]) < str(old_ev.get("announced_date") or ""):
+        return "kept_older"
+    old_amt = cur.get("amount")
+    candidates[code] = new
+    if _mops_stage(cur) == "estimate" and m["stage"] == "actual":
+        events.append((code, "mops_estimate_overridden",
+                       "%s → %s（預估公告 %s、實際公告 %s）" % (
+                           old_amt, m["amount"], old_ev.get("announced_date"), m["announced_date"])))
+        return "estimate_overridden"
+    events.append((code, "mops_updated", "%s %s（公告 %s #%s）" % (
+        m["stage"], m["amount"], m["announced_date"], m["seq"])))
+    return "adopted"
+
+
+def carry_mops(old_etfs, candidates, pool, today_str, max_future):
+    """舊日曆列的 MOPS 金額／發放日：本輪沒重讀到時沿用（只限同一期、仍在母體內、除息日未過）。
+    這是「來源暫時讀不到／清單窗口滑過」時不倒退的既有語意，不是新的推算。"""
+    kept = []
+    for code, old in (old_etfs or {}).items():
+        if code not in pool or not isinstance(old, dict) or code in candidates:
+            continue
+        if not isinstance(old.get("mops_evidence"), dict):
+            continue
+        ex = old.get("ex_dividend_date")
+        if not (isinstance(ex, str) and today_str <= ex <= max_future):
+            continue
+        if mops_distribution.mops_calendar_problem(code, old) is not None:
+            continue
+        candidates[code] = dict(old)
+        kept.append(code)
+    return kept
+
+
 # ── Main ────────────────────────────────────────────────────────────
 
 def main():
@@ -772,11 +922,21 @@ def main():
     print(f"[DIV-CAL] 除息行事曆抓取 ({today_str})")
 
     # Step 0: 收錄母體＝本輪有效 _base.json 全池（不再用固定 20 檔）
-    pool, dropped = load_pool(today)
+    pool, dropped, pool_rows = load_pool(today)
     if pool is None:
         print(f"::warning::[DIV-CAL] 無法確認收錄母體（_base.json／商品政策／類型證據：{dropped}），保留現有檔案、本輪不請求不寫", file=sys.stderr)
         sys.exit(0)
     print(f"[DIV-CAL] 收錄母體：_base.json 合格 ETF {len(pool)} 檔（政策拿掉 {len(dropped)} 檔）")
+
+    # 舊日曆（本輪要在同一份基礎上併：MOPS 已讀紀錄、保留前值、預估輪替）
+    old_data: dict = {}
+    if OUT.exists():
+        try:
+            old_data = json.load(open(OUT, encoding="utf-8"))
+        except Exception as e:
+            print(f"  [OLD] 讀舊日曆失敗，本輪從頭開始：{type(e).__name__}: {e}", file=sys.stderr)
+    old_meta = (old_data.get("_meta") if isinstance(old_data, dict) else None) or {}
+    old_etfs = (old_data.get("etfs") if isinstance(old_data, dict) else None) or {}
 
     # Step 1: TWSE bulk
     bulk_status: dict = {}
@@ -817,6 +977,54 @@ def main():
             "amount":        amount,
             "amount_source": "TWSE" if amount is not None else None,
         }
+
+    # Step 1a: 上市身分驗證——每輪一次載入 SITCA 公會月報的整張「代號↔簡稱／全名」表（最多 2 次請求）
+    statement, sitca_attempts = load_sitca_table(today)
+    identity_meta = {"source": "SITCA 投信投顧公會 ETF 基本資料月報",
+                     "requests": len(sitca_attempts), "attempts": sitca_attempts,
+                     "report_month": (statement or {}).get("report_month"),
+                     "report_updated": (statement or {}).get("updated"),
+                     "codes": len((statement or {}).get("rows") or {}),
+                     "verified": 0, "absent": 0, "conflict": 0, "mismatch": []}
+    for code in list(candidates):
+        status, detail = listed_identity_problem(code, candidates[code].get("name", ""), statement)
+        if status == "conflict":
+            identity_meta["conflict"] += 1
+            identity_meta["mismatch"].append({"code": code, "detail": detail})
+            print(f"::warning::[IDENTITY] {code} 身分不符（{detail}），本輪不收列")
+            candidates.pop(code, None)
+            conflicts.add(code)                    # 身分未核不沿用舊值、不進預估
+        elif status == "verified":
+            identity_meta["verified"] += 1
+        elif status == "absent":
+            identity_meta["absent"] += 1
+    print(f"[IDENTITY] SITCA {identity_meta['report_month'] or '未取得'}（更新 {identity_meta['report_updated'] or '—'}）"
+          f"請求 {identity_meta['requests']} 次、{identity_meta['codes']} 檔；上市列 已核 {identity_meta['verified']}／"
+          f"月報未列 {identity_meta['absent']}／不符 {identity_meta['conflict']}")
+
+    # Step 1b: 上櫃 MOPS 分配收益公告（第 2 批新增來源；清單 1 次＋詳頁最多 4 篇、不重試）
+    mops_events: list = []
+    otc_codes = {c for c, r in pool_rows.items() if r.get("otc") and c in pool}
+    mops_checked = mops_distribution.checked_map(old_meta)
+    mops_checked = {c: p for c, p in mops_checked.items() if c in otc_codes}   # 只留本輪母體內的上櫃代號
+    mops_seen = dict(mops_checked)
+    # 先沿用舊日曆的 MOPS 金額／發放日（本輪重讀到就以新公告覆蓋），再套本輪新判讀
+    mops_carried = carry_mops(old_etfs, candidates, pool, today_str, max_future)
+    mops_result = mops_distribution.fetch_round(
+        otc_codes, today, seen=mops_seen, now=datetime.datetime.now(TZ_TW))
+    for m in mops_result.get("entries") or []:
+        action = apply_mops(candidates, m, (pool_rows.get(m["code"]) or {}).get("name"), today_str, mops_events)
+        print(f"  [MOPS] {m['code']} {m['stage']} {m['amount']} 除息 {m['ex_dividend_date']} "
+              f"發放 {m['pay_date']}（公告 {m['announced_date']} #{m['seq']}）→ {action}")
+    for code, pair in (mops_result.get("checked") or {}).items():
+        mops_checked[code] = list(pair)
+    for code, kind, detail in mops_events:
+        print(f"  [MOPS-EVENT] {code} {kind}: {detail}")
+    if mops_result["ok"]:
+        print(f"[MOPS] 清單 {mops_result['meta']['list_requests']} 次、詳頁 {mops_result['meta']['detail_requests']}/"
+              f"{mops_result['meta']['detail_limit']} 篇、待辦 {mops_result['meta']['queue']}、沿用舊值 {len(mops_carried)}")
+    else:
+        print(f"::warning::[MOPS] 本輪清單讀取失敗（{mops_result['events']}），沿用舊值 {len(mops_carried)} 檔")
 
     # Step 2: 距除息日 ≤ 14 天 → 強制雙源查詢（TWSE × FinMind）
     # 只限補查名單（原 20 檔）：擴池不增加逐檔請求與 TG 告警；新覆蓋商品等 bulk 自然更新
@@ -886,12 +1094,6 @@ def main():
                         else:
                             alerts.append((code, entry.get("name", code), ex_date, days_left))
 
-    old_meta = {}
-    if OUT.exists():
-        try:
-            old_meta = json.load(open(OUT, encoding="utf-8")).get("_meta") or {}
-        except Exception:
-            old_meta = {}
     send_alerts, skip_alerts, alerted_keys = split_no_amount_alerts(alerts, old_meta, today_str)
     for code, _name, ex_date, _d in skip_alerts:
         print(f"  [TG-SKIP] {code} 除息日 {ex_date} 今天（{today_str}）已推過「配息金額查無」，本輪不重複推")
@@ -915,12 +1117,12 @@ def main():
 
     # 保留前值：若本次查無（null）但舊檔「同一除息日」已有有效金額，不倒退覆蓋
     # 避免第二次執行因 TWSE 回傳空值而把已知正確金額洗掉；不同除息日＝另一期，不跨期沿用舊金額
-    if OUT.exists():
+    # MOPS 列有自己的沿用規則（carry_mops，只沿用同一份公告證據），不進這裡的通用保留前值，
+    # 否則會在 amount_source 後面接「（保留前值）」而破壞 mops_evidence 的來源／階段對應。
+    if old_etfs:
         try:
-            old_data = json.load(open(OUT, encoding="utf-8"))
-            old_etfs = old_data.get("etfs", {})
             for code, entry in candidates.items():
-                if entry.get("amount") is None and code not in conflicts:
+                if entry.get("amount") is None and code not in conflicts and "mops_evidence" not in entry:
                     old = old_etfs.get(code, {})
                     old_amt = old.get("amount")
                     valid = isinstance(old_amt, (int, float)) and not isinstance(old_amt, bool) and old_amt > 0
@@ -957,13 +1159,7 @@ def main():
             print(f"  [KEEP] 讀取舊檔失敗: {e}", file=sys.stderr)
 
     # 全池第三方預估（官方正額優先；同基金同除息日；公平輪替；72 小時）
-    old_for_est = {}
-    if OUT.exists():
-        try:
-            old_for_est = (json.load(open(OUT, encoding="utf-8")).get("etfs") or {})
-        except Exception as e:
-            print(f"  [EST] 讀舊檔失敗，預估狀態從頭開始：{e}", file=sys.stderr)
-    est_meta = estimate_round(candidates, conflicts, old_for_est, pool, today)
+    est_meta = estimate_round(candidates, conflicts, old_etfs, pool, today)
 
     # 印出結果
     print(f"\n[DIV-CAL] 全池有公告：{len(candidates)} 支")
@@ -971,27 +1167,45 @@ def main():
         amt = d.get("amount")
         amt_str = f"{amt:.4f} 元" if amt is not None else "待公告"
         src_str = d.get("amount_source") or "--"
-        print(f"  {code:8s}  {d['name']:<22s}  {d['ex_dividend_date']}  {amt_str}  [{src_str}]")
+        pay_str = d.get("pay_date") or "--"
+        print(f"  {code:8s}  {d['name']:<22s}  除息 {d['ex_dividend_date']}  發放 {pay_str}  {amt_str}  [{src_str}]")
 
     # 來源敘述（R1）：官方開放資料說明只適用 TWSE 官方來源；第三方另列實際來源與取用條件，不宣稱已取得授權。
     used_third = sorted({ev["source"] for d in candidates.values() if d.get("amount_state") == "estimate"
                          for ev in d["estimate"]["evidence"]})
     used_fm = any(str(d.get("amount_source") or "").startswith("FinMind") for d in candidates.values())
+    used_mops = any("mops_evidence" in d for d in candidates.values())
     output = {
         "_meta": {
             "last_updated": today_str,
-            "sources":      " → ".join(["TWSE ETFortune", "TWSE per-ETF"] + (["FinMind"] if used_fm else [])
+            "sources":      " → ".join(["TWSE ETFortune", "TWSE per-ETF"] + (["MOPS 分配收益公告"] if used_mops else [])
+                                       + (["FinMind"] if used_fm else [])
                                        + [f"第三方預估：{s}" for s in used_third]),
             "source_url":   BASE_URL,
-            "source_urls":  [BASE_URL] + (["https://api.finmindtrade.com/api/v4/data"] if used_fm else [])
+            "source_urls":  [BASE_URL] + ([mops_distribution.LIST_PAGE] if used_mops else [])
+                            + (["https://api.finmindtrade.com/api/v4/data"] if used_fm else [])
                             + [THIRD_PARTY_TERMS[s]["page"] for s in used_third],
-            "license":      "TWSE 官方資料：政府開放資料 (data.gov.tw/license)；不適用於第三方預估金額",
+            "license":      "TWSE／MOPS 官方資料：政府開放資料 (data.gov.tw/license)；不適用於第三方預估金額",
             "license_scope": "official-only",
             "third_party": {
                 "enabled": est_meta["sources_enabled"],
                 "used":    [dict(THIRD_PARTY_TERMS[s], source=s) for s in used_third],
                 "note":    "第三方頁面金額只作預估顯示，未取得資料授權；各來源條款限制未經同意的自動化存取，啟用與否依正式發布方案",
             },
+            "identity": identity_meta,
+            "mops_round": {
+                "ok": mops_result["ok"],
+                "list_requests": mops_result["meta"]["list_requests"],
+                "list_request_limit": mops_result["meta"]["list_request_limit"],
+                "detail_requests": mops_result["meta"]["detail_requests"],
+                "detail_limit": mops_result["meta"]["detail_limit"],
+                "queue": mops_result["meta"]["queue"],
+                "attempted": mops_result["meta"]["attempted"],
+                "carried": sorted(mops_carried),
+                "events": [[e[0], e[1], e[2]] for e in mops_events],
+                "attempts": mops_result["attempts"],
+            },
+            "mops_checked": {c: list(mops_checked[c]) for c in sorted(mops_checked)},
             "estimate_round": est_meta,
             "no_amount_alerted": {"date": today_str, "keys": sorted(alerted_keys)},
         },
