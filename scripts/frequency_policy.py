@@ -79,6 +79,31 @@ MANUAL_CONFIRMED = {
         "amount_state": "official_no_distribution",
         "amount_note": "115 年度評價結果「不予分配」；金額 0，不猜",
     },
+    # 2026-12-12 官方定案（查證報告：2026-12-12 0053與00985A配息頻率官方定案）：
+    # 0053 的「不配息」是 2026-11-20 起生效的現行政策，不是舊手動表誤填；但不可回溯說它以前沒配。
+    "0053": {
+        "frequency": "不配息",
+        "issuer": "元大投信",
+        "source": "受益人會議 2026-10-08 決議收益分配由「年配」改為「不配息」，金管會 115-11-18 金管證投字第 1150358808 號函同意，自 2026-11-20 生效；公開說明書（115-11-19 刊印）「收益全部併入基金資產，不予分配」",
+        "url": "https://wwwc.twse.com.tw/zh/ETFortune/announcement?company=A00005&date=20261008&seq=1&fund=0053&type=all",
+        "extra_urls": ["https://doc.twse.com.tw/server-java/t57sb01?step=9&kind=E&co_id=A00005&filename=202611_A00005_E92_3.pdf",
+                       "https://www.twse.com.tw/zh/ETFortune/etfInfo/0053"],
+        "checked_at": "2026-12-12",
+        # 頻率＝不配息，金額端不猜：不配息的基金不該有預估金額與未來除息日。
+        "amount_state": "official_no_distribution",
+        "amount_note": "2016–2025 為年配、每年都有實際分配；最後一次 2025 年度發放日 2025-12-12、每受益權單位 3.0 元（1 拆 8 分割前）；2026 年度查無配息紀錄，2026-11-20 起官方不配息",
+    },
+    # 2026-12-12 官方定案：2026-07-23 生效、2026-09-22 施行，由年配改半年配（年化係數 2）。
+    "00985A": {
+        "frequency": "半年配",
+        "issuer": "野村投信",
+        "source": "野村臺灣增強50主動式ETF公開說明書（115-10-29 刊印）「配息頻率調整自 115-07-23 生效、115-09-22 施行，由每年變更為每半年」＋SITCA ETF 基本資料月報（202610）「不分級別/分配(半年配)」",
+        "url": "https://doc.twse.com.tw/server-java/t57sb01?step=9&kind=E&co_id=A00032&filename=202609_A00032_E81_4.pdf",
+        "extra_urls": ["https://mopsov.twse.com.tw/mops/web/ajax_t108sb19?step=2&firstin=1&TYPEK=all&SKIND=F&SEQ_NO=2&DATE1=20260930&COMP=A00032",
+                       "https://www.twse.com.tw/zh/ETFortune/etfInfo/00985A"],
+        "checked_at": "2026-12-12",
+        "last_distribution": {"ex_date": "2026-10-19", "pay_date": "2026-11-13", "amount": 2.15},
+    },
 }
 
 # 「一年兩次配息」＝半年配，其餘口語寫法一併對照（只做語意對照，不做推測）。

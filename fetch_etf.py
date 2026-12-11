@@ -292,7 +292,9 @@ DIV_FREQ = {
     "009822":"不配息",   # 華南永昌未來金融，累積型。注意：是「設計上就不配」，不是「還沒配」，所以不進 _YLD_PENDING，畫面要顯示「不配息」而非「待公告」
     "00409A":"年配",   # 主動復華全球50，評價日 10 月底。2026-09-05 查證時只寫進 _YLD_PENDING 的註解，漏了同步到這張表，顯示成「不明」
     "00410A":"半年配",   # 主動永豐科技趨勢，同上，2026-09-05 查證過但漏填
-    "00985A":"年配","00987A":"年配","00988A":"年配","00989A":"季配",
+    # 00985A 2026-12-12 官方定案＝半年配（公開說明書：115-07-23 生效、115-09-22 施行，由每年改每半年；
+    # SITCA 202610 也是半年配）。人工確認表見 scripts/frequency_policy.py（附來源）。
+    "00985A":"半年配","00987A":"年配","00988A":"年配","00989A":"季配",
     "00990A":"不配息","00991A":"半年配","00992A":"季配","00993A":"年配",
     "00994A":"季配","00995A":"季配","00997A":"季配",
     # ── 月配 ──
@@ -2485,7 +2487,8 @@ for code, name in ALL_ETFS:
                                    ret5d, vol_ratio, rsi, yld, name, code)
         heat, score_cont = calc_heat_score(cur_vol, avg_vol, aum, today_chg, recent_vols, curated)
         div_days, div_est, div_next = calc_div_forecast(divs, code, div_freq)
-        # 官方已公告「本年度不予分配」的（0057／00660）：金額 0，不用 yfinance 的通用預設值猜
+        # 官方已公告「本年度不予分配」／現行政策不配息且不再分配的（0057／00660／0053）：
+        # 金額 0、未來除息日 null，不用 yfinance 的通用預設值猜，也不拿歷史配息推未來。
         if (_freq_policy.manual_frequency(code) or {}).get("amount_state") == "official_no_distribution":
             div_days, div_est, div_next = 0, 0.0, None
 

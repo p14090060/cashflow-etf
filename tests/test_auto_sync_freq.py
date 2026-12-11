@@ -60,6 +60,16 @@ class ResolveChainTest(unittest.TestCase):
         self.assertEqual((freq, src), ("半年配", fp.TWSE_SOURCE))
         self.assertEqual(budgets["twse"], 3)
 
+    def test_manual_confirmed_beats_sitca_for_0053_and_00985a(self):
+        """人工確認表（2026-12-12 官方定案）優先於 SITCA 月報；SITCA 舊值不得覆蓋。"""
+        # SITCA 202610 對 0053 仍寫年配（修約前舊資訊）；00985A 用年配模擬更舊的月報
+        for code, want, sitca_freq in (("0053", "不配息", "年配"), ("00985A", "半年配", "年配")):
+            st = sitca(code=code, classification="不分級別/分配(%s)" % sitca_freq)
+            budgets = {"tpex": 4, "twse": 4}
+            freq, src = A.resolve_official_frequency(code, "測試ETF", False, st, TODAY, budgets)
+            self.assertEqual((freq, src), (want, fp.MANUAL_SOURCE))
+            self.assertEqual(budgets, {"tpex": 4, "twse": 4})   # 人工確認後不再打 TPEx／TWSE
+
     def test_unknown_is_pending_not_month_inference(self):
         budgets = {"tpex": 0, "twse": 0}
         freq, src = A.resolve_official_frequency("009996", "神秘ETF", None, None, TODAY, budgets)

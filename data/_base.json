@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-12 04:34",
+  "updated": "2026-12-12 05:01",
   "market": {
     "price": 36814.39,
     "change_pt": -2065.73,
@@ -2408,11 +2408,11 @@
       "yld": 0.0,
       "yld_verified": false,
       "yld_pending": false,
-      "days": 348,
+      "days": 0,
       "yld_trailing": null,
       "yld_source": null,
-      "est": 0.38,
-      "div_next": "2027-11-25",
+      "est": 0.0,
+      "div_next": null,
       "signal": null,
       "maD": null,
       "ret5d": null,
@@ -2437,7 +2437,7 @@
       "div_freq": "不配息",
       "nav": 23.39,
       "premium": 0.04,
-      "div_freq_source": "legacy_manual",
+      "div_freq_source": "manual_confirmed",
       "price_date": "2026-12-08",
       "price_prev": 214.75,
       "official_close": {
@@ -14231,14 +14231,14 @@
       "low52": 12.71,
       "high52": 24.58,
       "rsi": 43.9,
-      "yld": 13.53,
+      "yld": 27.06,
       "yld_verified": true,
       "yld_pending": false,
-      "days": 311,
+      "days": 128,
       "yld_trailing": 13.53,
       "yld_source": "finmind",
       "est": 2.15,
-      "div_next": "2027-10-19",
+      "div_next": "2027-04-19",
       "signal": "cheap",
       "maD": -22.1,
       "ret5d": -7.53,
@@ -14260,10 +14260,10 @@
       "score_cont": 0,
       "aum": 25108965570.0,
       "aum_source": "mis_all_etf",
-      "div_freq": "年配",
+      "div_freq": "半年配",
       "nav": 16.01,
       "premium": -0.75,
-      "div_freq_source": "legacy_manual",
+      "div_freq_source": "manual_confirmed",
       "price_date": "2026-12-08",
       "price_prev": 16.91,
       "official_close": {
@@ -17678,29 +17678,29 @@
   ],
   "twse_price_check_date": "20261211",
   "fetch_sources": {
-    "started_at": "2026-12-12 04:34:08",
+    "started_at": "2026-12-12 05:00:56",
     "sources": {
       "finmind_price": {
         "status": "skipped",
         "reason": "日間輪唯讀快取（整表更新在 20:00 輪）",
-        "fetched_at": "2026-12-12 04:34:08"
+        "fetched_at": "2026-12-12 05:00:56"
       },
       "finmind_price_adj": {
         "status": "skipped",
         "reason": "日間輪唯讀快取（整表更新在 20:00 輪）",
-        "fetched_at": "2026-12-12 04:34:08"
+        "fetched_at": "2026-12-12 05:00:56"
       },
       "finmind_stock_info": {
         "status": "skipped",
         "reason": "日間輪唯讀快取（整表更新在 20:00 輪）",
-        "fetched_at": "2026-12-12 04:34:08"
+        "fetched_at": "2026-12-12 05:00:56"
       },
       "finmind_cache": {
         "days": 267,
         "first_date": "2025-11-03",
         "last_date": "2026-12-08",
         "load": "loaded",
-        "fetched_at": "2026-12-12 04:34:08"
+        "fetched_at": "2026-12-12 05:00:56"
       },
       "mis_all_etf": {
         "status": "ok",
@@ -17708,7 +17708,7 @@
         "date": "20261211",
         "skipped": 0,
         "reason": null,
-        "fetched_at": "2026-12-12 04:34:09"
+        "fetched_at": "2026-12-12 05:00:56"
       },
       "sitca_etf_statement": {
         "status": "ok",
@@ -17716,28 +17716,28 @@
         "codes": 348,
         "attempts": 2,
         "reason": null,
-        "fetched_at": "2026-12-12 04:34:14"
+        "fetched_at": "2026-12-12 05:01:01"
       },
       "finmind_dividend": {
         "status": "skipped",
         "reason": "日間輪唯讀快取（整表更新在 20:00 輪）",
         "days": 450,
         "last_date": "2026-12-12",
-        "fetched_at": "2026-12-12 04:34:14"
+        "fetched_at": "2026-12-12 05:01:01"
       },
       "twse_official_closes": {
         "status": "ok",
         "date": "20261211",
         "rows": 1399,
         "reason": null,
-        "fetched_at": "2026-12-12 04:34:17"
+        "fetched_at": "2026-12-12 05:01:02"
       },
       "tpex_official_rows": {
         "status": "ok",
         "date": "20261211",
         "rows": 1023,
         "reason": null,
-        "fetched_at": "2026-12-12 04:34:17"
+        "fetched_at": "2026-12-12 05:01:02"
       }
     },
     "mode": "day",
@@ -17745,7 +17745,7 @@
       "total": 0,
       "retry": 0
     },
-    "token_present": true,
+    "token_present": false,
     "history_bridge": {
       "gates": {
         "stale_global": 0,
@@ -17776,16 +17776,8 @@
           "code": "0053",
           "name": "元大科技市值",
           "chosen": "不配息",
-          "chosen_source": "legacy_manual",
+          "chosen_source": "manual_confirmed",
           "other": "年配",
-          "other_source": "sitca_etf_statement"
-        },
-        {
-          "code": "00985A",
-          "name": "主動野村台灣50",
-          "chosen": "年配",
-          "chosen_source": "legacy_manual",
-          "other": "半年配",
           "other_source": "sitca_etf_statement"
         }
       ]

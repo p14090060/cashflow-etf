@@ -11,8 +11,9 @@ import frequency_policy as fp  # noqa: E402
 
 
 class ManualTableTest(unittest.TestCase):
-    def test_five_owner_verified_codes(self):
-        self.assertEqual(set(fp.MANUAL_CONFIRMED), {"009814", "00986D", "009813", "0057", "00660"})
+    def test_owner_verified_codes(self):
+        self.assertEqual(set(fp.MANUAL_CONFIRMED),
+                         {"009814", "00986D", "009813", "0057", "00660", "0053", "00985A"})
         for code, row in fp.MANUAL_CONFIRMED.items():
             self.assertIn(row["frequency"], fp.FREQ_VALUES)
             # 每一檔都要有來源與查證日，不能只是填一個頻率
@@ -23,6 +24,33 @@ class ManualTableTest(unittest.TestCase):
     def test_009813_is_half_year_not_no_distribution(self):
         self.assertEqual(fp.manual_frequency("009813")["frequency"], "半年配")
         self.assertNotEqual(fp.manual_frequency("009813")["frequency"], "不配息")
+
+    def test_00985a_changed_to_half_year_with_official_source(self):
+        row = fp.manual_frequency("00985A")
+        self.assertEqual(row["frequency"], "半年配")
+        self.assertEqual(fp.FREQ_PER_YEAR[row["frequency"]], 2)          # 年化係數 2
+        # 官方：115-07-23 生效、115-09-22 施行，由每年變更為每半年
+        self.assertIn("115-09-22", row["source"])
+        self.assertIn("每半年", row["source"])
+        self.assertTrue(row["url"].startswith("https://doc.twse.com.tw/"))
+        # 2026 年已實際配息一次（除息 2026-10-19、發放 2026-11-13、2.15 元）
+        self.assertEqual(row["last_distribution"]["ex_date"], "2026-10-19")
+        self.assertEqual(row["last_distribution"]["pay_date"], "2026-11-13")
+        self.assertEqual(row["last_distribution"]["amount"], 2.15)
+
+    def test_0053_no_distribution_keeps_history_note_and_sources(self):
+        row = fp.manual_frequency("0053")
+        self.assertEqual(row["frequency"], "不配息")
+        # 不配息＝金額端不猜，程式會把 est／div_next 歸零
+        self.assertEqual(row["amount_state"], "official_no_distribution")
+        self.assertIn("2016–2025", row["amount_note"])
+        self.assertIn("2025-12-12", row["amount_note"])
+        self.assertIn("3.0 元", row["amount_note"])
+        # 官方來源：受益人會議（2026-10-08）＋金管會 115-11-18 函，2026-11-20 生效
+        self.assertIn("受益人會議", row["source"])
+        self.assertIn("金管會", row["source"])
+        self.assertIn("2026-11-20", row["source"])
+        self.assertTrue(row["url"].startswith("https://wwwc.twse.com.tw/"))
 
     def test_0057_00660_annual_but_official_no_distribution_amounts(self):
         for code in ("0057", "00660"):
@@ -98,6 +126,23 @@ class NoInferenceTest(unittest.TestCase):
         # 查不到時必須是「待確認」，不是靠猜
         self.assertIn("待確認", src)
         self.assertIn("frequency_policy", src)
+
+
+class BaseAppliedTest(unittest.TestCase):
+    """人工確認表要真的反映在已發布的 data/_base.json（重生後的最終值）。"""
+
+    def test_base_0053_and_00985a_reflect_manual_table(self):
+        base = json.loads((ROOT / "data" / "_base.json").read_text(encoding="utf-8"))
+        rows = {e["code"]: e for e in base.get("etfs") or []}
+        a = rows["0053"]
+        self.assertEqual(a["div_freq"], "不配息")
+        self.assertEqual(a["div_freq_source"], fp.MANUAL_SOURCE)
+        # 不配息＝不該有預估金額與未來除息日（不拿歷史 3.0 元或 yfinance 預設值猜）
+        self.assertEqual(a["est"], 0)
+        self.assertIsNone(a["div_next"])
+        b = rows["00985A"]
+        self.assertEqual(b["div_freq"], "半年配")
+        self.assertEqual(b["div_freq_source"], fp.MANUAL_SOURCE)
 
 
 if __name__ == "__main__":
