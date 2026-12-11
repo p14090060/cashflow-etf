@@ -84,7 +84,15 @@ class SilentSkipTest(unittest.TestCase):
         self.assertTrue(any(a["status"] == "failed" for a in out["attempts"]))
 
     def test_daily_check_only_logs_new_events(self):
-        import daily_check
+        # 其他測試可能在 sys.modules 留下 json_safe 替身；這裡用真的模組載入，結束後還原
+        with patch.dict(sys.modules):
+            for m in ("json_safe", "daily_check", "official_frequency"):
+                sys.modules.pop(m, None)
+            sys.path.insert(0, str(ROOT / "scripts"))
+            import daily_check
+            self._check_daily(daily_check)
+
+    def _check_daily(self, daily_check):
         decisions = {"result_events": [("00936", "identity_missing", "20261211-1"),
                                        ("00962", "frequency_missing", "20261211-1"),
                                        ("00981A", "parse_failed", "KeyError")]}
