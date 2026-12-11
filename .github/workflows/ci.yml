@@ -91,6 +91,7 @@ jobs:
             tests/test_trading_halt.py
             tests/test_kgi_incident.py
             tests/test_schdr_00419A.py
+            tests/test_mops_distribution.py
           "
           for t in $tests; do
             echo "::group::pytest $t"

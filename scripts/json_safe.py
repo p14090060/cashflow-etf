@@ -622,6 +622,7 @@ def _check_calendar(where, cal):
             raise DataInvalid(f"{w} 缺 code／name：{c!r}")
         _opt_str(w, c, "iso_date", date=True)
         _opt_num(w, c, "amt")
+        _opt_str(w, c, "pay_date", date=True)     # 第 2 批：發放日（由 dividend_calendar 帶入）
         _check_estimate_fields(w + "." + c["code"], c["code"], c.get("iso_date"), c, "amt")
         _opt_num(w, c, "days_until")
         _opt_bool(w, c, "soon")
@@ -952,6 +953,23 @@ def validate_dividend_calendar(obj):
             raise DataInvalid(f"{w} estimate_check.last_attempt 晚於本輪完成時間")
 
 
+def import_mops():
+    """第 2 批（本次配息）：MOPS 上櫃公告證據的共用檢查（延遲載入，不改變 json_safe 既有載入順序）。"""
+    import mops_distribution
+    return mops_distribution
+
+
+# 與 mops_distribution.ACTUAL_SOURCE／ESTIMATE_SOURCE 相同。這裡先寫字串，讓「沒有 MOPS 列的舊資料」
+# 在驗證時完全不需要匯入新模組（既有測試會把舊版 json_safe 解壓到 temp 再匯入，不能因此多一支依賴）。
+MOPS_ACTUAL_SOURCE = "MOPS"
+MOPS_ESTIMATE_SOURCE = "MOPS 投信預估"
+
+
+def _looks_mops_row(d):
+    return isinstance(d, dict) and (isinstance(d.get("mops_evidence"), dict)
+                                    or d.get("amount_source") in (MOPS_ACTUAL_SOURCE, MOPS_ESTIMATE_SOURCE))
+
+
 def _validate_dividend_calendar_rows(obj):
     """dividend_calendar.json → etfs → {代號: {name, ex_dividend_date, amount, …}}。
     mis_fetcher.build_calendar() 直接讀 d["name"]（缺了會 KeyError），所以每檔 name 必要且為字串；
@@ -973,12 +991,17 @@ def _validate_dividend_calendar_rows(obj):
                 raise DataInvalid(f"{w} amount_period 無效（須等於除息日且有正額）：{ap!r}")
         if d.get("amount_state") == "official_estimate" or "official_estimate" in d:
             raise DataInvalid(f"{w} 投信預估只由 MIS 依同版本 dividend_info 產生，不得寫進日曆檔")
+        _opt_str(w, d, "pay_date", date=True)    # 第 2 批：收益分配發放日（TWSE 第 5 欄／MOPS 詳頁）
         _check_estimate_fields(w, d.get("code", code), d.get("ex_dividend_date"), d, "amount")
         if d.get("amount_state") == "estimate":
             if d.get("code", code) != code or d.get("amount_period") != d.get("ex_dividend_date"):
                 raise DataInvalid(f"{w} 預估必須同代號、amount_period＝除息日")
         if "estimate_check" in d:
             _check_estimate_check(w, d["estimate_check"])
+        if _looks_mops_row(d):
+            why = import_mops().mops_calendar_problem(code, d)
+            if why:
+                raise DataInvalid(f"{w}: {why}")
         if d.get("amount_source") == "TPEx" or 'tpex_evidence' in d:
             import official_frequency
             problem = official_frequency.tpex_calendar_problem(code, d)
