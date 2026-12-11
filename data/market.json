@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-11 13:40",
+  "updated": "2026-12-11 13:50",
   "quote_date": "2026-12-11",
   "quote_time": "2026-12-11 13:30",
   "market_state": "stale",
@@ -424,8 +424,13 @@
         "short_name": "群益台灣精選高息",
         "periods": [
           {
-            "ex_date": "2026-12-16",
+            "revoked_ex_dates": [],
+            "valuation_date": "2026-11-30",
+            "pay_date": "2027-01-13",
+            "record_date": "2026-12-22",
             "amount": 1.25,
+            "reason": null,
+            "announced_date": "2026-11-30",
             "evidence": {
               "estimate": {
                 "url": "https://www.twse.com.tw/zh/ETFortune/announcement?company=A00016&date=20261130&seq=1&fund=00919&type=distribution",
@@ -434,13 +439,8 @@
               }
             },
             "source_url": "https://www.twse.com.tw/zh/ETFortune/announcement?company=A00016&date=20261130&seq=1&fund=00919&type=distribution",
-            "pay_date": "2027-01-13",
-            "revoked_ex_dates": [],
-            "valuation_date": "2026-11-30",
-            "announced_date": "2026-11-30",
             "status": "estimate",
-            "reason": null,
-            "record_date": "2026-12-22"
+            "ex_date": "2026-12-16"
           }
         ]
       }
@@ -977,8 +977,13 @@
         "short_name": "元大台灣價值高息",
         "periods": [
           {
-            "ex_date": "2026-12-10",
+            "revoked_ex_dates": [],
+            "valuation_date": "2026-11-24",
+            "pay_date": "2027-01-04",
+            "record_date": "2026-12-16",
             "amount": 0.06,
+            "reason": null,
+            "announced_date": "2026-11-25",
             "evidence": {
               "estimate": {
                 "url": "https://www.twse.com.tw/zh/ETFortune/announcement?company=A00005&date=20261125&seq=1&fund=00940&type=distribution",
@@ -987,13 +992,8 @@
               }
             },
             "source_url": "https://www.twse.com.tw/zh/ETFortune/announcement?company=A00005&date=20261125&seq=1&fund=00940&type=distribution",
-            "pay_date": "2027-01-04",
-            "revoked_ex_dates": [],
-            "valuation_date": "2026-11-24",
-            "announced_date": "2026-11-25",
             "status": "estimate",
-            "reason": null,
-            "record_date": "2026-12-16"
+            "ex_date": "2026-12-10"
           }
         ]
       }
@@ -1571,8 +1571,13 @@
         "short_name": "主動國泰動能高息",
         "periods": [
           {
-            "ex_date": "2026-12-08",
+            "revoked_ex_dates": [],
+            "valuation_date": "2026-11-20",
+            "pay_date": "2027-01-05",
+            "record_date": "2026-12-14",
             "amount": 0.06,
+            "reason": null,
+            "announced_date": "2026-11-20",
             "evidence": {
               "estimate": {
                 "url": "https://www.twse.com.tw/zh/ETFortune/announcement?company=A00037&date=20261120&seq=1&fund=00400A&type=distribution",
@@ -1581,13 +1586,8 @@
               }
             },
             "source_url": "https://www.twse.com.tw/zh/ETFortune/announcement?company=A00037&date=20261120&seq=1&fund=00400A&type=distribution",
-            "pay_date": "2027-01-05",
-            "revoked_ex_dates": [],
-            "valuation_date": "2026-11-20",
-            "announced_date": "2026-11-20",
             "status": "estimate",
-            "reason": null,
-            "record_date": "2026-12-14"
+            "ex_date": "2026-12-08"
           }
         ]
       }
@@ -1708,8 +1708,13 @@
         "short_name": "主動摩根台灣鑫收",
         "periods": [
           {
-            "ex_date": "2026-12-14",
+            "revoked_ex_dates": [],
+            "valuation_date": "2026-11-26",
+            "pay_date": "2027-01-05",
+            "record_date": "2026-12-20",
             "amount": 0.133,
+            "reason": null,
+            "announced_date": "2026-11-30",
             "evidence": {
               "estimate": {
                 "url": "https://www.twse.com.tw/zh/ETFortune/announcement?company=A00011&date=20261130&seq=1&fund=00401A&type=distribution",
@@ -1718,13 +1723,8 @@
               }
             },
             "source_url": "https://www.twse.com.tw/zh/ETFortune/announcement?company=A00011&date=20261130&seq=1&fund=00401A&type=distribution",
-            "pay_date": "2027-01-05",
-            "revoked_ex_dates": [],
-            "valuation_date": "2026-11-26",
-            "announced_date": "2026-11-30",
             "status": "estimate",
-            "reason": null,
-            "record_date": "2026-12-20"
+            "ex_date": "2026-12-14"
           }
         ]
       }
@@ -1862,8 +1862,13 @@
         "short_name": "主動聯博動能50",
         "periods": [
           {
-            "ex_date": "2026-12-16",
+            "revoked_ex_dates": [],
+            "valuation_date": "2026-11-30",
+            "pay_date": "2027-01-11",
+            "record_date": "2026-12-22",
             "amount": 0.3,
+            "reason": null,
+            "announced_date": "2026-12-01",
             "evidence": {
               "estimate": {
                 "url": "https://www.twse.com.tw/zh/ETFortune/announcement?company=A00018&date=20261201&seq=1&fund=00404A&type=distribution",
@@ -1872,13 +1877,8 @@
               }
             },
             "source_url": "https://www.twse.com.tw/zh/ETFortune/announcement?company=A00018&date=20261201&seq=1&fund=00404A&type=distribution",
-            "pay_date": "2027-01-11",
-            "revoked_ex_dates": [],
-            "valuation_date": "2026-11-30",
-            "announced_date": "2026-12-01",
             "status": "estimate",
-            "reason": null,
-            "record_date": "2026-12-22"
+            "ex_date": "2026-12-16"
           }
         ]
       }
@@ -4738,8 +4738,13 @@
         "short_name": "富邦臺灣優質高息",
         "periods": [
           {
-            "ex_date": "2026-12-16",
+            "revoked_ex_dates": [],
+            "valuation_date": "2026-11-30",
+            "pay_date": "2027-01-12",
+            "record_date": "2026-12-22",
             "amount": 0.12,
+            "reason": null,
+            "announced_date": "2026-11-30",
             "evidence": {
               "estimate": {
                 "url": "https://www.twse.com.tw/zh/ETFortune/announcement?company=A00010&date=20261130&seq=1&fund=00730&type=distribution",
@@ -4748,13 +4753,8 @@
               }
             },
             "source_url": "https://www.twse.com.tw/zh/ETFortune/announcement?company=A00010&date=20261130&seq=1&fund=00730&type=distribution",
-            "pay_date": "2027-01-12",
-            "revoked_ex_dates": [],
-            "valuation_date": "2026-11-30",
-            "announced_date": "2026-11-30",
             "status": "estimate",
-            "reason": null,
-            "record_date": "2026-12-22"
+            "ex_date": "2026-12-16"
           }
         ]
       }
@@ -7016,8 +7016,13 @@
         "short_name": "富邦特選高股息30",
         "periods": [
           {
-            "ex_date": "2026-12-16",
+            "revoked_ex_dates": [],
+            "valuation_date": "2026-11-30",
+            "pay_date": "2027-01-12",
+            "record_date": "2026-12-22",
             "amount": 0.125,
+            "reason": null,
+            "announced_date": "2026-11-30",
             "evidence": {
               "estimate": {
                 "url": "https://www.twse.com.tw/zh/ETFortune/announcement?company=A00010&date=20261130&seq=1&fund=00900&type=distribution",
@@ -7026,13 +7031,8 @@
               }
             },
             "source_url": "https://www.twse.com.tw/zh/ETFortune/announcement?company=A00010&date=20261130&seq=1&fund=00900&type=distribution",
-            "pay_date": "2027-01-12",
-            "revoked_ex_dates": [],
-            "valuation_date": "2026-11-30",
-            "announced_date": "2026-11-30",
             "status": "estimate",
-            "reason": null,
-            "record_date": "2026-12-22"
+            "ex_date": "2026-12-16"
           }
         ]
       }
@@ -8344,8 +8344,13 @@
         "short_name": "大華優利高填息30",
         "periods": [
           {
-            "ex_date": "2026-12-18",
+            "revoked_ex_dates": [],
+            "valuation_date": "2026-11-30",
+            "pay_date": "2027-01-13",
+            "record_date": "2026-12-26",
             "amount": 1.55,
+            "reason": null,
+            "announced_date": "2026-11-30",
             "evidence": {
               "estimate": {
                 "url": "https://www.twse.com.tw/zh/ETFortune/announcement?company=A00049&date=20261130&seq=1&fund=00918&type=distribution",
@@ -8354,13 +8359,8 @@
               }
             },
             "source_url": "https://www.twse.com.tw/zh/ETFortune/announcement?company=A00049&date=20261130&seq=1&fund=00918&type=distribution",
-            "pay_date": "2027-01-13",
-            "revoked_ex_dates": [],
-            "valuation_date": "2026-11-30",
-            "announced_date": "2026-11-30",
             "status": "estimate",
-            "reason": null,
-            "record_date": "2026-12-26"
+            "ex_date": "2026-12-18"
           }
         ]
       }
@@ -8522,8 +8522,13 @@
         "short_name": "兆豐龍頭等權重",
         "periods": [
           {
-            "ex_date": "2026-12-16",
+            "revoked_ex_dates": [],
+            "valuation_date": "2026-11-30",
+            "pay_date": "2027-01-06",
+            "record_date": "2026-12-22",
             "amount": 0.8,
+            "reason": null,
+            "announced_date": "2026-11-30",
             "evidence": {
               "estimate": {
                 "url": "https://www.twse.com.tw/zh/ETFortune/announcement?company=A00001&date=20261130&seq=1&fund=00921&type=distribution",
@@ -8532,13 +8537,8 @@
               }
             },
             "source_url": "https://www.twse.com.tw/zh/ETFortune/announcement?company=A00001&date=20261130&seq=1&fund=00921&type=distribution",
-            "pay_date": "2027-01-06",
-            "revoked_ex_dates": [],
-            "valuation_date": "2026-11-30",
-            "announced_date": "2026-11-30",
             "status": "estimate",
-            "reason": null,
-            "record_date": "2026-12-22"
+            "ex_date": "2026-12-16"
           }
         ]
       }
@@ -10101,8 +10101,13 @@
         "short_name": "兆豐電子高息等權",
         "periods": [
           {
-            "ex_date": "2026-12-16",
+            "revoked_ex_dates": [],
+            "valuation_date": "2026-11-30",
+            "pay_date": "2027-01-06",
+            "record_date": "2026-12-22",
             "amount": 0.22,
+            "reason": null,
+            "announced_date": "2026-11-30",
             "evidence": {
               "estimate": {
                 "url": "https://www.twse.com.tw/zh/ETFortune/announcement?company=A00001&date=20261130&seq=1&fund=00943&type=distribution",
@@ -10111,13 +10116,8 @@
               }
             },
             "source_url": "https://www.twse.com.tw/zh/ETFortune/announcement?company=A00001&date=20261130&seq=1&fund=00943&type=distribution",
-            "pay_date": "2027-01-06",
-            "revoked_ex_dates": [],
-            "valuation_date": "2026-11-30",
-            "announced_date": "2026-11-30",
             "status": "estimate",
-            "reason": null,
-            "record_date": "2026-12-22"
+            "ex_date": "2026-12-16"
           }
         ]
       }
@@ -10295,8 +10295,13 @@
         "short_name": "野村趨勢動能高息",
         "periods": [
           {
-            "ex_date": "2026-12-16",
+            "revoked_ex_dates": [],
+            "valuation_date": "2026-11-30",
+            "pay_date": "2027-01-13",
+            "record_date": "2026-12-22",
             "amount": 0.109,
+            "reason": null,
+            "announced_date": "2026-11-30",
             "evidence": {
               "estimate": {
                 "url": "https://www.twse.com.tw/zh/ETFortune/announcement?company=A00032&date=20261130&seq=1&fund=00944&type=distribution",
@@ -10305,13 +10310,8 @@
               }
             },
             "source_url": "https://www.twse.com.tw/zh/ETFortune/announcement?company=A00032&date=20261130&seq=1&fund=00944&type=distribution",
-            "pay_date": "2027-01-13",
-            "revoked_ex_dates": [],
-            "valuation_date": "2026-11-30",
-            "announced_date": "2026-11-30",
             "status": "estimate",
-            "reason": null,
-            "record_date": "2026-12-22"
+            "ex_date": "2026-12-16"
           }
         ]
       }
@@ -10490,8 +10490,13 @@
         "short_name": "群益科技高息成長",
         "periods": [
           {
-            "ex_date": "2026-12-03",
+            "revoked_ex_dates": [],
+            "valuation_date": "2026-11-17",
+            "pay_date": "2026-12-30",
+            "record_date": "2026-12-09",
             "amount": 0.058,
+            "reason": null,
+            "announced_date": "2026-11-17",
             "evidence": {
               "estimate": {
                 "url": "https://www.twse.com.tw/zh/ETFortune/announcement?company=A00016&date=20261117&seq=1&fund=00946&type=distribution",
@@ -10500,13 +10505,8 @@
               }
             },
             "source_url": "https://www.twse.com.tw/zh/ETFortune/announcement?company=A00016&date=20261117&seq=1&fund=00946&type=distribution",
-            "pay_date": "2026-12-30",
-            "revoked_ex_dates": [],
-            "valuation_date": "2026-11-17",
-            "announced_date": "2026-11-17",
             "status": "estimate",
-            "reason": null,
-            "record_date": "2026-12-09"
+            "ex_date": "2026-12-03"
           }
         ]
       }
@@ -11999,8 +11999,13 @@
         "short_name": "野村美國研發龍頭",
         "periods": [
           {
-            "ex_date": "2026-12-16",
+            "revoked_ex_dates": [],
+            "valuation_date": "2026-11-30",
+            "pay_date": "2027-01-13",
+            "record_date": "2026-12-22",
             "amount": 1.0,
+            "reason": null,
+            "announced_date": "2026-12-01",
             "evidence": {
               "estimate": {
                 "url": "https://www.twse.com.tw/zh/ETFortune/announcement?company=A00032&date=20261201&seq=1&fund=00971&type=distribution",
@@ -12009,13 +12014,8 @@
               }
             },
             "source_url": "https://www.twse.com.tw/zh/ETFortune/announcement?company=A00032&date=20261201&seq=1&fund=00971&type=distribution",
-            "pay_date": "2027-01-13",
-            "revoked_ex_dates": [],
-            "valuation_date": "2026-11-30",
-            "announced_date": "2026-12-01",
             "status": "estimate",
-            "reason": null,
-            "record_date": "2026-12-22"
+            "ex_date": "2026-12-16"
           }
         ]
       }
@@ -12474,8 +12474,13 @@
         "short_name": "玉山市值動能50",
         "periods": [
           {
-            "ex_date": "2026-12-16",
+            "revoked_ex_dates": [],
+            "valuation_date": "2026-11-30",
+            "pay_date": "2027-01-08",
+            "record_date": "2026-12-22",
             "amount": 0.48,
+            "reason": null,
+            "announced_date": "2026-12-01",
             "evidence": {
               "estimate": {
                 "url": "https://www.twse.com.tw/zh/ETFortune/announcement?company=A00008&date=20261201&seq=1&fund=009803&type=distribution",
@@ -12484,13 +12489,8 @@
               }
             },
             "source_url": "https://www.twse.com.tw/zh/ETFortune/announcement?company=A00008&date=20261201&seq=1&fund=009803&type=distribution",
-            "pay_date": "2027-01-08",
-            "revoked_ex_dates": [],
-            "valuation_date": "2026-11-30",
-            "announced_date": "2026-12-01",
             "status": "estimate",
-            "reason": null,
-            "record_date": "2026-12-22"
+            "ex_date": "2026-12-16"
           }
         ]
       }
@@ -15470,8 +15470,13 @@
         "short_name": "主動野村臺灣高息",
         "periods": [
           {
-            "ex_date": "2026-12-16",
+            "revoked_ex_dates": [],
+            "valuation_date": "2026-11-30",
+            "pay_date": "2027-01-13",
+            "record_date": "2026-12-22",
             "amount": 0.132,
+            "reason": null,
+            "announced_date": "2026-11-30",
             "evidence": {
               "estimate": {
                 "url": "https://www.twse.com.tw/zh/ETFortune/announcement?company=A00032&date=20261130&seq=2&fund=00999A&type=distribution",
@@ -15480,13 +15485,8 @@
               }
             },
             "source_url": "https://www.twse.com.tw/zh/ETFortune/announcement?company=A00032&date=20261130&seq=2&fund=00999A&type=distribution",
-            "pay_date": "2027-01-13",
-            "revoked_ex_dates": [],
-            "valuation_date": "2026-11-30",
-            "announced_date": "2026-11-30",
             "status": "estimate",
-            "reason": null,
-            "record_date": "2026-12-22"
+            "ex_date": "2026-12-16"
           }
         ]
       }
