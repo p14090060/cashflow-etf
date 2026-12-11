@@ -1945,7 +1945,81 @@ def fetch_jpm(date_obj, specific=False):
         else:
             print(f"[摩根] {ticker} {name}：pcfEquityHoldings 是空的")
         time.sleep(1)
+    for ticker, (cusip, name) in JPM_STRICT_FUNDS.items():
+        url = (f"{JPM_API}?cusip={cusip}&country=tw&role=twetf&language=zh")
+        try:
+            req = urllib.request.Request(url, headers={
+                "User-Agent": UA, "Referer": "https://am.jpmorgan.com/"})
+            raw = urllib.request.urlopen(req, timeout=30, context=_SSL).read()
+            out[ticker] = parse_jpm_strict(ticker, raw, today=datetime.date.today().isoformat())
+            print(f"[摩根] {ticker} {name}：{len(out[ticker]['holdings'])} 檔，"
+                  f"資料日 {out[ticker]['data_date']}")
+        except Exception as e:          # 不重試；抓不到走既有 KEEP
+            print(f"[摩根] {ticker} {name} 拒用／失敗: {e}")
+        time.sleep(1)
     return out
+
+
+# ── 新接兩檔（2026-12-11，原件 tests/fixtures/jpm_0042{1,2}A_20261211.json）──
+#   同一支 product-data，但全海外，代碼不能照舊用 securityTicker：
+#   · 00421A 日股是裸四碼（8306 三菱UFJ、7203 豐田），在台股代碼空間合法 → 撞號就會
+#     拿台股收盤價算出張冠李戴的金額。JPY 一律寫成彭博式「8306 JP」（前端認得 JP＝日）。
+#   · 00422A 歐股同代碼不同公司：SAN＝西班牙桑坦德（ES0113900J37）＝法國賽諾菲（FR0000120578）、
+#     UNI＝義大利 Unipol＝西班牙 Unicaja。只用代碼會互相覆蓋。
+#     ISIN 國碼不是交易所（CH 在 ISIN 是瑞士、在彭博是中國），不拿來猜市場別，
+#     非 TWD／JPY 一律寫成「代碼 ISIN」，穩定且唯一。
+#   既有 00401A／00989A 不走這裡，代碼格式不變（避免新舊快照不可比）。
+#   一致性：基金 ISIN、每列 navDate＝effectiveDate、股數正整數、代碼唯一，任一不符整筆拒用。
+JPM_STRICT_FUNDS = {
+    "00421A": ("TW00000421A9", "主動摩根日本鑫收"),
+    "00422A": ("TW00000422A7", "主動摩根歐洲鑫收"),
+}
+_ISIN_RE = re.compile(r"[A-Z]{2}[A-Z0-9]{9}\d")
+
+
+def parse_jpm_strict(ticker, raw, today=None):
+    cusip, name = JPM_STRICT_FUNDS[ticker]
+    d = json.loads(raw.decode("utf-8-sig"))
+    fund = d.get("fundData") or {}
+    if not fund:
+        raise ValueError((d.get("error") or {}).get("errorMessage") or "fundData 為空")
+    got = ((fund.get("shareClass") or {}).get("cusip") or "").strip()
+    if got != cusip:
+        raise ValueError(f"基金 ISIN 不符：{got!r} ≠ {cusip}")
+    pe = (fund.get("holdings") or {}).get("pcfEquityHoldings") or {}
+    data_date = str(pe.get("effectiveDate") or "")[:10]
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", data_date):
+        raise ValueError(f"effectiveDate 無法解析：{pe.get('effectiveDate')!r}")
+    if today and data_date > today:
+        raise ValueError(f"資料日 {data_date} 晚於今天 {today}")
+    rows = pe.get("data") or []
+    if not rows:
+        raise ValueError("pcfEquityHoldings 是空的")
+    holdings = {}
+    for r in rows:
+        code = str(r.get("securityTicker") or "").strip()
+        ccy = str(r.get("tradingCcy") or "").strip()
+        isin = str(r.get("securityIsin") or "").strip()
+        if not code or not ccy:
+            raise ValueError(f"缺代碼或交易幣別：{r.get('securityDescription')!r}")
+        if str(r.get("navDate") or "")[:10] != data_date:
+            raise ValueError(f"{code} navDate {r.get('navDate')!r} ≠ 資料日 {data_date}")
+        sh = r.get("shares")
+        if isinstance(sh, bool) or not isinstance(sh, (int, float)) or sh <= 0 or sh != int(sh):
+            raise ValueError(f"{code} 股數異常：{sh!r}")
+        if ccy == "TWD":
+            key = code
+        elif ccy == "JPY":
+            key = f"{code} JP"
+        else:
+            if not _ISIN_RE.fullmatch(isin):
+                raise ValueError(f"{code} 缺 ISIN 無法區分：{isin!r}")
+            key = f"{code} {isin}"
+        if key in holdings:
+            raise ValueError(f"代碼重複：{key}")
+        holdings[key] = {"name": str(r.get("securityDescription") or "").strip(),
+                         "shares": int(sh)}
+    return {"name": name, "issuer": "摩根", "data_date": data_date, "holdings": holdings}
 
 # ══════════════════════════════════════════════════════════════
 # Adapter：國泰投信（cwapi.cathaysite.com.tw）
@@ -2345,7 +2419,7 @@ ADAPTERS = [fetch_tsit, fetch_sinopac, fetch_kgi, fetch_taishin, fetch_ctbc,
             fetch_ab, fetch_esun, fetch_allianz_discovered, fetch_nomura_strict, fetch_schdr]
 
 # NEW_ACTIVE_HOLDINGS：新接兩檔的日期保護（既有其他檔維持原行為）
-STRICT_DATE_GUARD = ("00418A", "00413A", "00412A", "00420A", "00999A", "00419A")   # 00420A／00999A：較舊／同日矛盾不覆蓋
+STRICT_DATE_GUARD = ("00418A", "00413A", "00412A", "00420A", "00999A", "00419A", "00421A", "00422A")   # 00420A／00999A：較舊／同日矛盾不覆蓋
 
 
 def _new_holdings_guard(etfs, prev):
