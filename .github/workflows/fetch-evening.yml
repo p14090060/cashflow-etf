@@ -7,6 +7,17 @@ name: Fetch ETF Data (20:00 FinMind Recalc)
 # 原生 schedule 只排這一條 20:00：不與 cron-job.org 的 09:00／15:00 重複（fetch.yml 移除原生
 #   schedule 的原因是重複執行重疊，本條沒有重複對象）；GitHub cron 即使延遲數小時，
 #   對「收盤後重算」無害（越晚 PriceAdj 越齊），與 fetch.yml 共用 concurrency 佇列不互踩。
+#
+# 2026-12-12 診斷：本檔 12-09 進 main 後，排程器從未為本 workflow 建立任何 run
+#   （workflow 445775359，含 12-09／10／11 三個工作日 20:00 台北槽位，total_count=0）。
+#   已排除檔案問題：state=active；結構與正常觸發的 dividend-update.yml 相同；
+#   queue: max 是官方文件合法 key，dividend-update.yml 用同一個 concurrency 群組也正常觸發。
+#   且 concurrency 只影響 run 是否排隊等待、不影響是否建立——0 個 run 代表排程根本沒觸發。
+#   屬 GitHub 平台端「新加入預設分支的 schedule 未被排程器接手」的已知問題
+#   （community #215328，2026-12-11，症狀相同；#185355 官方答覆：向預設分支推送 commit
+#   可重新同步受影響的排程）。本次修改本身即重新同步的觸發：合併後第一個工作日槽位
+#   （12-14 週一 20:00 台北）檢查 workflow 445775359 是否出現 event=schedule 的 run；
+#   若仍為 0，後備方案改由 cron-job.org 觸發 workflow_dispatch（由 owner 設定，本輪不動外部服務）。
 on:
   schedule:
     - cron: "0 12 * * 1-5"   # UTC 12:00 ＝ 台北 20:00，週一至週五
