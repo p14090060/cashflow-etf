@@ -2220,12 +2220,15 @@ def recover_distribution_decisions(etfs, info_map, state, statement, today, now_
         try:
             full_name, frequency = identity(code, meta)
             if not full_name:
+                # 2026-12-11：留在佇列下輪再試，但記一筆事件（以前完全不留痕跡，00936 因此靜靜卡了一個月）
+                result_events.append((code, "identity_missing", "%s-%s" % (date, seq)))
                 continue                         # identity not obtained; leave queued for a later round
             try:                                 # 新格式（estimate／actual／correction）；不屬於已支援格式 → 原路徑照舊
                 notice = parse_distribution_notice(body, code, full_name, url)
             except (NoticeNotApplicable, ValueError, TypeError, KeyError, UnicodeError):
                 notice = None
             if notice is None and frequency is None:
+                result_events.append((code, "frequency_missing", "%s-%s" % (date, seq)))
                 continue                         # 舊 no-pay 路徑需要已知頻率；照舊留在佇列
             if notice is not None and trusted is None:
                 # R2-B3：沿用同輪已核 SITCA 月報補身分證據（一致才補；不改頻率、不新增請求）
@@ -2242,7 +2245,8 @@ def recover_distribution_decisions(etfs, info_map, state, statement, today, now_
             record = None if notice is not None else parse_distribution_decision(body, code, full_name, frequency, url, today)
         except DecisionNotApplicable:
             record = None
-        except (ValueError, TypeError, KeyError, UnicodeError):
+        except (ValueError, TypeError, KeyError, UnicodeError) as ex:
+            result_events.append((code, "parse_failed", type(ex).__name__))
             continue                             # malformed/temporary source is not a completed judgement
         prev = (maps["distribution_checked_date"].get(code), maps["distribution_checked_seq"].get(code))
         if notice is not None and notice["stage"] == "actual" and code not in maps[bf[0]] and None not in prev and \
