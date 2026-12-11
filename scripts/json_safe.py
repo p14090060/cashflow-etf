@@ -938,8 +938,99 @@ def validate_dividend_info(obj):
     _check_calendar("dividend_info.json", obj.get("calendar"))
 
 
+# 第 2 批新增的 _meta 區塊（identity／mops_round／mops_checked）在 2026-12-12 第 3 批補上契約：
+# 以前只驗 etfs 列，這三塊壞掉（欄位缺、上限被放大、已讀紀錄格式錯）也會整檔照樣通過。
+# 上限與 scripts/mops_distribution.py 一致（清單 2 次、詳頁 4 篇）——這是 PO 拍板的公告讀取上限。
+_MOPS_LIST_LIMIT = 2
+_MOPS_DETAIL_LIMIT = 4
+_CAL_IDENTITY_KEYS = {"source", "requests", "attempts", "report_month", "report_updated",
+                      "codes", "verified", "absent", "conflict", "mismatch"}
+_CAL_MOPS_ROUND_KEYS = {"ok", "list_requests", "list_request_limit", "detail_requests", "detail_limit",
+                        "queue", "attempted", "carried", "events", "attempts"}
+
+
+def _int0(v):
+    return isinstance(v, int) and not isinstance(v, bool) and v >= 0
+
+
+def _check_calendar_identity_meta(w, m):
+    if not isinstance(m, dict) or set(m) != _CAL_IDENTITY_KEYS:
+        raise DataInvalid(f"{w} 欄位不符：{sorted(m) if isinstance(m, dict) else type(m).__name__}")
+    if not (isinstance(m["source"], str) and m["source"]):
+        raise DataInvalid(f"{w}.source 無效")
+    if not (_int0(m["requests"]) and m["requests"] <= 2):
+        raise DataInvalid(f"{w}.requests 無效（SITCA 月報每輪最多 2 次）：{m['requests']!r}")
+    if not isinstance(m["attempts"], list) or not all(
+            isinstance(a, dict) and isinstance(a.get("url"), str) and isinstance(a.get("status"), str)
+            for a in m["attempts"]):
+        raise DataInvalid(f"{w}.attempts 格式不符")
+    if m["report_month"] is not None and not (isinstance(m["report_month"], str)
+                                              and re.fullmatch(r"20\d{2}(0[1-9]|1[0-2])", m["report_month"])):
+        raise DataInvalid(f"{w}.report_month 無效：{m['report_month']!r}")
+    if m["report_updated"] is not None and not _is_date(m["report_updated"]):
+        raise DataInvalid(f"{w}.report_updated 無效：{m['report_updated']!r}")
+    for k in ("codes", "verified", "absent", "conflict"):
+        if not _int0(m[k]) or (k != "codes" and m[k] > m["codes"]):
+            raise DataInvalid(f"{w}.{k} 無效：{m[k]!r}（codes={m['codes']!r}）")
+    if not isinstance(m["mismatch"], list) or not all(
+            isinstance(x, dict) and isinstance(x.get("code"), str) and isinstance(x.get("detail"), str)
+            and set(x) == {"code", "detail"} for x in m["mismatch"]):
+        raise DataInvalid(f"{w}.mismatch 格式不符")
+
+
+def _check_calendar_mops_round(w, r):
+    if not isinstance(r, dict) or set(r) != _CAL_MOPS_ROUND_KEYS:
+        raise DataInvalid(f"{w} 欄位不符：{sorted(r) if isinstance(r, dict) else type(r).__name__}")
+    if not isinstance(r["ok"], bool):
+        raise DataInvalid(f"{w}.ok 必須是 bool")
+    for req, lim in (("list_requests", "list_request_limit"), ("detail_requests", "detail_limit")):
+        if not _int0(r[req]) or not _int0(r[lim]) or r[lim] < 1 or r[req] > r[lim]:
+            raise DataInvalid(f"{w}.{req}／{lim} 無效：{r[req]!r}／{r[lim]!r}")
+    if r["list_request_limit"] > _MOPS_LIST_LIMIT or r["detail_limit"] > _MOPS_DETAIL_LIMIT:
+        raise DataInvalid(f"{w} 公告讀取上限被放大：清單 {r['list_request_limit']}、詳頁 {r['detail_limit']}"
+                          f"（上限 {_MOPS_LIST_LIMIT}／{_MOPS_DETAIL_LIMIT}）")
+    if not _int0(r["queue"]):
+        raise DataInvalid(f"{w}.queue 無效：{r['queue']!r}")
+    if not isinstance(r["carried"], list) or not all(isinstance(c, str) for c in r["carried"]):
+        raise DataInvalid(f"{w}.carried 不是代號陣列")
+    if not isinstance(r["attempted"], list) or not all(isinstance(x, dict) for x in r["attempted"]):
+        raise DataInvalid(f"{w}.attempted 不是物件陣列")
+    if not isinstance(r["events"], list) or not all(
+            isinstance(e, list) and len(e) == 3 and (e[0] is None or isinstance(e[0], str))
+            and isinstance(e[1], str) and isinstance(e[2], str) for e in r["events"]):
+        raise DataInvalid(f"{w}.events 格式不符（須為 [代號|null, 事件, 說明]）")
+    if not isinstance(r["attempts"], list) or not all(isinstance(x, dict) for x in r["attempts"]):
+        raise DataInvalid(f"{w}.attempts 不是物件陣列")
+
+
+def _check_calendar_mops_checked(w, mc):
+    if not isinstance(mc, dict):
+        raise DataInvalid(f"{w} 不是 {{代號: [公告日, 序號]}}")
+    for code, pair in mc.items():
+        if not isinstance(code, str) or not code:
+            raise DataInvalid(f"{w} 代號無效：{code!r}")
+        if not (isinstance(pair, list) and len(pair) == 2 and _int0(pair[0]) and _int0(pair[1])
+                and 20000101 <= pair[0] <= 99991231 and pair[1] >= 1):
+            raise DataInvalid(f"{w}.{code} 格式不符（須為 [YYYYMMDD, 序號≥1]）：{pair!r}")
+
+
+def _check_dividend_calendar_meta(meta):
+    """_meta.identity／mops_round／mops_checked 可缺省（舊資料沒有），存在就必須完整有效。"""
+    if meta is None:
+        return
+    if not isinstance(meta, dict):
+        raise DataInvalid("dividend_calendar._meta 不是物件")
+    if "identity" in meta:
+        _check_calendar_identity_meta("dividend_calendar._meta.identity", meta["identity"])
+    if "mops_round" in meta:
+        _check_calendar_mops_round("dividend_calendar._meta.mops_round", meta["mops_round"])
+    if "mops_checked" in meta:
+        _check_calendar_mops_checked("dividend_calendar._meta.mops_checked", meta["mops_checked"])
+
+
 def validate_dividend_calendar(obj):
     meta = obj.get("_meta") if isinstance(obj, dict) else None
+    _check_dividend_calendar_meta(meta)
     if isinstance(meta, dict) and "estimate_round" in meta:
         _check_estimate_round(meta["estimate_round"], meta.get("last_updated"))
     _validate_dividend_calendar_rows(obj)

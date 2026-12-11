@@ -257,6 +257,50 @@ def _pending_dates():
     return pending
 
 
+def _conflict_sig(today, item):
+    """同日同內容只通知一次：日期 × 1e8 ＋ 內容 hash 前 8 碼（存 daily_state 的數值欄位）。"""
+    raw = "|".join(str(item.get(k)) for k in ("code", "chosen", "other", "chosen_source", "other_source",
+                                               "mis_scale", "emega_scale"))
+    h = int(hashlib.sha256(raw.encode("utf-8")).hexdigest()[:8], 16)
+    return int(today.strftime("%Y%m%d")) * 100_000_000 + h
+
+
+def check_source_conflicts(base, state, today):
+    """第 3 批：配息頻率／規模兩來源不一致 → TG 通知（只提醒，不覆蓋資料）。
+
+    fetch_etf 把衝突寫在 _base.json 的 fetch_sources.frequency_policy.conflicts／aum_conflicts；
+    這裡只讀、不修資料。同一天同一個衝突只通知一次（daily_state.source_conflict 存簽章）。
+    回傳 (要顯示的行, {代號: 簽章})。
+    """
+    src = (base or {}).get("fetch_sources") if isinstance(base, dict) else None
+    if not isinstance(src, dict):
+        return [], {}
+    seen = state.get("source_conflict") if isinstance(state.get("source_conflict"), dict) else {}
+    lines, sigs = [], {}
+    fp = src.get("frequency_policy") if isinstance(src.get("frequency_policy"), dict) else {}
+    for c in (fp.get("conflicts") or [])[:10]:
+        if not isinstance(c, dict) or not isinstance(c.get("code"), str):
+            continue
+        sig = _conflict_sig(today, c)
+        if seen.get(c["code"]) == sig:
+            continue
+        lines.append("• 配息頻率 %s %s：保留 %s（%s）；另有 %s（%s）不一致 → 未覆蓋，請人工確認"
+                     % (c["code"], c.get("name", ""), c.get("chosen"), c.get("chosen_source"),
+                        c.get("other"), c.get("other_source")))
+        sigs[c["code"]] = sig
+    for c in (src.get("aum_conflicts") or [])[:10]:
+        if not isinstance(c, dict) or not isinstance(c.get("code"), str):
+            continue
+        sig = _conflict_sig(today, c)
+        if seen.get(c["code"]) == sig:
+            continue
+        lines.append("• 規模 %s：MIS %.1f 億 vs 兆豐 emega %.1f 億（差 %.2f%%）→ 保留 MIS、未覆蓋"
+                     % (c["code"], c.get("mis_scale", 0) / 1e8, c.get("emega_scale", 0) / 1e8,
+                        c.get("diff_pct", 0)))
+        sigs[c["code"]] = sig
+    return lines, sigs
+
+
 def check_stale_pending(info_map=None, cal_map=None, state=None, today=None, otc_codes=None, otc_checks=None):
     """_YLD_PENDING 是人工維護的清單（2026-09-23 就發現有 8 支滿 1 歲、最久 2.2 年沒人回頭查）。
     所有待公告都依額度輪替查證；STALE_PENDING_DAYS 只控制未解提醒，不延後查證。
@@ -1160,6 +1204,14 @@ def main():
     issues        = list(dist_result_issues)
     updated       = []
     div_alerts    = []
+    # 第 3 批：配息頻率／規模來源不一致（fetch_etf 只記錄、不覆蓋；這裡發 TG，同一天同內容只發一次）
+    try:
+        conflict_lines, conflict_sigs = check_source_conflicts(
+            current_base, state,
+            datetime.datetime.fromtimestamp(_now(), datetime.timezone(datetime.timedelta(hours=8))).date())
+    except Exception as _ce:
+        print("[CONFLICT] 來源衝突檢查失敗（不影響其他檢查）：%s: %s" % (type(_ce).__name__, _ce))
+        conflict_lines, conflict_sigs = [], {}
 
     # ── 1. 報酬率異常（台股 AI 行情 100-230% 屬正常，門檻設 300%）──
     for e in etfs:
@@ -1372,15 +1424,26 @@ def main():
     if note_entries:
         lines.append("ℹ 新進 TOP 100 說明")
         lines.extend(note_entries)
+    if conflict_lines:
+        lines.append("⚠ 資料來源不一致（保留原值、未覆蓋）")
+        lines.extend(conflict_lines)
 
+    _notified_ok = False
     if lines:
         msg = "\n".join(lines)
         ok = notify(msg)
+        _notified_ok = ok is True
         if any(ACK.values()):
             ACK_MESSAGE[0] = msg
             if ok is True:                       # 直接模式：確認送達才寫回執；延後模式（notify＝收集）由 --send-prepared 處理
                 _apply_ack(state, ACK)
                 save_json(DAILY_STATE, state)
+        if _notified_ok and conflict_sigs:
+            # 來源衝突簽章：送出成功才記錄，下輪同一天同內容不再重發
+            state.setdefault("source_conflict", {}).update(conflict_sigs)
+            save_json(DAILY_STATE, state)
+    elif conflict_sigs:
+        print("[CONFLICT] 有來源衝突但本輪沒有其他訊息可送（不應發生）")
     elif any(r['status'] in ('error','queued','amount_pending') for r in yield_checks.values()):
         print('[PENDING] 官方殖利率查證尚未完成，留待下輪；本輪無需即時通知，不宣稱全部恢復')
     elif not active_coverage['complete'] or any(active_coverage['counts'].get(s, 0) for s in ('missing_adapter','missing_output','missing_display_rows')):

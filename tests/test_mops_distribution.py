@@ -340,3 +340,113 @@ class MarketRowTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
+
+
+# ── 第 3 批順手強化：COMP 格式放寬／清單跳過計數／_meta 契約 ──────────────
+
+class CompWidthTest(unittest.TestCase):
+    """第一金投信 COMP=5801（4 位數）、ETN COMP=000980（6 位數）都是真實按鈕格式。"""
+
+    def test_detail_request_accepts_non_a_comp(self):
+        base = dict(md.parse_list(fixture("list_20261212.html"))[0])
+        for comp in ("A00041", "5801", "000980", "AB12"):
+            url, params = md.detail_request(dict(base, comp=comp, action=md.DETAIL_AJAX))
+            self.assertEqual(params["COMP"], comp)
+
+    def test_detail_request_rejects_bad_comp(self):
+        base = dict(md.parse_list(fixture("list_20261212.html"))[0])
+        for comp in ("", "123", "123456789", "A00-41"):
+            with self.assertRaises(ValueError):
+                md.detail_request(dict(base, comp=comp, action=md.DETAIL_AJAX))
+
+
+def _mops_entry(comp="5801"):
+    return {
+        "code": "00840B", "name": "凱基IG精選15+",
+        "ex_dividend_date": "2026-12-16", "pay_date": "2027-01-13", "amount": 0.13,
+        "amount_source": md.ACTUAL_SOURCE,
+        "mops_evidence": {
+            "identity": {"code": "00840B", "name": "凱基IG精選15+", "market": "otc"},
+            "url": md.DETAIL_AJAX, "sha256": "a" * 64,
+            "request_params": {"step": "2", "firstin": "1", "colorchg": "1", "TYPEK": "pub",
+                               "SKIND": "F", "COMP": comp, "DATE1": "20261201", "SEQ_NO": "9"},
+            "announced_date": "2026-12-01", "seq": 9, "stage": "actual",
+            "checked_at": "2026-12-12T08:00:00+08:00",
+            "record_date": None, "cash_publish_date": None,
+        },
+    }
+
+
+class CompContractTest(unittest.TestCase):
+    def test_calendar_contract_accepts_5801_and_etn_comp(self):
+        for comp in ("A00041", "5801", "000980"):
+            self.assertIsNone(md.mops_calendar_problem("00840B", _mops_entry(comp)))
+
+    def test_calendar_contract_rejects_bad_comp(self):
+        for comp in ("123", "123456789", "a00041"):
+            self.assertIsNotNone(md.mops_calendar_problem("00840B", _mops_entry(comp)))
+
+
+class ListSkipCountTest(unittest.TestCase):
+    def test_rows_with_broken_button_are_counted_and_explained(self):
+        doc = fixture("list_20261212.html").replace("document.fm1.COMP.value='" + "A00041" + "';",
+                                                    "document.fm1.COMP.value='" + "A00041" + "'", 1)
+        stats = {}
+        rows = md.parse_list(doc, stats)
+        self.assertEqual(stats["rows"], len(rows))
+        self.assertGreaterEqual(stats["skipped"], 1)
+        self.assertIn("button_html_unmatched", stats["reasons"])
+
+    def test_skips_are_reported_in_fetch_round_attempts(self):
+        doc = fixture("list_20261212.html").replace("document.fm1.COMP.value='" + "A00041" + "';",
+                                                    "document.fm1.COMP.value='" + "A00041" + "'", 1)
+        result = md.fetch_round({"00840B"}, TODAY, get=lambda url, params: doc.encode("utf-8"))
+        first = result["attempts"][0]
+        self.assertGreaterEqual(first.get("skipped", 0), 1)
+        self.assertIn("button_html_unmatched", first.get("skip_reasons", {}))
+        self.assertEqual(result["meta"]["list_skipped"], first["skipped"])
+
+
+def _valid_calendar():
+    return {
+        "_meta": {
+            "identity": {"source": "SITCA 投信投顧公會 ETF 基本資料月報", "requests": 1,
+                         "attempts": [{"url": "https://www.sitca.org.tw/x", "status": "received"}],
+                         "report_month": "202610", "report_updated": "2026-11-13",
+                         "codes": 348, "verified": 200, "absent": 100, "conflict": 48, "mismatch": []},
+            "mops_round": {"ok": True, "list_requests": 1, "list_request_limit": 2,
+                           "detail_requests": 2, "detail_limit": 4, "queue": 5, "attempted": [],
+                           "carried": ["00840B"], "events": [[None, "list_failed", "x"]],
+                           "attempts": [{"url": md.LIST_AJAX, "status": "received", "rows": 8}]},
+            "mops_checked": {"00840B": [20261201, 9]},
+        },
+        "etfs": {"00840B": {"name": "凱基IG精選15+", "ex_dividend_date": "2026-12-16", "amount": 0.13}},
+    }
+
+
+class CalendarMetaContractTest(unittest.TestCase):
+    def test_valid_meta_passes(self):
+        json_safe.validate_dividend_calendar(_valid_calendar())
+
+    def test_old_calendar_without_new_meta_blocks_still_passes(self):
+        obj = _valid_calendar()
+        obj["_meta"] = {"last_updated": "2026-12-11"}
+        json_safe.validate_dividend_calendar(obj)
+
+    def test_identity_block_is_checked(self):
+        obj = _valid_calendar()
+        obj["_meta"]["identity"]["requests"] = 3
+        with self.assertRaises(json_safe.DataInvalid):
+            json_safe.validate_dividend_calendar(obj)
+
+    def test_mops_round_limit_cannot_be_raised(self):
+        obj = _valid_calendar()
+        obj["_meta"]["mops_round"]["detail_limit"] = 5
+        with self.assertRaises(json_safe.DataInvalid):
+            json_safe.validate_dividend_calendar(obj)
+
+    def test_mops_checked_format_is_checked(self):
+        obj = _valid_calendar()
+        obj["_meta"]["mops_checked"] = {"00840B": ["20261201", 9]}
+        with self.assertRaises(json_safe.DataInvalid):
+            json_safe.validate_dividend_calendar(obj)

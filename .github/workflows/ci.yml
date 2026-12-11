@@ -92,6 +92,11 @@ jobs:
             tests/test_kgi_incident.py
             tests/test_schdr_00419A.py
             tests/test_mops_distribution.py
+            tests/test_mis_all_etf.py
+            tests/test_frequency_policy.py
+            tests/test_yield_selfcalc.py
+            tests/test_finmind_dividend.py
+            tests/test_source_conflicts.py
           "
           for t in $tests; do
             echo "::group::pytest $t"
