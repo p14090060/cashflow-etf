@@ -10,7 +10,7 @@ import urllib.request
 from html.parser import HTMLParser
 
 BASE = "https://www.twse.com.tw"
-UNKNOWN = (None, "", "?", "不明")
+UNKNOWN = (None, "", "?", "不明", "待確認")   # 第 3 批：待確認＝官方鏈查不到，與未知同義
 
 
 class Rows(HTMLParser):
@@ -1720,7 +1720,7 @@ def adopt_result_identity(info_map, code, name, row_frequency, statement, today,
     if s_ != "verified":
         return None
     known = known_policy(code, meta) if isinstance(meta, dict) else None
-    if isinstance(meta, dict) and meta.get("frequency") not in (None, "", "不明"):
+    if isinstance(meta, dict) and meta.get("frequency") not in UNKNOWN:
         if known is None or known != freq:
             return None
         new = dict(meta); new["policy_source"] = dict(d, checked_at=now_iso)

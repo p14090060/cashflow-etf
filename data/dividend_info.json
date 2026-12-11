@@ -3599,7 +3599,7 @@
     },
     "00416A": {
       "name": "主動台新臺灣中小",
-      "frequency": "季配",
+      "frequency": "待確認",
       "months": [],
       "avg_dividend_per_share": null,
       "_todo": true
@@ -3715,7 +3715,7 @@
     },
     "00413A": {
       "name": "主動玉山關鍵科技",
-      "frequency": "季配",
+      "frequency": "待確認",
       "months": [],
       "avg_dividend_per_share": null,
       "_todo": true,
@@ -3723,7 +3723,7 @@
     },
     "00418A": {
       "name": "主動復華台灣新星",
-      "frequency": "不配息",
+      "frequency": "待確認",
       "months": [],
       "avg_dividend_per_share": null,
       "_todo": true,
@@ -3741,7 +3741,7 @@
     },
     "00420A": {
       "name": "主動野村亞洲科技",
-      "frequency": "半年配",
+      "frequency": "待確認",
       "months": [],
       "avg_dividend_per_share": null,
       "_todo": true,
@@ -3750,7 +3750,7 @@
     },
     "009833": {
       "name": "野村韓國科技30",
-      "frequency": "半年配",
+      "frequency": "待確認",
       "months": [],
       "avg_dividend_per_share": null,
       "_todo": true,
@@ -3961,6 +3961,106 @@
           }
         ],
         "checked_at": "2026-12-10T15:22:26.067453+08:00"
+      }
+    },
+    "009814": {
+      "name": "富邦標普500",
+      "months": [],
+      "avg_dividend_per_share": null,
+      "_todo": true,
+      "frequency": "季配",
+      "policy_source": {
+        "kind": "sitca_etf_statement",
+        "code": "009814",
+        "frequency": "季配",
+        "report_month": "202610",
+        "report_updated": "2026-11-13",
+        "url": "https://www.sitca.org.tw/ROC/SITCA_ETF/etf_statement2.aspx?txtR1=0&txtYM=202610",
+        "sha256": "d152e683e3f9b0562a98c96d1dc30bae2218257fcd438ebae1e2043d26180db9",
+        "short_name": "富邦標普500",
+        "full_name": "富邦美國傘型基金之富邦標普500 ETF基金",
+        "classification": "不分級別/分配(季配)",
+        "checked_at": "2026-12-12T04:00:00+08:00"
+      }
+    },
+    "00986D": {
+      "name": "主動復華金融債息",
+      "months": [],
+      "avg_dividend_per_share": null,
+      "_todo": true,
+      "frequency": "月配",
+      "policy_source": {
+        "kind": "sitca_etf_statement",
+        "code": "00986D",
+        "frequency": "月配",
+        "report_month": "202610",
+        "report_updated": "2026-11-13",
+        "url": "https://www.sitca.org.tw/ROC/SITCA_ETF/etf_statement2.aspx?txtR1=0&txtYM=202610",
+        "sha256": "d152e683e3f9b0562a98c96d1dc30bae2218257fcd438ebae1e2043d26180db9",
+        "short_name": "主動復華金融債息",
+        "full_name": "復華全球金融債券入息主動式ETF基金",
+        "classification": "不分級別/分配(月配)",
+        "checked_at": "2026-12-12T04:00:00+08:00"
+      }
+    },
+    "009813": {
+      "name": "貝萊德標普卓越50",
+      "months": [],
+      "avg_dividend_per_share": null,
+      "_todo": true,
+      "frequency": "半年配",
+      "policy_source": {
+        "kind": "sitca_etf_statement",
+        "code": "009813",
+        "frequency": "半年配",
+        "report_month": "202610",
+        "report_updated": "2026-11-13",
+        "url": "https://www.sitca.org.tw/ROC/SITCA_ETF/etf_statement2.aspx?txtR1=0&txtYM=202610",
+        "sha256": "d152e683e3f9b0562a98c96d1dc30bae2218257fcd438ebae1e2043d26180db9",
+        "short_name": "貝萊德標普卓越50",
+        "full_name": "貝萊德iShares安碩標普500卓越50 ETF基金",
+        "classification": "不分級別/分配(半年配)",
+        "checked_at": "2026-12-12T04:00:00+08:00"
+      }
+    },
+    "0057": {
+      "name": "富邦摩台",
+      "months": [],
+      "avg_dividend_per_share": null,
+      "_todo": true,
+      "frequency": "年配",
+      "policy_source": {
+        "kind": "sitca_etf_statement",
+        "code": "0057",
+        "frequency": "年配",
+        "report_month": "202610",
+        "report_updated": "2026-11-13",
+        "url": "https://www.sitca.org.tw/ROC/SITCA_ETF/etf_statement2.aspx?txtR1=0&txtYM=202610",
+        "sha256": "d152e683e3f9b0562a98c96d1dc30bae2218257fcd438ebae1e2043d26180db9",
+        "short_name": "富邦摩台",
+        "full_name": "富邦台灣ETF傘型基金之富邦台灣摩根指數股票型基金",
+        "classification": "不分級別/分配(年配)",
+        "checked_at": "2026-12-12T04:00:00+08:00"
+      }
+    },
+    "00660": {
+      "name": "元大歐洲50",
+      "months": [],
+      "avg_dividend_per_share": null,
+      "_todo": true,
+      "frequency": "年配",
+      "policy_source": {
+        "kind": "sitca_etf_statement",
+        "code": "00660",
+        "frequency": "年配",
+        "report_month": "202610",
+        "report_updated": "2026-11-13",
+        "url": "https://www.sitca.org.tw/ROC/SITCA_ETF/etf_statement2.aspx?txtR1=0&txtYM=202610",
+        "sha256": "d152e683e3f9b0562a98c96d1dc30bae2218257fcd438ebae1e2043d26180db9",
+        "short_name": "元大歐洲50",
+        "full_name": "元大歐洲50基金",
+        "classification": "不分級別/分配(年配)",
+        "checked_at": "2026-12-12T04:00:00+08:00"
       }
     }
   },

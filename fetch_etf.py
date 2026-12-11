@@ -10,6 +10,10 @@ import yield_comparison as _yield_cmp   # noqa: E402  殖利率排行比較資�
 import official_frequency as _official   # noqa: E402  D-068：官方政策證據／待公告解除的單一驗證規則
 import price_unit as _price_unit   # noqa: E402  00662 incident：歷史單位不一致 → 指標／訊號如實 null（待確認）
 import finmind_source as _fm_src   # noqa: E402  2026-12-08 第1批：FinMind 整表來源層（快取橋接歷史價／逐來源紀錄）
+import finmind_dividend as _fm_div   # noqa: E402  2026-12-08 第3批：FinMind 除權息整表（實際配息事件快取）
+import mis_all_etf as _mis_etf       # noqa: E402  第3批：TWSE MIS all_etf.txt（淨值／單位數／溢價／規模）
+import frequency_policy as _freq_policy   # noqa: E402  第3批：官方優先的配息頻率鏈（不再推測）
+import yield_selfcalc as _yld_calc   # noqa: E402  第3批：殖利率自算（近一年實際／年化）
 
 # Windows 本機主控台常是 cp950，print() 遇到 ✓/⚠ 等符號會 UnicodeEncodeError 整支腳本崩潰
 # （GitHub Actions 的 Ubuntu 預設 UTF-8 不受影響，但本機手動執行會中招，2026-07-08 發現）
@@ -22,6 +26,10 @@ except Exception:
 # 20:00 夜間輪（fetch-evening.yml，PO 2026-12-08 拍板）：唯一打 FinMind 整表更新價格快取的輪次
 # （實測 Price 16:45、PriceAdj 19:45 才補齊，所以排 20:00）；09:00／15:00 日間輪只讀快取。
 EVENING_MODE = ("--evening" in sys.argv[1:]) or os.environ.get("ETF_EVENING") == "1"
+
+# 台北「今天」（所有資料日判定共用同一個時間點，避免跨午夜不一致）
+_NOW_TW = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=8)))
+_TODAY_TW = _NOW_TW.date()
 
 
 def _fm_summary():
@@ -272,7 +280,10 @@ DIV_FREQ = {
     "00923":"季配", "00926":"半年配","00932":"季配",
     "00947":"季配", "00692":"季配", "00701":"半年配",
     "00733":"季配", "00735":"年配", "00690":"半年配",
-    "009816":"不配息","009819":"年配","009820":"年配","009813":"不配息","009824":"季配",
+    # 009813 2026-12-12 官方查證＝半年配（證交所 ETF e添富「ETF配息頻率/次數：半年配息」＋
+    # 貝萊德官網「收益分配 半年」）；原本寫「不配息」是錯的，會讓它在首頁價格區被直接排除、
+    # 殖利率也不用半年配年化。人工確認表見 scripts/frequency_policy.py（附來源）。
+    "009816":"不配息","009819":"年配","009820":"年配","009813":"半年配","009824":"季配",
     "009825":"年配",   # 聯邦美國金融創新，公開說明書：「年配。於收益評價日(即每年十二月之最後一個日曆日)之本基金淨資產價值進行收益分配之評價」
     "009823":"季配",   # 群益標普500，收益評價月 1/4/7/10、除息月 2/5/8/11
     "009815":"半年配",   # 大華美國MAG7+，評價日 3 月／9 月最後一個日曆日
@@ -305,7 +316,10 @@ DIV_FREQ = {
     "00941":"不配息", "00949":"年配",   "00954":"年配",
     "00965":"年配",   "009800":"年配",  "009812":"不配息",
     # 不定期/實質不配息（歷史幾乎無配）
-    "0057":"不配息", "00660":"不配息", "00407A":"不配息",
+    # 0057／00660 2026-12-12 官方查證：**頻率是年配**（0057 每年 6/30 評價、00660 每年 9/30 評價），
+    # 但 2026 年評價結果「不予分配」＝金額端沒有錢，不是「頻率不配息」。頻率與金額分開寫，金額不猜。
+    # 人工確認表（附證交所公告來源）見 scripts/frequency_policy.py。
+    "0057":"年配", "00660":"年配", "00407A":"不配息",
     "00763U":"不配息",  # 期貨型銅 ETF，結構上不配息（2026-05-25 確認）
     "0061":  "不配息",  # 元大寶滬深，CSI300 不分配（多源查無配息紀錄，2026-05-25）
     "006206":"不配息",  # 元大上證50，無配息政策（2026-05-25）
@@ -326,67 +340,131 @@ def fetch_div_freq_twse(code):
     print("[FREQ] %s official policy unresolved: %s" % (code, result.get("reason")))
     return None
 
-# 名稱關鍵字對應配息頻率
-_NAME_FREQ = [
-    (["月月配", "月配"], "月配"),
-    (["季配"],           "季配"),
-    (["半年配"],         "半年配"),
-    (["年配"],           "年配"),
-]
+# 名稱關鍵字**不再是頻率來源**：PO 2026-12-08 拍板「官方優先、不再推測」，名稱含「月配／季配」
+# 只是商品文案，不是官方政策。detect_div_freq 只走下方官方鏈；名稱不再參與判讀。
 
-def detect_div_freq(tk, code, name="", hist_days=0):
-    """優先查 dividend_info.json（已確認）→ 手動表 → 名稱關鍵字 → TWSE API → yfinance 推算"""
-    # 0. dividend_info.json 已確認（_todo:false）優先
-    confirmed = _CONFIRMED_FREQ.get(code)
-    if confirmed:
-        return confirmed
-    # 0b. D-068：dividend_info 已驗證的官方政策證據（例：發行人文件明確不分配收益）
-    evidenced = _EVIDENCE_FREQ.get(code)
-    if evidenced:
-        return evidenced
-    # 1. 手動維護表
-    manual = DIV_FREQ.get(code)
-    if manual:
-        return manual
-    # 2. 名稱關鍵字（直接含月配/季配等字樣）
-    for keywords, freq in _NAME_FREQ:
-        if any(kw in name for kw in keywords):
-            return freq
-    # 3. TWSE ETF_SEARCH 頁面文字
-    twse = fetch_div_freq_twse(code)
-    if twse:
-        return twse
-    # 4. yfinance 股利歷史（拉長到 3 年）
+# 第 3 批：配息頻率官方鏈的本輪預算與衝突紀錄（衝突只記錄、不覆蓋；daily_check 發 TG）
+_TPEX_FREQ_BUDGET = 4        # 上櫃新檔 TPEx etfProduct：每輪最多 4 檔（單純 GET，非公告閱讀）
+_TWSE_FREQ_BUDGET = 1        # 上市新檔 TWSE 公告：每輪最多 1 檔（resolve_frequency 內部上限 1 搜尋＋3 篇，
+                             # 維持 ETFortune 每輪 4 篇的上限；SITCA 月報會接手大多數新檔）
+_FREQ_CONFLICTS = []
+_AUM_CONFLICTS = []
+_FREQ_STATS = {"manual": 0, "dividend_info": 0, "sitca": 0, "tpex_requests": 0, "twse_requests": 0,
+               "unresolved": 0, "pending": []}
+
+
+def _record_freq_conflict(code, name, chosen, chosen_source, other, other_source):
+    """來源不一致：保留高優先來源的值、不覆蓋；同一個衝突只記一次。"""
+    row = {"code": code, "name": name, "chosen": chosen, "chosen_source": chosen_source,
+           "other": other, "other_source": other_source}
+    key = (code, chosen, other, chosen_source, other_source)
+    if not any((c["code"], c["chosen"], c["other"], c["chosen_source"], c["other_source"]) == key
+               for c in _FREQ_CONFLICTS):
+        _FREQ_CONFLICTS.append(row)
+        print("[FREQ-CONFLICT] %s %s：保留 %s（%s），另有 %s（%s）不一致 → 不覆蓋、發 TG"
+              % (code, name, chosen, chosen_source, other, other_source))
+
+
+def _sitca_frequency(code, name):
+    """SITCA ETF 基本資料月報（本輪只讀一次全表）：回 {"frequency", "report_month", "detail"} 或 None。"""
+    st = globals().get("_SITCA")
+    if not st:
+        return None
     try:
-        import pandas as _pd
-        divs = tk.dividends
-        if len(divs) == 0:
-            # D-062：沒有配息歷史不等於「不配息」（可能尚未首次配息、資料源缺漏）。
-            # 前面的已核靜態／人工表／名稱／官方政策都沒有結果時一律回「不明」，
-            # 不論交易天數多長；確認不配息只能來自上述可信來源。
-            return "不明"
-        cutoff = _pd.Timestamp.now(tz='UTC') - _pd.Timedelta(days=1095)
-        recent = divs[divs.index > cutoff]
-        n = len(recent)
-        if n >= 1:
-            # 2026-09-05 修正：原本純看 3 年內配息「筆數」（n>=3 → 半年配、
-            # n>=5 → 季配），但年配 ETF 只要有 3 年歷史就必然有 3 筆，
-            # 必被誤判（實例 00917 中信特選金融，三年都在 1 月配息卻被判半年配，
-            # 導致前端出現不存在的「9/21 除息」）。
-            # 改用「一年配幾次」判斷：實際涵蓋年數算平均次數，再用「配息落在
-            # 幾個不同月份」交叉驗證，兩個訊號取較保守（次數少）的那個。
-            span_days = (recent.index[-1] - recent.index[0]).days
-            per_year  = n / max(span_days / 365.0, 1.0)
-            months    = len({d.month for d in recent.index})
-            est       = min(per_year, months)
-            if est >= 10:  return "月配"
-            if est >= 5:   return "雙月配"
-            if est >= 3:   return "季配"
-            if est >= 1.5: return "半年配"
-            return "年配"
+        status, freq, detail = _official.sitca_policy(code, name, st, _TODAY_TW)
     except Exception:
-        pass
-    return "不明"
+        return None
+    if status != "verified" or not freq:
+        return None
+    return {"frequency": freq, "report_month": st.get("report_month"), "detail": detail}
+
+
+def _tpex_frequency(code):
+    """上櫃新檔：TPEx ETF 商品資料 API 的明確 dividendInfo（沒有填就不推測）。有預算上限。"""
+    global _TPEX_FREQ_BUDGET
+    if _TPEX_FREQ_BUDGET <= 0:
+        return None
+    _TPEX_FREQ_BUDGET -= 1
+    _FREQ_STATS["tpex_requests"] += 1
+    try:
+        r = _freq_policy.resolve_tpex_frequency(code)
+    except Exception:
+        return None
+    return r if r.get("status") == "verified" else None
+
+
+def _twse_new_listing_frequency(code):
+    """上市新檔：TWSE ETFortune 政策公告（既有解析器；每輪最多 1 檔，符合公告閱讀上限）。"""
+    global _TWSE_FREQ_BUDGET
+    if _TWSE_FREQ_BUDGET <= 0:
+        return None
+    _TWSE_FREQ_BUDGET -= 1
+    _FREQ_STATS["twse_requests"] += 1
+    return fetch_div_freq_twse(code)
+
+
+def detect_div_freq(code, name="", new_listing=False, listing_date=None):
+    """官方優先的配息頻率鏈（回 (來源, 頻率, 證據)）。
+
+    1. 人工確認表（附來源；scripts/frequency_policy.py）
+    2. dividend_info 已核（_todo:false）／已驗官方證據 → 既有已公告的靜態核實
+    3. 舊手動表 DIV_FREQ（人工維護、無逐筆來源；視為第一層人工表）
+    4. SITCA ETF 基本資料月報整表（本輪一次讀全表）
+    5. 上櫃新檔 TPEx etfProduct／上市新檔 TWSE 公告（只對新檔、有預算）
+    6. 都查不到 →「待確認」（不再用 yfinance 配息筆數推測）
+    任何兩層不一致：保留高優先值、記錄衝突（不覆蓋），由 daily_check 發 TG。
+    """
+    found = []
+    m = _freq_policy.manual_frequency(code)
+    if m:
+        found.append((_freq_policy.MANUAL_SOURCE, m["frequency"], m))
+    conf = _CONFIRMED_FREQ.get(code)
+    if conf:
+        found.append((_freq_policy.DIVIDEND_INFO_SOURCE, conf, None))
+    evden = _EVIDENCE_FREQ.get(code)
+    if evden:
+        found.append((_freq_policy.DIVIDEND_INFO_EVIDENCE_SOURCE, evden, None))
+    legacy = DIV_FREQ.get(code)
+    if legacy:
+        found.append((_freq_policy.LEGACY_SOURCE, legacy, None))
+
+    chosen = found[0] if found else None
+    # 注意：found 內各層（人工確認表／dividend_info／舊手動表）都是「既有人工資料」，
+    # 彼此不一致時照上面順序取第一個（決定性、不覆蓋），不逐筆發 TG——實測三張表有 18 處
+    # 歷史不一致，全部通報會變成雜訊。真正要通報的是「本輪新讀到的官方來源」與既有值不一致，
+    # 也就是下面的 SITCA 月報；新檔官方公告只在既有值全空時才查，不會互相衝突。
+
+    sitca = _sitca_frequency(code, name)
+    if sitca:
+        if chosen is None:
+            chosen = (_freq_policy.SITCA_SOURCE, sitca["frequency"], sitca)
+        elif sitca["frequency"] != chosen[1]:
+            _record_freq_conflict(code, name, chosen[1], chosen[0], sitca["frequency"], _freq_policy.SITCA_SOURCE)
+
+    if chosen:
+        src, freq, detail = chosen
+        if src in (_freq_policy.MANUAL_SOURCE, _freq_policy.LEGACY_SOURCE):
+            _FREQ_STATS["manual"] += 1
+        elif src.startswith("dividend_info"):
+            _FREQ_STATS["dividend_info"] += 1
+        elif src == _freq_policy.SITCA_SOURCE:
+            _FREQ_STATS["sitca"] += 1
+        return src, freq, detail
+
+    # 第 3 層：只對「上市未滿一年」的新檔查官方；不擴大到全池，也不碰公告閱讀上限
+    if new_listing and not code.endswith("B") and not code.endswith("D"):
+        if code in TWO_CODES:
+            tpex = _tpex_frequency(code)
+            if tpex:
+                return _freq_policy.TPEX_SOURCE, tpex["frequency"], tpex
+        else:
+            twse = _twse_new_listing_frequency(code)
+            if twse:
+                return _freq_policy.TWSE_SOURCE, twse, None
+
+    _FREQ_STATS["unresolved"] += 1
+    _FREQ_STATS["pending"].append(code)
+    return _freq_policy.UNRESOLVED_SOURCE, _freq_policy.PENDING, None
 
 # 配息資料 fallback（yfinance 抓不到時才用）
 DIV_DAYS = {
@@ -1382,29 +1460,11 @@ _TWSE_PRICE_DATE, _TWSE_OFFICIAL_CLOSES, _TWSE_OFFICIAL_ROWS = fetch_twse_offici
 _TPEX_DATE, _TPEX_OFFICIAL_ROWS = fetch_tpex_official_rows()
 _twse_override_count = 0
 
-def fetch_nav_twse(code):
-    try:
-        clean = ''.join(c for c in code if c.isdigit())
-        r = requests.get(
-            f"https://www.twse.com.tw/fund/ETF_SEARCH?response=json&etfNo={clean}",
-            timeout=6, headers={"User-Agent": "Mozilla/5.0"}
-        )
-        d = r.json()
-        if d.get("stat") == "OK" and d.get("data"):
-            for row in d["data"]:
-                for cell in reversed(row):
-                    try:
-                        val = float(str(cell).replace(",", ""))
-                        if 1 < val < 10000:
-                            return val
-                    except Exception:
-                        pass
-    except Exception:
-        pass
-    return None
+# 淨值／溢價已於第 3 批改讀 TWSE MIS all_etf.txt（scripts/mis_all_etf.py）；舊 ETF_SEARCH 端點
+# （https://www.twse.com.tw/fund/ETF_SEARCH）已失效，不再保留呼叫路徑。
 
 # ══════════════════════════════════════════════════════════════
-# 資產規模：兆豐證券 ETF 專區（www.emega.com.tw）
+# 資產規模：兆豐證券 ETF 專區（www.emega.com.tw）——第 3 批起降為備援
 #   yfinance 的 fast_info.market_cap 對台股 ETF 永遠回 0，所以 aum 長年是 0
 #   （203 檔全部 0）。emega 的 api/etf 一次給 358 檔的「資產規模億」，
 #   2026-10-02 實測可補 202/203。
@@ -1460,14 +1520,10 @@ INSUFFICIENT = "insufficient_history"
 
 
 def _div_freq_offline(code, name):
-    """只讀已確認／已驗官方政策／手動表／名稱，不發請求；查不到回「不明」。"""
-    f = _CONFIRMED_FREQ.get(code) or _EVIDENCE_FREQ.get(code) or DIV_FREQ.get(code)
-    if f:
-        return f
-    for keywords, freq in _NAME_FREQ:
-        if any(kw in name for kw in keywords):
-            return freq
-    return "不明"
+    """只讀已確認／已驗官方政策／人工表，不發請求、不推測；查不到回「待確認」。"""
+    m = _freq_policy.manual_frequency(code)
+    f = (m or {}).get("frequency") or _CONFIRMED_FREQ.get(code) or _EVIDENCE_FREQ.get(code) or DIV_FREQ.get(code)
+    return f or _freq_policy.PENDING
 
 
 # 2026-11-25 正式事故（run 45564803347）：上市 ISIN IncompleteRead、上櫃 502，資格依最後有效證據保留 206 檔，
@@ -1549,6 +1605,8 @@ def history_fallback(code, name, curated):
         return None, "上市日或官方日期不合法"
     if d_list > d_off:
         return None, "上市日 %s 晚於官方收盤日 %s（尚未上市）" % (ld, off_iso)
+    _mr = (globals().get("_MIS_ETFS") or {}).get(code)
+    _aum = float((_mr or {}).get("scale") or 0) or float(EMEGA_AUM.get(code, 0) or 0)
     entry = {
         "code": code, "name": name, "curated": curated, "otc": otc,
         "hist_source": "twse_official",   # 歷史不足保留路徑：價格來自官方收盤證據，無日線歷史
@@ -1559,7 +1617,12 @@ def history_fallback(code, name, curated):
         "ret5d": None, "ret1m": None, "ret1y": None, "ret_months": [None] * 6,
         "new_listing": (d_off - d_list).days < 365,
         "avg_vol": None, "cur_vol": float(vs), "vol_ratio": None, "heat": None, "score_cont": None,
-        "aum": safe(float(EMEGA_AUM.get(code, 0) or 0)), "div_freq": _div_freq_offline(code, name),
+        "aum": safe(_aum), "aum_source": "mis_all_etf" if (_mr or {}).get("scale") else ("emega" if _aum else None),
+        "div_freq": _div_freq_offline(code, name),
+        "div_freq_source": _freq_policy.UNRESOLVED_SOURCE,
+        "nav": safe((_mr or {}).get("nav"), default=None) if _mr else None,
+        "premium": safe((_mr or {}).get("premium"), default=None) if _mr else None,
+        "yld_trailing": None, "yld_source": None,
         "price_date": off_iso, "price_prev": None, "official_close": off,
         "indicator_status": INSUFFICIENT, "listing_date": ld,
     }
@@ -2120,6 +2183,8 @@ EMEGA_AUM = fetch_emega_aum()
 # ── FinMind 整表來源層（2026-12-08 第1批，PO 拍板）──────────────────────────
 # 夜間（20:00）輪用整表下載更新價格快取（.finmind/，不進 git；Actions 由 actions/cache 保存）；
 # 日間輪只讀快取。這一層任何失敗只降級（逐檔 yfinance 備援＋逐來源紀錄標明），不得中斷主抓取。
+# ⚠ 這一段一定要排在下面 MIS／SITCA／配息整表的 record_source 之前：FinMindSource.refresh()
+#   會 reset_log() 清空逐來源紀錄，先記的會被洗掉。
 _FM = None
 try:
     _FM = _fm_src.FinMindSource(evening=EVENING_MODE, codes={c for c, _ in ALL_ETFS},
@@ -2129,6 +2194,72 @@ except Exception as _fm_e:
     print("::warning::[FINMIND] 來源層初始化失敗，本輪歷史價全部降 yfinance 備援：%s: %s"
           % (type(_fm_e).__name__, _fm_e))
     _FM = None
+
+# ── 第 3 批：TWSE MIS all_etf.txt 整表（淨值／發行單位數／溢價／規模）──────────
+# 舊 ETF_SEARCH 端點已失效（2026-12-08 拍板改讀 MIS all_etf.txt）。一次抓全市場；
+# 失敗只降級（nav／premium 如實 null、規模降 emega 備援），不中斷主抓取。
+_MIS_ETFS, _MIS_STATS, _MIS_ERR = _mis_etf.fetch_all_etf()
+_MIS_DATE = next(iter(_MIS_ETFS.values()))["date"] if _MIS_ETFS else None
+_fm_src.record_source("mis_all_etf", status="fail" if _MIS_ERR else "ok",
+                      rows=len(_MIS_ETFS), date=_MIS_DATE,
+                      skipped=_MIS_STATS.get("skipped", 0),
+                      reason=_MIS_ERR or (("跳過 %d 列：%s" % (_MIS_STATS.get("skipped"),
+                            _MIS_STATS.get("reasons"))) if _MIS_STATS.get("skipped") else None))
+if _MIS_ERR:
+    print("::warning::[MIS] all_etf.txt 抓取失敗，本輪淨值／溢價從缺、規模降 emega 備援：%s" % _MIS_ERR)
+else:
+    print("[MIS] all_etf.txt：%d 檔（群組 %d、列 %d、跳過 %d）"
+          % (len(_MIS_ETFS), _MIS_STATS.get("groups", 0), _MIS_STATS.get("rows", 0),
+             _MIS_STATS.get("skipped", 0)))
+
+# ── 第 3 批：配息頻率官方鏈的第 2 層——SITCA ETF 基本資料月報（本輪只讀一次全表）──
+# 最多 2 個請求（上月→前一月）；失敗只降級（下一層才查新檔官方公告），不影響其他欄位。
+_SITCA = None
+_SITCA_ATTEMPTS = []
+try:
+    _SITCA, _SITCA_ATTEMPTS = _official.load_sitca(_TODAY_TW)
+except Exception as _se:
+    print("::warning::[FREQ] SITCA 月報載入例外：%s: %s" % (type(_se).__name__, _se))
+_fm_src.record_source("sitca_etf_statement", status="ok" if _SITCA else "fail",
+                      report_month=(_SITCA or {}).get("report_month"),
+                      codes=len((_SITCA or {}).get("rows") or {}),
+                      attempts=len(_SITCA_ATTEMPTS),
+                      reason=None if _SITCA else "SITCA ETF 基本資料月報本輪不可用（頻率鏈降下一層）")
+
+# ── FinMind 除權息整表（第 3 批）：實際配息事件快取；只有夜間輪更新 ──
+_FMDIV = None
+try:
+    _FMDIV = _fm_div.DividendSource(evening=EVENING_MODE, codes={c for c, _ in ALL_ETFS})
+    _FMDIV.refresh()
+except Exception as _fd_e:
+    print("::warning::[FINMIND] 配息整表來源初始化失敗，本輪殖利率降 ETFortune 備援：%s: %s"
+          % (type(_fd_e).__name__, _fd_e))
+    _FMDIV = None
+if _FMDIV is not None and not _FMDIV.coverage_ok(_TODAY_TW):
+    _div_gaps = _FMDIV.coverage_gaps(_TODAY_TW)
+    print("::warning::[FINMIND] 配息快取近一年有 %d 個缺口（例：%s）→ 這些檔的「近一年」不算完整，"
+          "改用 ETFortune 備援" % (len(_div_gaps), "、".join(_div_gaps[:5])))
+
+# ── 殖利率備援來源（TWSE ETFortune＋TPEx 兩支整批清單，最多 2 個請求）：先抓一次，
+#    迴圈內當 FinMind 配息整表的備援，迴圈後同一份結果用來產 yield_basis（不重抓）。
+_YIELD_TODAY = _TODAY_TW
+try:
+    _YIELD_PREV = {e["code"]: e.get("yield_basis")
+                   for e in json.loads(OUT_BASE.read_text(encoding="utf-8")).get("etfs", [])}
+except Exception:
+    _YIELD_PREV = {}
+_YIELD_SRC, _YIELD_REQS = None, 0
+_YIELD_EVENTS, _YIELD_UNUSABLE = {}, {}
+try:
+    _YIELD_SRC, _YIELD_REQS = _yield_cmp.fetch_sources(_YIELD_TODAY)
+    _YIELD_EVENTS, _YIELD_UNUSABLE, _YIELD_NAME_DIFFS = _yield_cmp.collect_events(
+        (_YIELD_SRC.get("twse") or []) + (_YIELD_SRC.get("tpex") or []),
+        {c: n for c, n in ALL_ETFS}, _yield_cmp.window_start(_YIELD_TODAY), _YIELD_TODAY)
+    print("[YIELD] 整批清單 %d 個請求（FinMind 配息整表的備援；有事件的檔 %d）"
+          % (_YIELD_REQS, len(_YIELD_EVENTS)))
+except Exception as _ye:
+    print("::warning::[YIELD] 備援配息清單本輪失敗（%s: %s），殖利率只用 FinMind 整表" % (type(_ye).__name__, _ye))
+    _YIELD_SRC, _YIELD_EVENTS = None, {}
 
 # 逐來源紀錄：既有 TWSE／TPEx 官方收盤核對來源也進同一份紀錄（哪個來源這一輪掛了要看得到）
 _fm_src.record_source("twse_official_closes", status="ok" if _TWSE_PRICE_DATE else "fail",
@@ -2272,44 +2403,76 @@ for code, name in ALL_ETFS:
             print(f"[SKIP] {code} {name}  avg_vol={avg_vol:.0f} 太低，略過")
             continue
 
-        nav = fetch_nav_twse(code) or round(float(hist["Close"].iloc[-2]), 2)
-        premium = round((price - nav) / nav * 100, 2) if nav > 0 else 0.0
+        # ── 淨值／溢價（第 3 批）：TWSE MIS all_etf.txt；溢價＝MIS 現價對「盤中預估淨值」自算 ──
+        _mis_row = _MIS_ETFS.get(code)
+        if _mis_row:
+            nav = safe(_mis_row["nav"])
+            premium = safe(_mis_row["premium"])
+            _mis_scale = _mis_row["scale"]
+            aum_source = "mis_all_etf"
+        else:
+            nav, premium, _mis_scale, aum_source = None, None, 0, None
 
-        # 規模優先用 emega（yfinance 對台股 ETF 的 market_cap 永遠是 0）
-        aum = float(EMEGA_AUM.get(code, 0) or 0)
-        yld = 0.0
+        # 規模：MIS 單位數×前日淨值為主；兆豐證券 emega 降備援。兩邊都有且差 >10% → 警報（保留 MIS、不覆蓋）。
+        aum = float(_mis_scale or 0)
+        _emega = float(EMEGA_AUM.get(code, 0) or 0)
+        if aum > 0 and _emega > 0:
+            _aum_c = _mis_etf.aum_conflict(code, aum, _emega)
+            if _aum_c:
+                _AUM_CONFLICTS.append(_aum_c)
+                print("[AUM-CONFLICT] %s %s：MIS %.0f 億 vs emega %.0f 億（差 %.2f%%）→ 保留 MIS、發 TG"
+                      % (code, name, aum / 1e8, _emega / 1e8, _aum_c["diff_pct"]))
+        if not aum and _emega:
+            aum, aum_source = _emega, "emega"
         if not aum:
             try:
                 info = tk.fast_info
                 aum = safe(getattr(info, "market_cap", 0) or 0)
+                aum_source = "yfinance" if aum else None
             except Exception:
-                pass
-        import pandas as _pd
-        # 官方歷史已核過同一批分配事件，不再回頭要求壞掉的Yahoo事件來源。
+                aum_source = None
+
+        yld = 0.0
+        # 官方歷史已核過同一批分配事件，不再回頭要求壞掉的 Yahoo 事件來源。
         divs = hist.loc[hist["Dividends"] > 0, "Dividends"] if hist.attrs.get("twse_history") else tk.dividends
 
-        # 先偵測配息頻率，殖利率年化計算需要用到
-        div_freq = detect_div_freq(tk, code, name, hist_days=len(hist))
+        # ── 配息頻率：官方優先、不再推測（人工表→dividend_info→舊手動表→SITCA→新檔官方公告→待確認）──
+        div_freq_source, div_freq, _freq_detail = detect_div_freq(
+            code, name, new_listing=new_listing, listing_date=_listing_date(code))
 
-        # 殖利率單源串接：ETFortune（官方）→ FinMind → yfinance trailing 12M
-        yld, yld_verified = 0.0, False
-        twse_yld = fetch_twse_etfortune_yld(code, price, div_freq)
-        if twse_yld > 0:
-            yld, yld_verified = twse_yld, True
-        else:
-            fm_yld = fetch_finmind_yld(code, price, div_freq)
-            if fm_yld > 0:
-                yld, yld_verified = fm_yld, True
-            elif price > 0:
-                # yfinance 保底：取過去365天實際配息加總
-                try:
-                    cutoff = _pd.Timestamp.now(tz='UTC') - _pd.Timedelta(days=365)
-                    idx = divs.index.tz_convert('UTC') if divs.index.tz else divs.index.tz_localize('UTC')
-                    annual = float(divs[idx > cutoff].sum())
-                    if annual > 0:
-                        yld = round(annual / price * 100, 1)
-                except Exception:
-                    pass
+        # ── 殖利率自算（第 3 批）：近一年＝過去 12 個月實際配息÷現價（FinMind 除權息整表；ETFortune 備援）；
+        #    年化＝最新一次實際配息×官方頻率÷現價（未滿一年照樣算，不因上市未滿一年留空）。──
+        _split_obs = _HIST_SPLITS.get(code)
+        _calc = None
+        if _FMDIV is not None and _FMDIV.coverage_ok(_TODAY_TW):
+            _events_fm = _FMDIV.events(code)
+            if _events_fm:
+                _calc = _yld_calc.compute(_events_fm, price, div_freq, _TODAY_TW,
+                                          verified=_yield_cmp.VERIFIED_UNIT_CHANGES.get(code, ()),
+                                          records=SPLIT_RECORDS.get(code, ()), observed=_split_obs)
+        _calc_src = "finmind" if _calc and _calc["trailing_rate"] is not None else None
+        if _calc is None or _calc["trailing_rate"] is None:
+            _ev_etf = list((_YIELD_EVENTS.get(code) or {}).values())
+            _calc2 = _yld_calc.compute(_ev_etf, price, div_freq, _TODAY_TW,
+                                       verified=_yield_cmp.VERIFIED_UNIT_CHANGES.get(code, ()),
+                                       records=SPLIT_RECORDS.get(code, ()), observed=_split_obs)
+            if _calc2:
+                if _calc is None:
+                    _calc = _calc2
+                else:
+                    if _calc.get("trailing_rate") is None and _calc2.get("trailing_rate") is not None:
+                        _calc["trailing_rate"] = _calc2["trailing_rate"]
+                        _calc["trailing_cash"] = _calc2["trailing_cash"]
+                    if _calc.get("annualized_rate") is None and _calc2.get("annualized_rate") is not None:
+                        _calc["annualized_rate"] = _calc2["annualized_rate"]
+                        _calc["latest_amount"] = _calc2["latest_amount"]
+                        _calc["latest_ex_date"] = _calc2["latest_ex_date"]
+            if _calc and _calc["trailing_rate"] is not None:
+                _calc_src = "etfortune"
+        yld_trailing = _calc["trailing_rate"] if _calc else None
+        if _calc and _calc["annualized_rate"] is not None:
+            yld = _calc["annualized_rate"]
+        yld_verified = bool(_calc_src) or (yld > 0)
 
         # 手動覆寫：人工查證過的直接視為 verified
         if code in _YLD_OVERRIDE:
@@ -2322,6 +2485,9 @@ for code, name in ALL_ETFS:
                                    ret5d, vol_ratio, rsi, yld, name, code)
         heat, score_cont = calc_heat_score(cur_vol, avg_vol, aum, today_chg, recent_vols, curated)
         div_days, div_est, div_next = calc_div_forecast(divs, code, div_freq)
+        # 官方已公告「本年度不予分配」的（0057／00660）：金額 0，不用 yfinance 的通用預設值猜
+        if (_freq_policy.manual_frequency(code) or {}).get("amount_state") == "official_no_distribution":
+            div_days, div_est, div_next = 0, 0.0, None
 
         results.append({
             "code": code, "name": name, "curated": curated,
@@ -2334,6 +2500,9 @@ for code, name in ALL_ETFS:
             "low52": safe(low52), "high52": safe(high52),
             "rsi": safe(rsi),
             "yld": safe(yld), "yld_verified": yld_verified, "yld_pending": yld_pending, "days": div_days,
+            # 第 3 批：殖利率自算——yld＝年化（最新一次×官方頻率÷現價）；yld_trailing＝近一年實際配息÷現價
+            # （兩者都是自算；來源 finmind＝FinMind 除權息整表、etfortune＝TWSE/TPEx 整批清單備援）
+            "yld_trailing": safe(yld_trailing, default=None), "yld_source": _calc_src,
             **_high_yield_fields(code, safe(price), div_freq, safe(yld), yld_verified),
             "est": div_est, "div_next": div_next,
             "signal": signal, "maD": safe(maD),
@@ -2341,7 +2510,11 @@ for code, name in ALL_ETFS:
             "ret1y": safe(ret1y, default=None), "ret_months": ret_months, "new_listing": new_listing,
             "avg_vol": safe(avg_vol), "cur_vol": safe(cur_vol),
             "vol_ratio": safe(vol_ratio), "heat": safe(heat), "score_cont": safe(score_cont),
-            "aum": safe(aum), "div_freq": div_freq,
+            "aum": safe(aum), "aum_source": aum_source, "div_freq": div_freq,
+            # 第 3 批：淨值／溢價（TWSE MIS all_etf.txt；溢價＝MIS 現價對盤中預估淨值自算）
+            "nav": nav, "premium": premium,
+            # 頻率來源標記（人工確認表／dividend_info／舊手動表／SITCA／新檔官方公告／待確認）
+            "div_freq_source": div_freq_source,
             # 逐檔資料來源（mis_fetcher 判斷有效日期／收盤證據用）：
             # price_date／price_prev＝本輪歷史價來源（hist_source）最後一筆日期與前一筆收盤；official_close＝逐檔官方收盤證據
             # （上市取 TWSE MI_INDEX、上櫃取 TPEx，各自驗證報表日期；status traded／no_trade；表內沒有＝None）
@@ -2376,7 +2549,9 @@ for code, name in ALL_ETFS:
                 "div_next": None, "signal": "dear", "maD": 0,
                 "ret5d": 0, "ret1m": 0, "ret1y": None, "ret_months": [0,0,0,0,0,0], "new_listing": False,
                 "avg_vol": 0, "cur_vol": 0, "vol_ratio": 0, "heat": 0,
-                "aum": 0, "div_freq": DIV_FREQ.get(code, "不明"),
+                "aum": 0, "aum_source": None, "div_freq": _div_freq_offline(code, name),
+                "nav": None, "premium": None, "yld_trailing": None, "yld_source": None,
+                "div_freq_source": _freq_policy.UNRESOLVED_SOURCE,
             })
             print(f"[WARN] {code} {name} 失敗（保留精選）: {e}")
         elif str(e) in ("insufficient data", "insufficient clean data"):
@@ -2478,6 +2653,31 @@ for r in results:
         })
 calendar.sort(key=lambda x: x["iso_date"])
 
+# 逐來源紀錄＋第 3 批頻率／規模監控欄位（只供 daily_check 發 TG 與事後追查；前端不讀）
+_fetch_sources = _fm_summary()
+_fetch_sources["frequency_policy"] = {
+    "manual_hits": _FREQ_STATS["manual"],
+    "dividend_info_hits": _FREQ_STATS["dividend_info"],
+    "sitca_hits": _FREQ_STATS["sitca"],
+    "sitca_report_month": (_SITCA or {}).get("report_month"),
+    "tpex_requests": _FREQ_STATS["tpex_requests"],
+    "twse_requests": _FREQ_STATS["twse_requests"],
+    "unresolved": _FREQ_STATS["unresolved"],
+    "pending": _FREQ_STATS["pending"][:80],
+    "conflicts": _FREQ_CONFLICTS[:80],
+}
+_fetch_sources["aum_conflicts"] = _AUM_CONFLICTS[:80]
+_fetch_sources["mis_all_etf"] = {"rows": len(_MIS_ETFS), "date": _MIS_DATE,
+                                 "skipped": _MIS_STATS.get("skipped", 0),
+                                 "premium_mismatch": (_MIS_STATS.get("premium_mismatch") or [])[:20],
+                                 "error": _MIS_ERR}
+if _FREQ_CONFLICTS:
+    print("::warning::[FREQ] 本輪頻率來源不一致 %d 筆（保留高優先值、不覆蓋；daily_check 發 TG）：%s"
+          % (len(_FREQ_CONFLICTS), "、".join(c["code"] for c in _FREQ_CONFLICTS[:20])))
+if _AUM_CONFLICTS:
+    print("::warning::[AUM] 本輪規模 MIS×emega 差 >10%% %d 筆（保留 MIS；daily_check 發 TG）：%s"
+          % (len(_AUM_CONFLICTS), "、".join(c["code"] for c in _AUM_CONFLICTS[:20])))
+
 output = {
     "updated": datetime.datetime.now(
         datetime.timezone(datetime.timedelta(hours=8))
@@ -2488,19 +2688,17 @@ output = {
     "twse_price_check_date": _TWSE_PRICE_DATE,   # None 代表本次 TWSE 官方核對來源抓取失敗
     # 逐來源成功／失敗紀錄（2026-12-08 第1批）：每個來源的成功／失敗、筆數、時間（失敗含原因），
     # 以及本輪歷史價來源分布（finmind／yfinance 備援／twse_official）。前端不讀此欄位。
-    "fetch_sources": _fm_summary(),
+    # 第 3 批再附：配息頻率官方鏈統計／來源不一致（只記錄不覆蓋，daily_check 發 TG）／
+    # 規模 MIS×emega 差 >10% 的警報。這些都是監控用，前端不讀。
+    "fetch_sources": _fetch_sources,
 }
 
-# 殖利率排行比較資料：本輪最多 2 個整批請求；任何失敗都不影響 _base 其他內容
+# 殖利率排行比較資料：沿用迴圈前已抓好的同一份整批清單（不重抓）；任何失敗都不影響 _base 其他內容
 try:
-    _yield_today = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=8))).date()
-    try:
-        _yield_prev = {e["code"]: e.get("yield_basis") for e in json.loads(OUT_BASE.read_text(encoding="utf-8")).get("etfs", [])}
-    except Exception:
-        _yield_prev = {}
-    _yield_src, _yield_reqs = _yield_cmp.fetch_sources(_yield_today)
-    _yield_sum = _yield_cmp.attach(results, _yield_src, _yield_prev, _yield_cmp.trusted_frequencies(_DIV_META), SPLIT_RECORDS, _HIST_SPLITS, ISIN_LISTING_DATE, _yield_today)
-    print("[YIELD] 請求 %d、新算 %d、沿用 %d、不可比較 %d" % (_yield_reqs, _yield_sum["fresh"], _yield_sum["kept"], len(_yield_sum["not_comparable"])))
+    _yield_sum = _yield_cmp.attach(results, _YIELD_SRC or {}, _YIELD_PREV,
+                                   _yield_cmp.trusted_frequencies(_DIV_META), SPLIT_RECORDS, _HIST_SPLITS,
+                                   ISIN_LISTING_DATE, _YIELD_TODAY)
+    print("[YIELD] 請求 %d、新算 %d、沿用 %d、不可比較 %d" % (_YIELD_REQS, _yield_sum["fresh"], _yield_sum["kept"], len(_yield_sum["not_comparable"])))
 except Exception as e:
     for _r in results:
         _r.pop("yield_basis", None)

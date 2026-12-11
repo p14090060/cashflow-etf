@@ -98,11 +98,28 @@ def list_body():
             "auto-more": "", "keycon": ""}
 
 
-def parse_list(doc):
+def parse_list(doc, stats=None):
     """清單頁 → [{announced, seq, code, name, type, subject, company, company_name, action, comp, date1, seq_no, typek, skind}]。
 
     只讀「分配收益公告」那一張表；表頭不符或有列讀不出按鈕參數 → ValueError（整頁不可用，不是空清單）。
+    stats（可選 dict）：填入 rows／skipped／reasons／examples；被跳過的列一定計數並留原因，
+    不靜默少列（2026-12-12 第 3 批強化）。
     """
+    stats = stats if isinstance(stats, dict) else None
+    if stats is not None:
+        stats.setdefault("rows", 0)
+        stats.setdefault("skipped", 0)
+        stats.setdefault("reasons", {})
+        stats.setdefault("examples", [])
+
+    def skip(cells, why):
+        if stats is None:
+            return
+        stats["skipped"] += 1
+        stats["reasons"][why] = stats["reasons"].get(why, 0) + 1
+        if len(stats["examples"]) < 10:
+            stats["examples"].append({"reason": why, "cells": (cells or [])[:4]})
+
     if not isinstance(doc, str) or "分配收益公告" not in doc:
         raise ValueError("MOPS 清單不是分配收益公告頁")
     seg = doc.split("分配收益公告", 1)[1]
@@ -119,12 +136,15 @@ def parse_list(doc):
     for tr in _TR_RE.finditer(body):
         cells = [_cell(c) for c in _TD_RE.findall(tr.group(1))]
         if len(cells) < 9:
+            skip(cells, "cells_lt_9")
             continue
         announced, seq, code = roc(cells[0]), cells[1], cells[2]
         if announced is None or not CODE_RE.match(code) or not seq.isdigit():
+            skip(cells, "bad_date_code_seq")
             continue
         btn = _BTN_RE.search(tr.group(1))
         if not btn:
+            skip(cells, "button_html_unmatched")
             continue
         rows.append({
             "announced": announced.isoformat(), "seq": int(seq), "code": code,
@@ -134,6 +154,8 @@ def parse_list(doc):
             "date1": btn.group("date1"), "seq_no": btn.group("seq"),
             "typek": btn.group("typek"), "skind": btn.group("skind"),
         })
+    if stats is not None:
+        stats["rows"] = len(rows)
     return rows
 
 
@@ -149,7 +171,7 @@ def detail_request(row):
         raise ValueError("MOPS 詳細資料按鈕端點不是預期端點：%r" % action)
     if not re.fullmatch(r"[0-9]{8}", str(row.get("date1") or "")) or \
             not re.fullmatch(r"[0-9]+", str(row.get("seq_no") or "")) or \
-            not re.fullmatch(r"A[0-9]{5}", str(row.get("comp") or "")) or \
+            not re.fullmatch(r"[0-9A-Z]{4,8}", str(row.get("comp") or "")) or \
             not row.get("typek") or row.get("skind") is None:
         raise ValueError("MOPS 詳細資料按鈕參數格式不符")
     params = {"step": "2", "firstin": "1", "colorchg": "1",
@@ -301,6 +323,7 @@ def fetch_round(otc_codes, today, seen=None, get=None, now=None):
             "queue": 0, "attempted": [], "date_type": DATE_TYPE_RECENT_3M}
     # 1) 清單：最多 LIST_MAX_REQUESTS 次；第一次就失敗不再重試（與 ETFortune 一樣不立即重試）
     rowset, list_ok = None, False
+    list_stats = {}
     for _ in range(LIST_MAX_REQUESTS):
         meta["list_requests"] += 1
         try:
@@ -308,14 +331,22 @@ def fetch_round(otc_codes, today, seen=None, get=None, now=None):
             if not isinstance(raw, bytes) or not raw:
                 raise ValueError("MOPS 清單回應為空")
             doc = raw.decode("utf-8", errors="strict")
-            rowset = parse_list(doc)
+            rowset = parse_list(doc, list_stats)
             attempts.append({"url": LIST_AJAX, "status": "received",
-                             "sha256": hashlib.sha256(raw).hexdigest(), "rows": len(rowset)})
+                             "sha256": hashlib.sha256(raw).hexdigest(), "rows": len(rowset),
+                             "skipped": list_stats.get("skipped", 0),
+                             "skip_reasons": dict(list_stats.get("reasons") or {}),
+                             "skip_examples": list(list_stats.get("examples") or [])})
+            if list_stats.get("skipped"):
+                print("::warning::[MOPS] 清單有 %d 列被跳過（不靜默少列）：%s"
+                      % (list_stats["skipped"], list_stats.get("reasons")))
             list_ok = True
             break
         except Exception as ex:                       # 讀取／格式失敗：本輪不推進狀態
             attempts.append({"url": LIST_AJAX, "status": "failed", "reason": type(ex).__name__})
             break
+    meta["list_skipped"] = list_stats.get("skipped", 0)
+    meta["list_skip_reasons"] = dict(list_stats.get("reasons") or {})
     if not list_ok:
         events.append((None, "list_failed", attempts[-1].get("reason") if attempts else ""))
         return {"ok": False, "entries": [], "events": events, "attempts": attempts,
@@ -429,7 +460,7 @@ def mops_calendar_problem(code, entry):
     p = ev["request_params"]
     if not isinstance(p, dict) or set(p) != {"step", "firstin", "colorchg", "TYPEK", "SKIND", "COMP", "DATE1", "SEQ_NO"}:
         return "請求參數不是按鈕原文"
-    if p["step"] != "2" or p["firstin"] != "1" or p["colorchg"] != "1" or not re.fullmatch(r"A[0-9]{5}", p["COMP"]) \
+    if p["step"] != "2" or p["firstin"] != "1" or p["colorchg"] != "1" or not re.fullmatch(r"[0-9A-Z]{4,8}", str(p["COMP"])) \
             or not re.fullmatch(r"[0-9]{8}", p["DATE1"]) or not re.fullmatch(r"[0-9]+", p["SEQ_NO"]) \
             or p["TYPEK"] != "pub" or p["SKIND"] != "F":
         return "請求參數格式不符"
