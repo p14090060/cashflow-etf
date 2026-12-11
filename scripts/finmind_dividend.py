@@ -27,6 +27,7 @@ CALL_CAP = 600               # 單輪整表呼叫上限（一個日期一發）
 GAP_FILL_MAX = 14            # 缺口 ≤14 天走日常補抓
 REVISION_WINDOW = 4          # 夜間重抓最近 4 個日曆日（捕捉回溯修訂／週末公告）
 TRAILING_DAYS = 366          # 「近一年」窗口
+MAX_LAG_DAYS = 4             # 允許尚未補抓的尾端天數（日間輪在 20:00 整表更新前看的是昨日快取）
 SLEEP_BETWEEN_CALLS = 0.15
 SOURCE = "finmind_dividend"
 
@@ -96,14 +97,43 @@ class DividendCache:
     def last_date(self):
         return max(self.days) if self.days else None
 
-    def coverage_ok(self, as_of):
-        """快取起日已涵蓋 as_of 前 366 天 → 「近一年」才成立（否則呼叫端用備援，不拿半份當全年）。"""
-        if not self.first_date:
-            return False
+    def coverage_gaps(self, as_of):
+        """回傳「近一年窗口」內沒被查過的日期清單（空清單＝完整覆蓋）。
+
+        冷啟動若中途失敗，只會完成前面幾天，但 `first_date` 仍可能看起來夠舊；只看第一天會把它
+        誤判成整年都有覆蓋、殖利率被低估。這裡逐日檢查：
+        - 窗口起日到今天之間，每一天都必須在 `days`（有公告）或 `empty_dates`（已查、無公告）；
+        - 尾端最多容許 MAX_LAG_DAYS 天還沒補（日間輪在 20:00 前讀的是昨日快取）。
+        任何中間缺口或尾端過舊 → 回缺口（呼叫端標「不足」，不拿半份當全年）。
+        """
+        start = as_of - _dt.timedelta(days=TRAILING_DAYS)
+        if not self.first_date or not self.last_date:
+            return ["no-cache"]
         try:
-            return _dt.date.fromisoformat(self.first_date) <= as_of - _dt.timedelta(days=TRAILING_DAYS)
+            first = _dt.date.fromisoformat(self.first_date)
+            last = _dt.date.fromisoformat(self.last_date)
         except ValueError:
-            return False
+            return ["bad-date"]
+        gaps = []
+        d = start
+        if first > start:                       # 窗口起日到快取第一天之間：沒查過
+            while d < first:
+                gaps.append(_iso(d))
+                d += _dt.timedelta(days=1)
+        d = max(start, first)
+        end = min(as_of, last)
+        probed = set(self.days) | set(self.empty_dates)
+        while d <= end:
+            if _iso(d) not in probed:
+                gaps.append(_iso(d))
+            d += _dt.timedelta(days=1)
+        if last < as_of - _dt.timedelta(days=MAX_LAG_DAYS):
+            gaps.append("stale:%s" % self.last_date)
+        return gaps[:400]
+
+    def coverage_ok(self, as_of):
+        """整段期間沒有缺口才算「近一年」成立（不是只看快取第一天）。"""
+        return not self.coverage_gaps(as_of)
 
     def events(self, code):
         """{代號: [{"ex_date","amount","announce_date"}, …]}（依除息日排序）。同除息日金額矛盾 → 回 None。"""
@@ -259,3 +289,6 @@ class DividendSource:
 
     def coverage_ok(self, as_of):
         return self.cache.coverage_ok(as_of)
+
+    def coverage_gaps(self, as_of):
+        return self.cache.coverage_gaps(as_of)

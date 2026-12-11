@@ -1120,9 +1120,9 @@ def main():
         changed = False
         for row in current_base.get("etfs", []):
             meta = info_map.get(row.get("code"), {})
-            if (row.get("div_freq") or row.get("div_frequency")) in (None, "", "?", "不明"):
+            if (row.get("div_freq") or row.get("div_frequency")) in official_frequency.UNKNOWN:
                 frequency = official_frequency.known_policy(row.get("code"), meta)   # D-071：失效證據不疊回
-                if frequency not in (None, "", "?", "不明"):
+                if frequency not in official_frequency.UNKNOWN:
                     key = "div_frequency" if "div_frequency" in row else "div_freq"
                     row[key] = frequency
                     changed = True
@@ -1387,7 +1387,7 @@ def main():
         ret1y   = e.get("ret1y", 0)
         warn = []
         # D-071：政策未知不在這裡直接求助（一次查無／排隊／暫時失敗都不是 PO 工作），交給下方達門檻的彙整求助
-        recovery_deferred = (e["code"] in recovery["status"] and e["code"] not in recovery["conflicts_known"]) or freq in ("不明", "?", "")
+        recovery_deferred = (e["code"] in recovery["status"] and e["code"] not in recovery["conflicts_known"]) or freq in ("不明", "待確認", "?", "")
         if not yld and not is_new and not no_div and not pending and not recovery_deferred:
             note, why = no_distribution_note(e["code"], info_map.get(e["code"]), cal_map.get(e["code"]), today_tw)
             if note:

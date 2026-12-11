@@ -2235,6 +2235,10 @@ except Exception as _fd_e:
     print("::warning::[FINMIND] 配息整表來源初始化失敗，本輪殖利率降 ETFortune 備援：%s: %s"
           % (type(_fd_e).__name__, _fd_e))
     _FMDIV = None
+if _FMDIV is not None and not _FMDIV.coverage_ok(_TODAY_TW):
+    _div_gaps = _FMDIV.coverage_gaps(_TODAY_TW)
+    print("::warning::[FINMIND] 配息快取近一年有 %d 個缺口（例：%s）→ 這些檔的「近一年」不算完整，"
+          "改用 ETFortune 備援" % (len(_div_gaps), "、".join(_div_gaps[:5])))
 
 # ── 殖利率備援來源（TWSE ETFortune＋TPEx 兩支整批清單，最多 2 個請求）：先抓一次，
 #    迴圈內當 FinMind 配息整表的備援，迴圈後同一份結果用來產 yield_basis（不重抓）。

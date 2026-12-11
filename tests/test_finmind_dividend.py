@@ -39,12 +39,49 @@ class CacheTest(unittest.TestCase):
         fd.merge_day(c, "2026-08-01", rows(("0050", "2026-08-01", 0.7, "2026-07-21")))
         self.assertIsNone(c.events("0050"))
 
-    def test_coverage_needs_366_days(self):
+    @staticmethod
+    def _fill(cache, start, end, empty=False):
+        d = start
+        target = cache.empty_dates if empty else None
+        while d <= end:
+            if empty:
+                target.append(d.isoformat())
+            else:
+                cache.days[d.isoformat()] = {}
+            d += datetime.timedelta(days=1)
+
+    def test_full_window_coverage_is_ok(self):
         c = fd.DividendCache(Path(tempfile.mkdtemp()) / "d.json")
-        c.days = {"2025-12-10": {}, "2026-12-10": {}}
+        self._fill(c, TODAY - datetime.timedelta(days=fd.TRAILING_DAYS), TODAY)
         self.assertTrue(c.coverage_ok(TODAY))
-        c.days = {"2026-01-01": {}}
+        self.assertEqual(c.coverage_gaps(TODAY), [])
+
+    def test_gap_in_the_middle_is_not_full_coverage(self):
+        c = fd.DividendCache(Path(tempfile.mkdtemp()) / "d.json")
+        self._fill(c, TODAY - datetime.timedelta(days=fd.TRAILING_DAYS), TODAY)
+        del c.days["2026-06-15"]
         self.assertFalse(c.coverage_ok(TODAY))
+        self.assertIn("2026-06-15", c.coverage_gaps(TODAY))
+
+    def test_interrupted_backfill_with_old_last_day_is_not_full_coverage(self):
+        # 只完成前面幾天：first_date 夠舊，但 last_date 停在很久以前 → 不能當整年都有覆蓋
+        c = fd.DividendCache(Path(tempfile.mkdtemp()) / "d.json")
+        self._fill(c, TODAY - datetime.timedelta(days=fd.TRAILING_DAYS), TODAY - datetime.timedelta(days=90))
+        self.assertFalse(c.coverage_ok(TODAY))
+        self.assertTrue(any(g.startswith("stale:") for g in c.coverage_gaps(TODAY)))
+
+    def test_empty_dates_count_as_checked(self):
+        c = fd.DividendCache(Path(tempfile.mkdtemp()) / "d.json")
+        start = TODAY - datetime.timedelta(days=fd.TRAILING_DAYS)
+        self._fill(c, start, TODAY - datetime.timedelta(days=1))
+        c.empty_dates.append(TODAY.isoformat())      # 今天已查、無公告
+        self.assertTrue(c.coverage_ok(TODAY))
+
+    def test_small_tail_lag_is_tolerated(self):
+        c = fd.DividendCache(Path(tempfile.mkdtemp()) / "d.json")
+        self._fill(c, TODAY - datetime.timedelta(days=fd.TRAILING_DAYS),
+                   TODAY - datetime.timedelta(days=fd.MAX_LAG_DAYS))
+        self.assertTrue(c.coverage_ok(TODAY))
 
     def test_save_and_load_roundtrip(self):
         path = Path(tempfile.mkdtemp()) / "d.json"
