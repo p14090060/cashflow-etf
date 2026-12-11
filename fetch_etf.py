@@ -1489,16 +1489,30 @@ def _prev_base_entry(code):
     return _PREV_BASE_ETFS.get(code)
 
 
+# 2026-12-11 正式事故（run 48686516816）：上市／上櫃 ISIN 兩邊都「找不到 ETF 區段」。00420A／009833／009835 已改走
+# 官方上市以來日線（DEC01），前一版 _base 的條目不帶 listing_date（只有歷史不足列才帶），上面的退回因此落空 →
+# 三檔都「沒有可追溯的上市日」SKIP，_base 少 3 檔被 Gate 整批擋下。那個上市日其實已存在已發布的
+# _official_history.json：window.kind＝"listing" 的 window.listing 就是當初由 _listing_date（本輪 ISIN）取得、
+# 且已通過 validate_official_history 的同一個日期。ISIN 本輪不完整時再退回它；不新增請求、不猜，兩市場都成功時不看。
+
+
+def _saved_listing(code):
+    try:
+        w = (_general_saved().get(code) or {}).get("window")
+    except Exception:
+        return None
+    return w.get("listing") if isinstance(w, dict) and w.get("kind") == "listing" else None
+
+
 def _listing_date(code):
-    """本輪 ISIN 上市日；ISIN 本輪不完整時才退回前一版已發布 _base 記錄的 ISIN 上市日（須為合法日期）。"""
+    """本輪 ISIN 上市日；ISIN 本輪不完整時才退回前一版已發布 _base／官方歷史保存檔記錄的 ISIN 上市日（須為合法日期）。"""
     ld = ISIN_LISTING_DATE.get(code)
     if ld or POOL_STATUS.get('markets_ok') == 2:
         return ld
     prev = _prev_base_entry(code)
-    if not isinstance(prev, dict):
-        return None
+    prev = prev if isinstance(prev, dict) else {}
     yb = prev.get("yield_basis")
-    for cand in (prev.get("listing_date"), yb.get("listing_date") if isinstance(yb, dict) else None):
+    for cand in (prev.get("listing_date"), yb.get("listing_date") if isinstance(yb, dict) else None, _saved_listing(code)):
         if isinstance(cand, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", cand):
             try:
                 datetime.date.fromisoformat(cand)
