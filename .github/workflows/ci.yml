@@ -98,6 +98,7 @@ jobs:
             tests/test_finmind_dividend.py
             tests/test_source_conflicts.py
             tests/test_auto_sync_freq.py
+            tests/test_daily_check_stale.py
           "
           for t in $tests; do
             echo "::group::pytest $t"

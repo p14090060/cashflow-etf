@@ -3,7 +3,7 @@ scripts/daily_check.py
 每日收盤後驗證 market.json 資料品質，有異常發 Telegram 通知。
 自動修正：TWSE 官方新配息金額 vs 儲存 avg 差 >15% → 更新 dividend_info.json
 """
-import ast, datetime, hashlib, json, math, os, re, sys, time, urllib.parse, urllib.request
+import ast, datetime, hashlib, json, math, os, re, ssl, sys, time, urllib.parse, urllib.request
 from pathlib import Path
 
 sys.path.append(str(Path(__file__).resolve().parent))
@@ -86,7 +86,11 @@ STALE_PENDING_DAYS = 90
 ACTIVE_FLOW      = ROOT / "data" / "active_flow.json"
 ACTIVE_MIN_ETFS  = 26    # 目前接 31 檔；本次實抓掉到 26 以下 = 約兩家投信的 adapter 壞了
                          # （少 3 檔以內由下面的 kept 檢查負責，這條是整批掛掉的後盾）
-ACTIVE_STALE_ALL = 4     # 全部 ETF 的最新資料日都超過這天數 → 整條抓取停擺
+ACTIVE_STALE_ALL = 1     # 全部 ETF 的最新資料日都落後「最後交易日」超過這幾個交易日 → 整條抓取停擺
+                         # 2026-12-12 owner 決定：1＝落後 2 個交易日以上才告警。
+                         # ⚠ 不能用日曆天：週末／連假會讓週一盤前或 15:00 的 gap 變成 3～5 天，
+                         #   門檻 1 就會天天誤報。正式比較用 TWSE FMTQIK 的真實交易日（見 _trading_lag）。
+ACTIVE_STALE_ALL_FALLBACK = 4   # 交易日曆抓不到時退回舊的日曆天門檻（寧可晚 1~2 天，也不在假日誤報）
 ACTIVE_STALE_ONE = 7     # 單一 ETF 資料日落後這麼多天 → 那家投信可能改版或擋我們
 # 「本次抓不到（fetched=False）」而且資料已經舊了，性質跟「投信公告慢」完全不同：
 # 前者是我們這邊回空，門檻要嚴很多。base 取的是最後一個交易日而不是今天，
@@ -97,6 +101,66 @@ ACTIVE_DEAD_ONE  = 4
 ACTIVE_NO_CHANGE = 21    # 資料日持續前進、卻這麼多天沒記錄到任何換股 → 值得看一眼。
                          # 主動式 ETF 三週不動有可能（富邦 00405A 就真的沒動），
                          # 所以這條是提醒不是錯誤；真正的 bug 由 anomaly 那條精準抓。
+
+# ── 「落後幾個交易日」：TWSE FMTQIK 月度交易日 ─────────────────────
+# 為什麼不用日曆天：base（twse_price_check_date）是最後一個有行情的交易日，newest 是
+# 最新資料日；兩者之間夾週末或連假時，日曆天會多算 2~4 天。門檻改成 1 之後，
+# 週一盤前／收盤後與連假後的第一個交易日都會天天誤報。這裡只數「真的有人交易」的日子。
+FMTQIK_URL = "https://www.twse.com.tw/rwd/zh/afterTrading/FMTQIK"
+_FMTQIK_CACHE = {}
+
+
+def _fmtqik_trading_days(year, month):
+    """TWSE FMTQIK 該月有交易的日子（set[date]）；抓不到／格式不對回 None。"""
+    key = (year, month)
+    if key in _FMTQIK_CACHE:
+        return _FMTQIK_CACHE[key]
+    try:
+        ctx = ssl.create_default_context()
+        ctx.check_hostname = False
+        ctx.verify_mode = ssl.CERT_NONE          # 與 fetch_etf／fetch_active_etf 的 TWSE 連線一致
+        req = urllib.request.Request(
+            f"{FMTQIK_URL}?date={year}{month:02d}01&response=json",
+            headers={"User-Agent": "Mozilla/5.0 (compatible; ETF-fetcher/1.0)"})
+        with urllib.request.urlopen(req, timeout=15, context=ctx) as resp:
+            payload = json.loads(resp.read().decode("utf-8"))
+        rows = payload.get("data")
+        if payload.get("stat") != "OK" or not isinstance(rows, list) or not rows:
+            raise ValueError("empty FMTQIK")
+        out = set()
+        for row in rows:
+            try:
+                y, m, d = (int(x) for x in str(row[0]).strip().split("/"))
+                out.add(datetime.date(y + 1911, m, d))
+            except (TypeError, ValueError):
+                continue
+        if not out:
+            raise ValueError("no dates")
+        _FMTQIK_CACHE[key] = out
+        return out
+    except Exception as e:
+        print(f"[ACTIVE] 交易日曆讀取失敗（{year}-{month:02d}）：{type(e).__name__}",
+              file=sys.stderr)
+        _FMTQIK_CACHE[key] = None
+        return None
+
+
+def _trading_lag(newest, base):
+    """newest → base 之間隔了幾個交易日（不含 newest、含 base）。
+    例：newest=週五、base=下週一（中間週末）→ 1；base 當天就是 newest → 0。
+    交易日曆抓不到回 None（呼叫端必須退回保守的舊門檻，不能因此誤報）。"""
+    if base <= newest:
+        return 0
+    days = set()
+    y, m = newest.year, newest.month
+    while (y, m) <= (base.year, base.month):
+        got = _fmtqik_trading_days(y, m)
+        if got is None:
+            return None
+        days |= got
+        y, m = (y + 1, 1) if m == 12 else (y, m + 1)
+    days.add(base)          # base 由 TWSE MI_INDEX 確認；FMTQIK 當天可能還沒更新
+    return sum(1 for d in days if newest < d <= base)
 
 
 def check_active_flow() -> list:
@@ -170,10 +234,19 @@ def check_active_flow() -> list:
 
     if dates:
         newest = max(dates.values())
-        gap = (base - newest).days
-        if gap > ACTIVE_STALE_ALL:
+        lag = _trading_lag(newest, base)
+        if lag is None:
+            gap = (base - newest).days
+            stale_all = gap > ACTIVE_STALE_ALL_FALLBACK
+            print(f"[ACTIVE] 交易日曆不可用，全面停更檢查暫用日曆天門檻 "
+                  f"{ACTIVE_STALE_ALL_FALLBACK}（gap={gap}）", file=sys.stderr)
+        else:
+            stale_all = lag > ACTIVE_STALE_ALL
+        if stale_all:
+            detail = (f"已 {gap} 天（交易日曆不可用）" if lag is None
+                      else f"已落後 {lag} 個交易日")
             issues.append(f"• 主動式 ETF 全面停更：最新資料日 {newest}，"
-                          f"距最後交易日 {base} 已 {gap} 天")
+                          f"距最後交易日 {base} {detail}")
         else:
             # 只有個別投信落後才逐檔列，否則全面停更時會洗版
             for code, d in sorted(dates.items(), key=lambda x: x[1]):
