@@ -96,3 +96,65 @@ jobs:
         run: |
           echo "::error::20:00 FinMind 夜間重算未完成（fetch=${{ steps.fetch_evening.outcome }}, publish=${{ steps.publish.outcome }}）；既有已發布資料原樣保留"
           exit 1
+
+  # ── 00996A 兆豐 PCF（台北 20:00，與夜間輪同一個 run）─────────────────────
+  # 為什麼是 20:00：兆豐 PCF 的資料日是「當天收盤」那份（下一交易日的申購買回清單），
+  #   20:00 才發布；14:30 只會拿到前一交易日，看起來成功、資料不會前進。
+  # 這是**完全獨立**的 job：與上面 evening 沒有 needs、兩者並行；本 job 失敗不會跳過、
+  #   回滾或延後 FinMind 夜間輪的任何步驟（job 層 continue-on-error 也不讓整支 run 變紅）。
+  # 只寫 feed/mega 交接分支（fetch.yml 的兆豐 403 備援），不寫 main、不寫 data/。
+  # 上線後確認（第一個工作日 20:00）：
+  #   1) Actions → 本 workflow → job「Mega PCF handoff」→ log 應見
+  #      「[collect] mega_00996A_<今天>.json：N 檔」與「[publish] … 驗證通過／已 push」。
+  #   2) feed/mega 分支多出 mega_00996A_<今天>.json，檔案內 official_data_date＝當天。
+  #   3) log 若見「PCF 未成功／PCF 與商品頁不一致」＝安全拒絕（20:00 商品頁可能還沒更新），
+  #      本輪不產出、不 commit；隔日 09:00／15:00 輪仍走原本的 PCF→商品頁→feed 路徑。
+  mega_pcf:
+    name: Mega PCF handoff (00996A, 20:00)
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      # mega_collect 只用標準庫；curl_cffi 是兆豐 403 的瀏覽器相容備援（scripts/mega_transport.py）。
+      # 不靠 yfinance 連帶安裝：主流程哪天換掉 yfinance，這個備援才不會默默消失。
+      - name: Install dependencies
+        run: pip install curl_cffi
+
+      - name: Collect Mega PCF (latest)
+        id: collect
+        run: |
+          OUT="$RUNNER_TEMP/mega"
+          mkdir -p "$OUT"
+          set +e
+          python scripts/mega_collect.py --out "$OUT" --latest
+          rc=$?
+          set -e
+          # rc=1＝本輪不產出（PCF 未成功／交叉驗證不一致），屬預期狀況，不讓 job 紅。
+          if [ "$rc" -ne 0 ] && [ "$rc" -ne 1 ]; then
+            echo "::error::mega_collect 非預期結束（rc=$rc）"
+            exit "$rc"
+          fi
+          echo "out=$OUT" >> "$GITHUB_OUTPUT"
+
+      # feed/mega 是 orphan 分支，只放交接檔；用官方 token 推（workflow 權限 contents: write）。
+      - name: Checkout Mega feed (feed/mega)
+        uses: actions/checkout@v4
+        with:
+          ref: feed/mega
+          path: _mega_feed
+          token: ${{ github.token }}
+
+      # 只發布檔名＝台北今天的交接檔；同日同內容冪等、同日不同內容拒絕改寫。
+      # 沒有當日檔＝exit 0（不 commit），不影響同一個 run 的 evening job。
+      - name: Publish today's handoff to feed/mega
+        env:
+          OUT: ${{ steps.collect.outputs.out }}
+        run: python scripts/mega_publish.py --src-dir "$OUT" --feed-dir _mega_feed
