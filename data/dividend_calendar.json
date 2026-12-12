@@ -44,58 +44,53 @@
       "list_request_limit": 2,
       "detail_requests": 4,
       "detail_limit": 4,
-      "queue": 12,
+      "queue": 8,
       "attempted": [
         {
-          "code": "00840B",
-          "date": "20261201",
-          "seq": 9,
-          "stage": "estimate",
-          "result": "adopted"
-        },
-        {
-          "code": "00955",
-          "date": "20261201",
-          "seq": 8,
-          "stage": "estimate",
-          "result": "adopted"
-        },
-        {
-          "code": "00998A",
-          "date": "20261201",
-          "seq": 3,
-          "stage": "estimate",
-          "result": "adopted"
-        },
-        {
-          "code": "00986D",
+          "code": "00980D",
           "date": "20261201",
           "seq": 2,
           "stage": "estimate",
           "result": "adopted"
+        },
+        {
+          "code": "00985D",
+          "date": "20261201",
+          "seq": 1,
+          "stage": "estimate",
+          "result": "adopted"
+        },
+        {
+          "code": "006201",
+          "date": "20261118",
+          "seq": 5,
+          "stage": "actual",
+          "result": "adopted"
+        },
+        {
+          "code": "009807",
+          "date": "20261112",
+          "seq": 12,
+          "stage": "actual",
+          "result": "adopted"
         }
       ],
-      "carried": [],
+      "carried": [
+        "00840B",
+        "00955",
+        "00986D",
+        "00998A"
+      ],
       "events": [
         [
-          "00840B",
+          "00980D",
           "mops_adopted",
-          "estimate 0.13 除息 2026-12-16 發放 2027-01-13（公告 2026-12-01 #9）"
+          "estimate 0.114 除息 2026-12-16 發放 2027-01-11（公告 2026-12-01 #2）"
         ],
         [
-          "00955",
+          "00985D",
           "mops_adopted",
-          "estimate 1.1 除息 2026-12-16 發放 2027-01-13（公告 2026-12-01 #8）"
-        ],
-        [
-          "00998A",
-          "mops_adopted",
-          "estimate 0.38 除息 2026-12-17 發放 2027-01-14（公告 2026-12-02 #3）"
-        ],
-        [
-          "00986D",
-          "mops_adopted",
-          "estimate 0.09 除息 2026-12-17 發放 2027-01-14（公告 2026-12-02 #2）"
+          "estimate 0.061 除息 2026-12-16 發放 2027-01-13（公告 2026-12-01 #1）"
         ]
       ],
       "attempts": [
@@ -122,30 +117,34 @@
         {
           "url": "https://mopsov.twse.com.tw/mops/web/ajax_t108sb19",
           "status": "received",
-          "sha256": "7c8a557b9da0aaedbac7107a8b408a68a0778af6690037648c51818c2dc21410",
-          "code": "00840B"
+          "sha256": "7173239ff5260ad377ba444c07a0f8f5c221e56f2481ec4f8389f67e4cf261db",
+          "code": "00980D"
         },
         {
           "url": "https://mopsov.twse.com.tw/mops/web/ajax_t108sb19",
           "status": "received",
-          "sha256": "f7ae35f3309fc70e3b1ba3797fe6d130db16672c5af2930976b78912838e3823",
-          "code": "00955"
+          "sha256": "e40eb95c5bcee7bcac00776a2e00d2627a926e8b2cd83d1bdce565958acedd04",
+          "code": "00985D"
         },
         {
           "url": "https://mopsov.twse.com.tw/mops/web/ajax_t108sb19",
           "status": "received",
-          "sha256": "706cf950ad38a1faa1b9cce129105ba8ef4b2d13c3c83607549338a50742df4a",
-          "code": "00998A"
+          "sha256": "cf5dd1e139656e68fdd0d30c339fdd1310fb4d26afb2bc392991f609fe42ab6d",
+          "code": "006201"
         },
         {
           "url": "https://mopsov.twse.com.tw/mops/web/ajax_t108sb19",
           "status": "received",
-          "sha256": "5d0712d1dfecaf8f97150b6f2ea8f39f436c604e99360e0d5712a18c21886170",
-          "code": "00986D"
+          "sha256": "823f68c4ad49c767ba3a69ec941581bda204f8dad120095c0d571328a268d94f",
+          "code": "009807"
         }
       ]
     },
     "mops_checked": {
+      "006201": [
+        20261118,
+        5
+      ],
       "00840B": [
         20261201,
         9
@@ -153,6 +152,18 @@
       "00955": [
         20261201,
         8
+      ],
+      "009807": [
+        20261112,
+        12
+      ],
+      "00980D": [
+        20261201,
+        2
+      ],
+      "00985D": [
+        20261201,
+        1
       ],
       "00986D": [
         20261201,
@@ -164,8 +175,8 @@
       ]
     },
     "estimate_round": {
-      "at": "2026-12-12T08:24:21+08:00",
-      "finished_at": "2026-12-12T08:24:21+08:00",
+      "at": "2026-12-12T08:54:44+08:00",
+      "finished_at": "2026-12-12T08:54:44+08:00",
       "sources_enabled": [],
       "budget": 20,
       "requests": 0,
@@ -314,7 +325,6 @@
         "009807",
         "009808",
         "00980A",
-        "00980D",
         "009810",
         "009811",
         "009812",
@@ -343,7 +353,6 @@
         "00984A",
         "00984D",
         "00985A",
-        "00985D",
         "00986A",
         "00987A",
         "00988A",
@@ -798,6 +807,74 @@
         "cash_publish_date": "2026-12-15"
       },
       "amount_period": "2026-12-17"
+    },
+    "00980D": {
+      "code": "00980D",
+      "name": "主動聯博投等入息",
+      "ex_dividend_date": "2026-12-16",
+      "pay_date": "2027-01-11",
+      "amount": 0.114,
+      "amount_source": "MOPS 投信預估",
+      "mops_evidence": {
+        "identity": {
+          "code": "00980D",
+          "name": "主動聯博投等入息",
+          "market": "otc"
+        },
+        "url": "https://mopsov.twse.com.tw/mops/web/ajax_t108sb19",
+        "sha256": "7173239ff5260ad377ba444c07a0f8f5c221e56f2481ec4f8389f67e4cf261db",
+        "request_params": {
+          "step": "2",
+          "firstin": "1",
+          "colorchg": "1",
+          "TYPEK": "pub",
+          "SKIND": "F",
+          "COMP": "A00018",
+          "DATE1": "20261201",
+          "SEQ_NO": "2"
+        },
+        "announced_date": "2026-12-01",
+        "seq": 2,
+        "stage": "estimate",
+        "checked_at": "2026-12-12T08:54:30+08:00",
+        "record_date": "2026-12-22",
+        "cash_publish_date": "2026-12-14"
+      },
+      "amount_period": "2026-12-16"
+    },
+    "00985D": {
+      "code": "00985D",
+      "name": "主動貝萊德優投等",
+      "ex_dividend_date": "2026-12-16",
+      "pay_date": "2027-01-13",
+      "amount": 0.061,
+      "amount_source": "MOPS 投信預估",
+      "mops_evidence": {
+        "identity": {
+          "code": "00985D",
+          "name": "主動貝萊德優投等ETF",
+          "market": "otc"
+        },
+        "url": "https://mopsov.twse.com.tw/mops/web/ajax_t108sb19",
+        "sha256": "e40eb95c5bcee7bcac00776a2e00d2627a926e8b2cd83d1bdce565958acedd04",
+        "request_params": {
+          "step": "2",
+          "firstin": "1",
+          "colorchg": "1",
+          "TYPEK": "pub",
+          "SKIND": "F",
+          "COMP": "A00031",
+          "DATE1": "20261201",
+          "SEQ_NO": "1"
+        },
+        "announced_date": "2026-12-01",
+        "seq": 1,
+        "stage": "estimate",
+        "checked_at": "2026-12-12T08:54:30+08:00",
+        "record_date": "2026-12-22",
+        "cash_publish_date": "2026-12-14"
+      },
+      "amount_period": "2026-12-16"
     },
     "009807": {
       "code": "009807",

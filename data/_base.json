@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-12 08:23",
+  "updated": "2026-12-12 08:54",
   "market": {
     "price": 36814.39,
     "change_pt": -2065.73,
@@ -16698,10 +16698,10 @@
       "score_cont": 0,
       "aum": 6559812120.0,
       "aum_source": "mis_all_etf",
-      "div_freq": "待確認",
+      "div_freq": "季配",
       "nav": 7.32,
       "premium": -0.82,
-      "div_freq_source": "unresolved",
+      "div_freq_source": "dividend_info",
       "price_date": "2026-12-10",
       "price_prev": 7.81,
       "official_close": {
@@ -16815,7 +16815,7 @@
       "div_freq": "季配",
       "nav": 8.58,
       "premium": -0.7,
-      "div_freq_source": "unresolved",
+      "div_freq_source": "dividend_info_evidence",
       "price_date": "2026-12-10",
       "price_prev": 9.13,
       "official_close": {
@@ -16869,10 +16869,10 @@
       "score_cont": 0,
       "aum": 7999503000.0,
       "aum_source": "mis_all_etf",
-      "div_freq": "待確認",
+      "div_freq": "不配息",
       "nav": 7.79,
       "premium": -0.64,
-      "div_freq_source": "unresolved",
+      "div_freq_source": "dividend_info",
       "price_date": "2026-12-10",
       "price_prev": 8.37,
       "official_close": {
@@ -16926,10 +16926,10 @@
       "score_cont": 0,
       "aum": 539566440.0,
       "aum_source": "mis_all_etf",
-      "div_freq": "待確認",
+      "div_freq": "半年配",
       "nav": 9.54,
       "premium": 0.0,
-      "div_freq_source": "unresolved",
+      "div_freq_source": "dividend_info",
       "price_date": "2026-12-11",
       "price_prev": 10.26,
       "official_close": {
@@ -16983,10 +16983,10 @@
       "score_cont": 0,
       "aum": 327420960.0,
       "aum_source": "mis_all_etf",
-      "div_freq": "待確認",
+      "div_freq": "半年配",
       "nav": 10.05,
       "premium": 0.0,
-      "div_freq_source": "unresolved",
+      "div_freq_source": "dividend_info",
       "price_date": "2026-12-11",
       "price_prev": 10.73,
       "official_close": {
@@ -17507,7 +17507,7 @@
       "score_cont": null,
       "aum": 553225230.0,
       "aum_source": "mis_all_etf",
-      "div_freq": "待確認",
+      "div_freq": "不配息",
       "div_freq_source": "unresolved",
       "nav": 9.52,
       "premium": -1.05,
@@ -17632,29 +17632,29 @@
   ],
   "twse_price_check_date": "20261211",
   "fetch_sources": {
-    "started_at": "2026-12-12 08:22:45",
+    "started_at": "2026-12-12 08:52:30",
     "sources": {
       "finmind_price": {
         "status": "skipped",
         "reason": "日間輪唯讀快取（整表更新在 20:00 輪）",
-        "fetched_at": "2026-12-12 08:22:45"
+        "fetched_at": "2026-12-12 08:52:30"
       },
       "finmind_price_adj": {
         "status": "skipped",
         "reason": "日間輪唯讀快取（整表更新在 20:00 輪）",
-        "fetched_at": "2026-12-12 08:22:45"
+        "fetched_at": "2026-12-12 08:52:30"
       },
       "finmind_stock_info": {
         "status": "skipped",
         "reason": "日間輪唯讀快取（整表更新在 20:00 輪）",
-        "fetched_at": "2026-12-12 08:22:45"
+        "fetched_at": "2026-12-12 08:52:30"
       },
       "finmind_cache": {
         "days": 0,
         "first_date": null,
         "last_date": null,
         "load": "cold",
-        "fetched_at": "2026-12-12 08:22:45"
+        "fetched_at": "2026-12-12 08:52:30"
       },
       "mis_all_etf": {
         "status": "ok",
@@ -17662,7 +17662,7 @@
         "date": "20261211",
         "skipped": 0,
         "reason": null,
-        "fetched_at": "2026-12-12 08:22:46"
+        "fetched_at": "2026-12-12 08:52:32"
       },
       "sitca_etf_statement": {
         "status": "ok",
@@ -17670,28 +17670,28 @@
         "codes": 348,
         "attempts": 2,
         "reason": null,
-        "fetched_at": "2026-12-12 08:22:57"
+        "fetched_at": "2026-12-12 08:52:44"
       },
       "finmind_dividend": {
         "status": "skipped",
         "reason": "日間輪唯讀快取（整表更新在 20:00 輪）",
         "days": 0,
         "last_date": null,
-        "fetched_at": "2026-12-12 08:22:57"
+        "fetched_at": "2026-12-12 08:52:44"
       },
       "twse_official_closes": {
         "status": "ok",
         "date": "20261211",
         "rows": 1399,
         "reason": null,
-        "fetched_at": "2026-12-12 08:23:02"
+        "fetched_at": "2026-12-12 08:52:51"
       },
       "tpex_official_rows": {
         "status": "ok",
         "date": "20261211",
         "rows": 1023,
         "reason": null,
-        "fetched_at": "2026-12-12 08:23:02"
+        "fetched_at": "2026-12-12 08:52:51"
       }
     },
     "mode": "day",
@@ -17712,19 +17712,13 @@
     },
     "frequency_policy": {
       "manual_hits": 38,
-      "dividend_info_hits": 153,
+      "dividend_info_hits": 158,
       "sitca_hits": 10,
       "sitca_report_month": "202610",
       "tpex_requests": 0,
-      "twse_requests": 1,
-      "unresolved": 5,
-      "pending": [
-        "00416A",
-        "00413A",
-        "00418A",
-        "00420A",
-        "009833"
-      ],
+      "twse_requests": 0,
+      "unresolved": 0,
+      "pending": [],
       "conflicts": [
         {
           "code": "0053",
