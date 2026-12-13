@@ -29,8 +29,11 @@ def base_with(conflicts, aum=None):
     }}
 
 
-FREQ_CONFLICT = {"code": "0053", "name": "元大科技市值", "chosen": "不配息",
-                 "chosen_source": "manual_confirmed", "other": "年配", "other_source": "sitca_etf_statement"}
+# 0053 這組內容 PO 2026-12-13 已定案（daily_check.CONFLICT_ACKED）：照樣記錄、但不再發 TG。
+FREQ_CONFLICT_0053 = {"code": "0053", "name": "元大科技市值", "chosen": "不配息",
+                      "chosen_source": "manual_confirmed", "other": "年配", "other_source": "sitca_etf_statement"}
+# 一般訊息測試用未定案的衝突（同結構、不同代號）。
+FREQ_CONFLICT = dict(FREQ_CONFLICT_0053, code="009999", name="測試ETF")
 # 00985A 現行 SITCA（202610）已是半年配、與人工確認表一致；這裡模擬 SITCA 尚未更新的情境，
 # 確認「保留人工確認值、記錄衝突」照樣成立（不要真的發 TG，本測試只驗訊息內容）。
 FREQ_CONFLICT_00985A = {"code": "00985A", "name": "主動野村台灣50", "chosen": "半年配",
@@ -45,25 +48,44 @@ class SourceConflictNoticeTest(unittest.TestCase):
         before = copy.deepcopy(base)
         lines, sigs = daily_check.check_source_conflicts(base, {}, TODAY)
         self.assertEqual(len(lines), 1)
-        self.assertIn("0053", lines[0])
+        self.assertIn("009999", lines[0])
         self.assertIn("保留 不配息", lines[0])
         self.assertIn("另有 年配", lines[0])
         self.assertIn("未覆蓋", lines[0])
-        self.assertIn("0053", sigs)
+        self.assertIn("009999", sigs)
         self.assertEqual(base, before)            # 只提醒，不改資料
 
-    def test_0053_and_00985a_conflicts_both_render(self):
-        """兩筆來源衝突（0053 不配息 vs 年配、00985A 半年配 vs 年配）都要進 TG 訊息且不覆蓋。"""
+    def test_two_conflicts_both_render(self):
+        """兩筆未定案的來源衝突都要進 TG 訊息且不覆蓋。"""
         base = base_with([FREQ_CONFLICT, FREQ_CONFLICT_00985A])
         before = copy.deepcopy(base)
         lines, sigs = daily_check.check_source_conflicts(base, {}, TODAY)
         self.assertEqual(len(lines), 2)
-        self.assertIn("0053", lines[0])
+        self.assertIn("009999", lines[0])
         self.assertIn("保留 不配息", lines[0])
         self.assertIn("00985A", lines[1])
         self.assertIn("保留 半年配", lines[1])
-        self.assertEqual(set(sigs), {"0053", "00985A"})
+        self.assertEqual(set(sigs), {"009999", "00985A"})
         self.assertEqual(base, before)
+
+    def test_0053_acked_conflict_is_quiet_but_others_render(self):
+        """PO 已定案的 0053（不配息 vs SITCA 年配）不發 TG；同批其他衝突照發，資料不改。"""
+        base = base_with([FREQ_CONFLICT_0053, FREQ_CONFLICT_00985A])
+        before = copy.deepcopy(base)
+        lines, sigs = daily_check.check_source_conflicts(base, {}, TODAY)
+        self.assertEqual(len(lines), 1)
+        self.assertIn("00985A", lines[0])
+        self.assertEqual(set(sigs), {"00985A"})
+        self.assertEqual(base, before)
+
+    def test_0053_conflict_with_changed_content_still_notifies(self):
+        """反向：0053 只要內容不是定案那組（SITCA 改報別的、或人工值被改、或來源不同）就照發。"""
+        for change in ({"other": "半年配"}, {"chosen": "年配"}, {"other_source": "tpex_product"},
+                       {"chosen_source": "dividend_info"}):
+            lines, sigs = daily_check.check_source_conflicts(base_with([dict(FREQ_CONFLICT_0053, **change)]), {}, TODAY)
+            self.assertEqual(len(lines), 1, change)
+            self.assertIn("0053", lines[0])
+            self.assertIn("0053", sigs)
 
     def test_aum_conflict_message(self):
         lines, sigs = daily_check.check_source_conflicts(base_with([], [AUM_CONFLICT]), {}, TODAY)
@@ -230,10 +252,10 @@ class FetchDetectConflictTest(unittest.TestCase):
         # 兩筆都進 daily_check 的 TG 文字（只產生字串，這裡不會真的發送）
         base = {"fetch_sources": {"frequency_policy": {"conflicts": ns["_FREQ_CONFLICTS"]}}}
         lines, sigs = daily_check.check_source_conflicts(base, {}, TODAY)
-        self.assertEqual(len(lines), 2)
-        self.assertIn("0053", lines[0])
-        self.assertIn("00985A", lines[1])
-        self.assertEqual(set(sigs), {"0053", "00985A"})
+        # 0053 這組已由 PO 2026-12-13 定案（CONFLICT_ACKED）→ 照樣記錄在 _FREQ_CONFLICTS，但不發 TG
+        self.assertEqual(len(lines), 1)
+        self.assertIn("00985A", lines[0])
+        self.assertEqual(set(sigs), {"00985A"})
         self.assertTrue(all("未覆蓋" in s for s in lines))
 
 
