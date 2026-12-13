@@ -163,7 +163,17 @@ def _trading_lag(newest, base):
     return sum(1 for d in days if newest < d <= base)
 
 
-def check_active_flow() -> list:
+def _non_trading_today(mkt, today=None):
+    """今天（台北）是否確定休市：週六日，或 market.json「今天寫的」且標 is_holiday。
+    market.json 若是前一天留下的（例如週一 09:00 還是週末那份），不採它的 is_holiday，當交易日處理。"""
+    if today is None:
+        today = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=8))).date()
+    if today.weekday() >= 5:
+        return True
+    return (mkt or {}).get("is_holiday") is True and str((mkt or {}).get("updated") or "")[:10] == today.isoformat()
+
+
+def check_active_flow(today=None) -> list:
     """主動式 ETF 持股資料的健康檢查。
 
     fetch.yml 裡這個步驟是 continue-on-error，抓取整個失敗也不會讓 workflow 紅燈；
@@ -190,13 +200,17 @@ def check_active_flow() -> list:
     #   連續 18 次排程沒抓到，kept 始終是 1，所有監控全綠，是使用者自己發現的。
     #   那個缺口現在由下面的 ACTIVE_DEAD_ONE 補，這裡維持只管「一次掉一批」。
     kept = [c for c, e in etfs.items() if e.get("fetched") is False]
-    if len(kept) >= 3:
+    mkt = load(MARKET) or {}
+    # 2026-12-13 PO 核准：週末／休市日投信不出新 PCF，「本次沒抓到」是正常空窗，只記 log 不發 TG。
+    #   真的壞掉（連續回空）仍由下面以「最後交易日」為基準的落後門檻負責，不受這條影響。
+    if len(kept) >= 3 and _non_trading_today(mkt, today):
+        print(f"[ACTIVE] 休市日 {len(kept)} 檔本次沒抓到（投信不出新 PCF，屬正常空窗，不通知）：{'、'.join(sorted(kept))}")
+    elif len(kept) >= 3:
         issues.append(f"• 有 {len(kept)} 檔本次沒抓到，沿用舊資料：{'、'.join(sorted(kept))}")
 
     # **基準是最後一個交易日，不是日曆上的今天**。國定假日（如 2026-09-25 中秋）
     # 和週末不會有新的 PCF，用 today 比會在每個連假都誤報一次「資料停更」。
     # twse_price_check_date 由 fetch_etf.py 寫入，是 TWSE 實際有行情的那天。
-    mkt = load(MARKET) or {}
     raw = str(mkt.get("twse_price_check_date") or "")
     try:
         base = datetime.datetime.strptime(raw, "%Y%m%d").date()
@@ -338,6 +352,66 @@ def _conflict_sig(today, item):
     return int(today.strftime("%Y%m%d")) * 100_000_000 + h
 
 
+# 2026-12-13 PO 定案的來源衝突：內容（代號、保留值、另一來源值、兩邊來源）完全一致才不再通知、只記 log。
+#   任何一項變了（例如 SITCA 改報別的頻率、或人工值被改）就照常通知。
+CONFLICT_ACKED = {
+    ("0053", "不配息", "manual_confirmed", "年配", "sitca_etf_statement"):
+        "PO 2026-12-13 定案不配息（受益人會議 2026-10-08 決議、2026-11-20 生效）；SITCA 月報尚未跟上",
+}
+
+
+def _conflict_acked(c):
+    return CONFLICT_ACKED.get((c.get("code"), c.get("chosen"), c.get("chosen_source"),
+                               c.get("other"), c.get("other_source")))
+
+
+# 2026-12-13 PO 核准：同一天、同樣內容的異常行只發一次（手動重跑 fetch 不再整份重發）。
+# 送達並保存回執後才算「已發過」（沿用 ACK 回執機制：直接模式 _apply_ack、延後模式 persist_ack），
+# 沒送成或回執沒存到就照舊下輪重發（寧可重複也不壓掉）。內容一變（例如檔數不同）就是新的一行，照發。
+NOTIFIED_LINE_KEY = "notified_line"
+NOTIFIED_LINE_KEEP_DAYS = 3
+_TZ8 = datetime.timezone(datetime.timedelta(hours=8))
+
+
+def _line_key(line):
+    return hashlib.sha256(line.encode("utf-8")).hexdigest()[:16]
+
+
+def dedupe_today(items, state, now):
+    """回 (今天還沒發過的行, 這些行的鍵)。now＝epoch 秒；「今天」以台北日期計。"""
+    seen = state.get(NOTIFIED_LINE_KEY) if isinstance(state.get(NOTIFIED_LINE_KEY), dict) else {}
+    today = datetime.datetime.fromtimestamp(now, _TZ8).date()
+    fresh, keys = [], []
+    for line in items:
+        k = _line_key(line)
+        t = seen.get(k)
+        if isinstance(t, (int, float)) and datetime.datetime.fromtimestamp(t, _TZ8).date() == today:
+            print(f"[DEDUP] 今天已送過同樣內容，不重發：{line}")
+            continue
+        if k not in keys:
+            fresh.append(line)
+            keys.append(k)
+    return fresh, keys
+
+
+def prune_notified(state, now):
+    seen = state.get(NOTIFIED_LINE_KEY)
+    if not isinstance(seen, dict):
+        return
+    floor = now - NOTIFIED_LINE_KEEP_DAYS * 86400
+    state[NOTIFIED_LINE_KEY] = {k: t for k, t in seen.items() if isinstance(t, (int, float)) and t >= floor}
+
+
+def yield_alert(e):
+    """殖利率 >20% 防呆（15% 以上有合法高息 ETF）。有 yld_trailing（近一年實際）就看它，沒有才看 yld。"""
+    code, name = e.get("code", ""), e.get("name", e.get("code", ""))
+    trailing = e.get("yld_trailing")
+    if isinstance(trailing, (int, float)) and not isinstance(trailing, bool):
+        return f"• {code} {name}：殖利率 {trailing}% 異常（>20%，近一年實際）" if trailing > 20 else None
+    yld = e.get("yld") or 0
+    return f"• {code} {name}：殖利率 {yld}% 異常（>20%）" if yld > 20 else None
+
+
 def check_source_conflicts(base, state, today):
     """第 3 批：配息頻率／規模兩來源不一致 → TG 通知（只提醒，不覆蓋資料）。
 
@@ -353,6 +427,11 @@ def check_source_conflicts(base, state, today):
     fp = src.get("frequency_policy") if isinstance(src.get("frequency_policy"), dict) else {}
     for c in (fp.get("conflicts") or [])[:10]:
         if not isinstance(c, dict) or not isinstance(c.get("code"), str):
+            continue
+        why = _conflict_acked(c)
+        if why:
+            print("[CONFLICT] %s %s vs %s（%s）已定案，不通知：%s" % (c["code"], c.get("chosen"), c.get("other"),
+                                                              c.get("other_source"), why))
             continue
         sig = _conflict_sig(today, c)
         if seen.get(c["code"]) == sig:
@@ -1334,8 +1413,12 @@ def main():
             continue
 
         # ── 殖利率 >20%（防呆，15% 以上有合法高息 ETF）──
-        if yld > 20:
-            issues.append(f"• {code} {name}：殖利率 {yld}% 異常（>20%）")
+        # 2026-12-13 PO 核准：改看「近一年實際」yld_trailing。畫面的 yld 是「最新一次×頻率」年化，
+        #   單月配得多就會被放大（00929 0.38×12＝20.6%，近一年實際 12.7%），天天撞線卻不是資料錯。
+        #   沒有 yld_trailing（舊資料）才退回看 yld。
+        line = yield_alert(e)
+        if line:
+            issues.append(line)
 
         # ── 2. 殖利率從有到 0 ──
         prev_yld = yld_prev.get(code, 0)
@@ -1422,6 +1505,7 @@ def main():
         ACK.setdefault('active_integrity_notified', []).append('monitor')
 
     # ── 儲存跨日狀態 ──
+    prune_notified(state, now_ts)
     state["yld_prev"]        = yld_prev
     state["zero_vol_streak"] = vol_streak
     save_json(DAILY_STATE, state)
@@ -1429,6 +1513,15 @@ def main():
 
     # ── 主動式 ETF 持股資料健康檢查 ──
     active_issues = check_active_flow()
+
+    # ── 同一天同樣內容只發一次（PO 2026-12-13）──
+    issues, _k1 = dedupe_today(issues, state, now_ts)
+    active_issues, _k2 = dedupe_today(active_issues, state, now_ts)
+    conflict_lines, _k3 = dedupe_today(conflict_lines, state, now_ts)
+    if not conflict_lines:
+        conflict_sigs = {}
+    if _k1 or _k2 or _k3:
+        ACK.setdefault(NOTIFIED_LINE_KEY, []).extend(_k1 + _k2 + _k3)
 
     # ── 發通知（PO已取消便宜訊號TG；資料故障／配息等通知保留）──
     lines = []
