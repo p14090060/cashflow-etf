@@ -10,7 +10,10 @@
     "license": "TWSE／MOPS 官方資料：政府開放資料 (data.gov.tw/license)；不適用於第三方預估金額",
     "license_scope": "official-only",
     "third_party": {
-      "enabled": [],
+      "enabled": [
+        "Yahoo股市",
+        "MoneyDJ"
+      ],
       "used": [],
       "note": "第三方頁面金額只作預估顯示，未取得資料授權；各來源條款限制未經同意的自動化存取，啟用與否依正式發布方案"
     },
@@ -123,22 +126,34 @@
       ]
     },
     "estimate_round": {
-      "at": "2026-12-14T14:26:56+08:00",
-      "finished_at": "2026-12-14T14:26:56+08:00",
-      "sources_enabled": [],
+      "at": "2026-12-14T15:02:52+08:00",
+      "finished_at": "2026-12-14T15:02:52+08:00",
+      "sources_enabled": [
+        "Yahoo股市",
+        "MoneyDJ"
+      ],
       "budget": 20,
       "requests": 0,
       "per_call_limit_note": "上限為每次 writer 呼叫；workflow 重來時每次各自計算",
-      "queue": 3,
+      "queue": 0,
       "attempted": [],
       "deferred": [],
       "official": [
         "00401A",
+        "00404A",
+        "00730",
         "00881",
+        "00900",
+        "00915",
         "00921",
         "00936",
         "00943",
-        "00962"
+        "00952",
+        "00962",
+        "009802",
+        "009809",
+        "00982D",
+        "00983D"
       ],
       "no_official_event": [
         "00400A",
@@ -382,8 +397,7 @@
       "amount": 0.3,
       "record_date": "2026-12-22",
       "pay_date": "2027-01-11",
-      "amount_source": "投信預估（人工查證 12-14：工商時報 12-02／12-10）",
-      "amount_period": "2026-12-16"
+      "amount_source": "TWSE"
     },
     "00730": {
       "code": "00730",
@@ -392,8 +406,7 @@
       "amount": 0.12,
       "record_date": "2026-12-22",
       "pay_date": "2027-01-12",
-      "amount_source": "投信預估（人工查證 12-14：經理人 12 月除息 ETF 一覽）",
-      "amount_period": "2026-12-16"
+      "amount_source": "TWSE"
     },
     "00881": {
       "code": "00881",
@@ -421,8 +434,7 @@
       "amount": 0.125,
       "record_date": "2026-12-22",
       "pay_date": "2027-01-12",
-      "amount_source": "投信預估（人工查證 12-14：經理人 12 月除息 ETF 一覽）",
-      "amount_period": "2026-12-16"
+      "amount_source": "TWSE"
     },
     "00915": {
       "code": "00915",
@@ -431,8 +443,7 @@
       "amount": 0.6,
       "record_date": "2026-12-22",
       "pay_date": "2027-01-13",
-      "amount_source": "投信預估（人工查證 12-14：經理人一覽／口袋證券（PO 截圖））",
-      "amount_period": "2026-12-16"
+      "amount_source": "TWSE"
     },
     "00919": {
       "code": "00919",
@@ -499,17 +510,17 @@
       "amount": 0.12,
       "record_date": "2026-12-22",
       "pay_date": "2027-01-13",
-      "amount_source": "投信預估（人工查證 12-14：經理人／新光證券 12 月一覽）",
-      "amount_period": "2026-12-16"
+      "amount_source": "TWSE"
     },
     "00961": {
       "code": "00961",
       "name": "FT臺灣永續高息",
       "ex_dividend_date": "2026-12-16",
-      "amount": null,
+      "amount": 0.06,
       "record_date": "2026-12-22",
       "pay_date": "2027-01-12",
-      "amount_source": null
+      "amount_source": "投信預估（PO 提供 12-14：Gemini 摘要，引 ETF資訊網等）",
+      "amount_period": "2026-12-16"
     },
     "00963": {
       "code": "00963",
@@ -558,8 +569,7 @@
       "amount": 0.189,
       "record_date": "2026-12-22",
       "pay_date": "2027-01-12",
-      "amount_source": "投信預估（人工查證 12-14：經理人 12 月除息 ETF 一覽）",
-      "amount_period": "2026-12-16"
+      "amount_source": "TWSE"
     },
     "009803": {
       "code": "009803",
@@ -575,10 +585,10 @@
       "code": "009809",
       "name": "富邦淨零ESG50",
       "ex_dividend_date": "2026-12-16",
-      "amount": null,
+      "amount": 0.215,
       "record_date": "2026-12-22",
       "pay_date": "2027-01-12",
-      "amount_source": null
+      "amount_source": "TWSE"
     },
     "00981A": {
       "code": "00981A",
@@ -597,8 +607,7 @@
       "amount": 0.052,
       "record_date": "2026-12-22",
       "pay_date": "2027-01-12",
-      "amount_source": "投信預估（人工查證 12-14：經理人 12 月除息 ETF 一覽）",
-      "amount_period": "2026-12-16"
+      "amount_source": "TWSE"
     },
     "00983D": {
       "code": "00983D",
@@ -607,17 +616,17 @@
       "amount": 0.061,
       "record_date": "2026-12-22",
       "pay_date": "2027-01-12",
-      "amount_source": "投信預估（人工查證 12-14：經理人 12 月除息 ETF 一覽）",
-      "amount_period": "2026-12-16"
+      "amount_source": "TWSE"
     },
     "00999A": {
       "code": "00999A",
       "name": "主動野村臺灣高息",
       "ex_dividend_date": "2026-12-16",
-      "amount": null,
+      "amount": 0.132,
       "record_date": "2026-12-22",
       "pay_date": "2027-01-13",
-      "amount_source": null
+      "amount_source": "投信預估（人工查證 12-14：經理人／新光證券 12 月一覽 0.132、口袋證券 0.13；另有報導稱淨值低於面額可能受限）",
+      "amount_period": "2026-12-16"
     },
     "00936": {
       "code": "00936",
