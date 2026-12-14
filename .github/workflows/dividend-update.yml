@@ -28,6 +28,8 @@ jobs:
           FINMIND_TOKEN:       ${{ secrets.FINMIND_TOKEN }}
           TELEGRAM_BOT_TOKEN:  ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID:    ${{ secrets.TELEGRAM_CHAT_ID }}
+          # PO 2026-12-14 核准：官方未公告前，啟用第三方預估（Yahoo／MoneyDJ，同基金同除息日、72 小時、每輪 ≤20 請求）
+          DIV_ESTIMATE_SOURCES: yahoo,moneydj
         # 每次嘗試都從最新 origin/main 重新產生（不沿用舊結果），再交給 publish_gate.py：
         # 契約驗證、只允許 data/dividend_calendar.json、固定 SHA 推送、不 force。推送被拒或驗證失敗 → 整輪重來，
         # 最多 3 次；全部失敗 exit 1（不當成功）

@@ -62,6 +62,8 @@ jobs:
           FINMIND_TOKEN:      ${{ secrets.FINMIND_TOKEN }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID:   ${{ secrets.TELEGRAM_CHAT_ID }}
+          # PO 2026-12-14 核准：官方未公告前，啟用第三方預估（Yahoo／MoneyDJ，同基金同除息日、72 小時、每輪 ≤20 請求）
+          DIV_ESTIMATE_SOURCES: yahoo,moneydj
         run: python scripts/fetch_dividend_calendar.py
 
       # 主動式 ETF 持股（各投信 PCF）。投信官網可能擋 Actions IP 或改版，
