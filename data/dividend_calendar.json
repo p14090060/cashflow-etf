@@ -36,39 +36,10 @@
       "ok": true,
       "list_requests": 1,
       "list_request_limit": 2,
-      "detail_requests": 4,
+      "detail_requests": 0,
       "detail_limit": 4,
-      "queue": 4,
-      "attempted": [
-        {
-          "code": "009806",
-          "date": "20261112",
-          "seq": 11,
-          "stage": "actual",
-          "result": "adopted"
-        },
-        {
-          "code": "009823",
-          "date": "20261102",
-          "seq": 3,
-          "stage": "actual",
-          "result": "adopted"
-        },
-        {
-          "code": "00888",
-          "date": "20261022",
-          "seq": 1,
-          "stage": "actual",
-          "result": "adopted"
-        },
-        {
-          "code": "009814",
-          "date": "20261015",
-          "seq": 14,
-          "stage": "actual",
-          "result": "adopted"
-        }
-      ],
+      "queue": 0,
+      "attempted": [],
       "carried": [
         "00840B",
         "00955",
@@ -98,30 +69,6 @@
               "cells": []
             }
           ]
-        },
-        {
-          "url": "https://mopsov.twse.com.tw/mops/web/ajax_t108sb19",
-          "status": "received",
-          "sha256": "01067ac5f8ae219115c99b32a158728cb6748ca38e23a441dffa2664268a4093",
-          "code": "009806"
-        },
-        {
-          "url": "https://mopsov.twse.com.tw/mops/web/ajax_t108sb19",
-          "status": "received",
-          "sha256": "44094040d738741c13b15d02512e3863a0822ec417ede8922a36745b9b49061a",
-          "code": "009823"
-        },
-        {
-          "url": "https://mopsov.twse.com.tw/mops/web/ajax_t108sb19",
-          "status": "received",
-          "sha256": "658e33ea3dee268369e6100eed7a5802a0a07476252a58c4657ad849d12557e6",
-          "code": "00888"
-        },
-        {
-          "url": "https://mopsov.twse.com.tw/mops/web/ajax_t108sb19",
-          "status": "received",
-          "sha256": "1ea40b7e6b79ffdb168c5233d70ff9fc9ca167a9b9717d69f8a95bc917b92d53",
-          "code": "009814"
         }
       ]
     },
@@ -176,13 +123,13 @@
       ]
     },
     "estimate_round": {
-      "at": "2026-12-14T09:05:11+08:00",
-      "finished_at": "2026-12-14T09:05:11+08:00",
+      "at": "2026-12-14T14:26:56+08:00",
+      "finished_at": "2026-12-14T14:26:56+08:00",
       "sources_enabled": [],
       "budget": 20,
       "requests": 0,
       "per_call_limit_note": "上限為每次 writer 呼叫；workflow 重來時每次各自計算",
-      "queue": 27,
+      "queue": 3,
       "attempted": [],
       "deferred": [],
       "official": [
@@ -382,64 +329,71 @@
       "code": "00907",
       "name": "永豐優息存股",
       "ex_dividend_date": "2026-12-23",
-      "amount": null,
+      "amount": 0.268,
       "record_date": "2026-12-29",
       "pay_date": "2027-01-19",
-      "amount_source": null
+      "amount_source": "投信預估（人工查證 12-14：工商時報／數位時代 12 月一覽）",
+      "amount_period": "2026-12-23"
     },
     "00713": {
       "code": "00713",
       "name": "元大台灣高息低波",
       "ex_dividend_date": "2026-12-21",
-      "amount": null,
+      "amount": 1.25,
       "record_date": "2026-12-27",
       "pay_date": "2027-01-11",
-      "amount_source": null
+      "amount_source": "投信預估（人工查證 12-14：工商時報／數位時代 12 月一覽）",
+      "amount_period": "2026-12-21"
     },
     "00728": {
       "code": "00728",
       "name": "第一金工業30",
       "ex_dividend_date": "2026-12-18",
-      "amount": null,
+      "amount": 2.706,
       "record_date": "2026-12-26",
       "pay_date": "2027-01-13",
-      "amount_source": null
+      "amount_source": "投信預估（人工查證 12-14：工商時報／數位時代 12 月一覽）",
+      "amount_period": "2026-12-18"
     },
     "00918": {
       "code": "00918",
       "name": "大華優利高填息30",
       "ex_dividend_date": "2026-12-18",
-      "amount": null,
+      "amount": 1.55,
       "record_date": "2026-12-26",
       "pay_date": "2027-01-13",
-      "amount_source": null
+      "amount_source": "投信預估（人工查證 12-14：工商時報 12-01）",
+      "amount_period": "2026-12-18"
     },
     "00929": {
       "code": "00929",
       "name": "復華台灣科技優息",
       "ex_dividend_date": "2026-12-17",
-      "amount": null,
+      "amount": 0.38,
       "record_date": "2026-12-23",
       "pay_date": "2027-01-14",
-      "amount_source": null
+      "amount_source": "投信預估（人工查證 12-14：工商時報／數位時代 12 月一覽）",
+      "amount_period": "2026-12-17"
     },
     "00404A": {
       "code": "00404A",
       "name": "主動聯博動能50",
       "ex_dividend_date": "2026-12-16",
-      "amount": null,
+      "amount": 0.3,
       "record_date": "2026-12-22",
       "pay_date": "2027-01-11",
-      "amount_source": null
+      "amount_source": "投信預估（人工查證 12-14：工商時報 12-02／12-10）",
+      "amount_period": "2026-12-16"
     },
     "00730": {
       "code": "00730",
       "name": "富邦臺灣優質高息",
       "ex_dividend_date": "2026-12-16",
-      "amount": null,
+      "amount": 0.12,
       "record_date": "2026-12-22",
       "pay_date": "2027-01-12",
-      "amount_source": null
+      "amount_source": "投信預估（人工查證 12-14：經理人 12 月除息 ETF 一覽）",
+      "amount_period": "2026-12-16"
     },
     "00881": {
       "code": "00881",
@@ -454,37 +408,41 @@
       "code": "00896",
       "name": "中信綠能及電動車",
       "ex_dividend_date": "2026-12-16",
-      "amount": null,
+      "amount": 0.3,
       "record_date": "2026-12-22",
       "pay_date": "2027-01-13",
-      "amount_source": null
+      "amount_source": "投信預估（人工查證 12-14：經理人一覽／口袋證券（PO 截圖））",
+      "amount_period": "2026-12-16"
     },
     "00900": {
       "code": "00900",
       "name": "富邦特選高股息30",
       "ex_dividend_date": "2026-12-16",
-      "amount": null,
+      "amount": 0.125,
       "record_date": "2026-12-22",
       "pay_date": "2027-01-12",
-      "amount_source": null
+      "amount_source": "投信預估（人工查證 12-14：經理人 12 月除息 ETF 一覽）",
+      "amount_period": "2026-12-16"
     },
     "00915": {
       "code": "00915",
       "name": "凱基優選高股息30",
       "ex_dividend_date": "2026-12-16",
-      "amount": null,
+      "amount": 0.6,
       "record_date": "2026-12-22",
       "pay_date": "2027-01-13",
-      "amount_source": null
+      "amount_source": "投信預估（人工查證 12-14：經理人一覽／口袋證券（PO 截圖））",
+      "amount_period": "2026-12-16"
     },
     "00919": {
       "code": "00919",
       "name": "群益台灣精選高息",
       "ex_dividend_date": "2026-12-16",
-      "amount": null,
+      "amount": 1.25,
       "record_date": "2026-12-22",
       "pay_date": "2027-01-13",
-      "amount_source": null
+      "amount_source": "投信預估（人工查證 12-14：群益 11-30 期前公告（經理人、工商時報））",
+      "amount_period": "2026-12-16"
     },
     "00921": {
       "code": "00921",
@@ -499,19 +457,21 @@
       "code": "00926",
       "name": "凱基全球菁英55",
       "ex_dividend_date": "2026-12-16",
-      "amount": null,
+      "amount": 1.9,
       "record_date": "2026-12-22",
       "pay_date": "2027-01-13",
-      "amount_source": null
+      "amount_source": "投信預估（人工查證 12-14：數位時代／CMoney（PO 截圖））",
+      "amount_period": "2026-12-16"
     },
     "00934": {
       "code": "00934",
       "name": "中信成長高股息",
       "ex_dividend_date": "2026-12-16",
-      "amount": null,
+      "amount": 0.4,
       "record_date": "2026-12-22",
       "pay_date": "2027-01-13",
-      "amount_source": null
+      "amount_source": "投信預估（人工查證 12-14：經理人一覽（PO 截圖））",
+      "amount_period": "2026-12-16"
     },
     "00943": {
       "code": "00943",
@@ -526,19 +486,21 @@
       "code": "00944",
       "name": "野村趨勢動能高息",
       "ex_dividend_date": "2026-12-16",
-      "amount": null,
+      "amount": 0.109,
       "record_date": "2026-12-22",
       "pay_date": "2027-01-13",
-      "amount_source": null
+      "amount_source": "投信預估（人工查證 12-14：經理人／新光證券 12 月一覽）",
+      "amount_period": "2026-12-16"
     },
     "00952": {
       "code": "00952",
       "name": "凱基台灣AI50",
       "ex_dividend_date": "2026-12-16",
-      "amount": null,
+      "amount": 0.12,
       "record_date": "2026-12-22",
       "pay_date": "2027-01-13",
-      "amount_source": null
+      "amount_source": "投信預估（人工查證 12-14：經理人／新光證券 12 月一覽）",
+      "amount_period": "2026-12-16"
     },
     "00961": {
       "code": "00961",
@@ -553,55 +515,61 @@
       "code": "00963",
       "name": "中信全球高股息",
       "ex_dividend_date": "2026-12-16",
-      "amount": null,
+      "amount": 0.1,
       "record_date": "2026-12-22",
       "pay_date": "2027-01-13",
-      "amount_source": null
+      "amount_source": "投信預估（人工查證 12-14：經理人／新光證券 12 月一覽）",
+      "amount_period": "2026-12-16"
     },
     "00964": {
       "code": "00964",
       "name": "中信亞太高股息",
       "ex_dividend_date": "2026-12-16",
-      "amount": null,
+      "amount": 0.08,
       "record_date": "2026-12-22",
       "pay_date": "2027-01-13",
-      "amount_source": null
+      "amount_source": "投信預估（人工查證 12-14：經理人／新光證券 12 月一覽）",
+      "amount_period": "2026-12-16"
     },
     "00971": {
       "code": "00971",
       "name": "野村美國研發龍頭",
       "ex_dividend_date": "2026-12-16",
-      "amount": null,
+      "amount": 1.0,
       "record_date": "2026-12-22",
       "pay_date": "2027-01-13",
-      "amount_source": null
+      "amount_source": "投信預估（人工查證 12-14：數位時代 12 月除息 ETF）",
+      "amount_period": "2026-12-16"
     },
     "00972": {
       "code": "00972",
       "name": "野村日本動能高息",
       "ex_dividend_date": "2026-12-16",
-      "amount": null,
+      "amount": 0.22,
       "record_date": "2026-12-22",
       "pay_date": "2027-01-13",
-      "amount_source": null
+      "amount_source": "投信預估（人工查證 12-14：經理人／新光證券 12 月一覽）",
+      "amount_period": "2026-12-16"
     },
     "009802": {
       "code": "009802",
       "name": "富邦旗艦50",
       "ex_dividend_date": "2026-12-16",
-      "amount": null,
+      "amount": 0.189,
       "record_date": "2026-12-22",
       "pay_date": "2027-01-12",
-      "amount_source": null
+      "amount_source": "投信預估（人工查證 12-14：經理人 12 月除息 ETF 一覽）",
+      "amount_period": "2026-12-16"
     },
     "009803": {
       "code": "009803",
       "name": "玉山市值動能50",
       "ex_dividend_date": "2026-12-16",
-      "amount": null,
+      "amount": 0.48,
       "record_date": "2026-12-22",
       "pay_date": "2027-01-08",
-      "amount_source": null
+      "amount_source": "投信預估（人工查證 12-14：玉山投信公告（TVBS、三立））",
+      "amount_period": "2026-12-16"
     },
     "009809": {
       "code": "009809",
@@ -616,28 +584,31 @@
       "code": "00981A",
       "name": "主動統一台股增長",
       "ex_dividend_date": "2026-12-16",
-      "amount": null,
+      "amount": 0.47,
       "record_date": "2026-12-22",
       "pay_date": "2027-01-11",
-      "amount_source": null
+      "amount_source": "投信預估（人工查證 12-14：統一投信 12-01 期前公告（聯合報、數位時代））",
+      "amount_period": "2026-12-16"
     },
     "00982D": {
       "code": "00982D",
       "name": "主動富邦動態入息",
       "ex_dividend_date": "2026-12-16",
-      "amount": null,
+      "amount": 0.052,
       "record_date": "2026-12-22",
       "pay_date": "2027-01-12",
-      "amount_source": null
+      "amount_source": "投信預估（人工查證 12-14：經理人 12 月除息 ETF 一覽）",
+      "amount_period": "2026-12-16"
     },
     "00983D": {
       "code": "00983D",
       "name": "主動富邦複合收益",
       "ex_dividend_date": "2026-12-16",
-      "amount": null,
+      "amount": 0.061,
       "record_date": "2026-12-22",
       "pay_date": "2027-01-12",
-      "amount_source": null
+      "amount_source": "投信預估（人工查證 12-14：經理人 12 月除息 ETF 一覽）",
+      "amount_period": "2026-12-16"
     },
     "00999A": {
       "code": "00999A",
