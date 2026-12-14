@@ -2727,13 +2727,26 @@
     },
     "00991B": {
       "name": "貝萊德A級公司債",
-      "frequency": "不明",
+      "frequency": "月配",
       "months": [
         10
       ],
       "category": "高股息",
       "avg_dividend_per_share": 0.067,
-      "_todo": true
+      "_todo": true,
+      "policy_source": {
+        "kind": "sitca_etf_statement",
+        "code": "00991B",
+        "frequency": "月配",
+        "report_month": "202611",
+        "report_updated": "2026-12-14",
+        "url": "https://www.sitca.org.tw/ROC/SITCA_ETF/etf_statement2.aspx?txtR1=0&txtYM=202611",
+        "sha256": "f6c15fbe4093fa50c43685baf927f9fce00763e34168bb48f0c0a6fb54e391f0",
+        "short_name": "貝萊德A級公司債",
+        "full_name": "貝萊德iShares安碩10年期以上A級美元公司債ETF基金",
+        "classification": "不分級別/分配(月配)",
+        "checked_at": "2026-12-14T23:04:57.163927+08:00"
+      }
     },
     "00995A": {
       "name": "主動中信台灣卓越",
@@ -3747,7 +3760,7 @@
     },
     "009817": {
       "name": "國泰日本不動產",
-      "frequency": "不明",
+      "frequency": "待確認",
       "months": [
         11
       ],
@@ -3818,9 +3831,11 @@
     "00926": {
       "name": "凱基全球菁英55",
       "frequency": "年配",
-      "months": [],
+      "months": [
+        12
+      ],
       "category": "高股息",
-      "avg_dividend_per_share": null,
+      "avg_dividend_per_share": 1.9,
       "_todo": true,
       "policy_source": {
         "kind": "sitca_etf_statement",
@@ -3839,9 +3854,11 @@
     "00971": {
       "name": "野村美國研發龍頭",
       "frequency": "年配",
-      "months": [],
+      "months": [
+        12
+      ],
       "category": "高股息",
-      "avg_dividend_per_share": null,
+      "avg_dividend_per_share": 1.0,
       "_todo": true,
       "policy_source": {
         "kind": "sitca_etf_statement",
