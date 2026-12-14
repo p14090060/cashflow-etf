@@ -45,7 +45,7 @@ HEADERS  = {"User-Agent": "ETF-dividend-fetcher/1.0 (github.com/p14090060/cashfl
 FINMIND_TOKEN = os.environ.get("FINMIND_TOKEN", "")
 TG_TOKEN      = os.environ.get("TELEGRAM_BOT_TOKEN", "")
 TG_CHAT_ID    = os.environ.get("TELEGRAM_CHAT_ID", "")
-ALERT_DAYS    = 7   # 距除息日 ≤ N 天且查無金額 → 發 TG
+ALERT_DAYS    = 7   # 歷史常數（2026-12-14 起 TG 改由 alert_due 判斷：除息前最後一個交易日仍查無才發）
 
 # 逐檔補查名單（原 LAZY_WATCHLIST）：只決定誰可以多打 per-ETF／FinMind／MoneyDJ 與 TG 告警，不是收錄白名單
 SUPPLEMENT_CODES = LAZY_WATCHLIST = {
@@ -757,6 +757,44 @@ def load_pool(today):
     return {e["code"] for e in keep}, dropped, rows
 
 
+def alert_due(today, ex_date, schedule):
+    """「配息金額查無」TG 只在除息前最後一個交易日（含除息日當天以後）仍查無時發（PO 2026-12-14）。
+
+    投信通常除息前 1～3 天才公告實際金額，7 天窗口前幾天推的幾乎都是「還沒公告，屬正常」。
+    today 與 ex_date 之間（不含兩端）還有交易日 → 還不到時候，回 False。
+    休市表（mis_fetcher.fetch_holiday_schedule）不可用時，國定假日無法排除 → 改容許 1 個工作日，
+    寧可早一天推，也不要因為漏算假日而拖到除息日之後。"""
+    if isinstance(ex_date, str):
+        ex_date = datetime.date.fromisoformat(ex_date)
+    known = bool(schedule) and any(d.year == today.year for d in schedule) and \
+        any(d.year == ex_date.year for d in schedule)
+    between = 0
+    d = today + datetime.timedelta(days=1)
+    while d < ex_date:
+        if d.weekday() < 5:
+            name = (schedule or {}).get(d) if known else None
+            if name is None or any(k in name for k in ("開始交易", "最後交易")):
+                between += 1
+        d += datetime.timedelta(days=1)
+    return between <= (0 if known else 1)
+
+
+_HOLIDAYS = []
+
+
+def _holiday_schedule():
+    """TWSE 休市表（同 mis_fetcher 那支、每輪最多請求 1 次）；抓不到回 None。"""
+    if not _HOLIDAYS:
+        try:
+            sys.path.insert(0, str(Path(__file__).resolve().parent))
+            import mis_fetcher
+            _HOLIDAYS.append(mis_fetcher.fetch_holiday_schedule())
+        except Exception as e:
+            print(f"  [HOLIDAY] 休市表讀取失敗（{type(e).__name__}），改用工作日保守判斷")
+            _HOLIDAYS.append(None)
+    return _HOLIDAYS[0]
+
+
 def official_estimate_pending(code, ex_date, today):
     """同除息日已有「已核」TWSE 收益分配評價公告（投信預估）且尚未到公告寫明的現金收益公布日 → 該預估摘要；否則 None。
 
@@ -1086,7 +1124,9 @@ def main():
                     entry["amount"]        = None
                     entry["amount_source"] = None
                     print(f"  [NO DATA] {code} 除息日 {ex_date}，距今 {days_left} 天，官方／FinMind／人工查無金額")
-                    if days_left <= ALERT_DAYS:
+                    if days_left <= ALERT_DAYS and not alert_due(today, ex_date, _holiday_schedule()):
+                        print(f"  [WAIT] {code} 除息前還有交易日，實際金額通常除息前 1～3 天才公告 → 今天不發 TG")
+                    elif days_left <= ALERT_DAYS:
                         est = official_estimate_pending(code, ex_date, today)
                         if est is not None:
                             print(f"  [EST-PENDING] {code} 已有已核 TWSE 投信預估 {est['amount']}（公告 {est['announced_date']}），"

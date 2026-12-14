@@ -87,14 +87,21 @@ class SourceConflictNoticeTest(unittest.TestCase):
             self.assertIn("0053", lines[0])
             self.assertIn("0053", sigs)
 
-    def test_aum_conflict_message(self):
-        lines, sigs = daily_check.check_source_conflicts(base_with([], [AUM_CONFLICT]), {}, TODAY)
+    def test_aum_conflict_is_log_only(self):
+        """PO 2026-12-14：規模兩來源差異只記 log（網站固定採 MIS），不進 TG；同批頻率衝突照發。"""
+        import io
+        from contextlib import redirect_stdout
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            lines, sigs = daily_check.check_source_conflicts(base_with([FREQ_CONFLICT], [AUM_CONFLICT]), {}, TODAY)
         self.assertEqual(len(lines), 1)
-        self.assertIn("規模 0050", lines[0])
-        self.assertIn("11010.0 億", lines[0])
-        self.assertIn("10000.0 億", lines[0])
-        self.assertIn("10.10%", lines[0])
-        self.assertEqual(list(sigs), ["0050"])
+        self.assertNotIn("規模", lines[0])
+        self.assertEqual(set(sigs), {"009999"})
+        log = buf.getvalue()
+        self.assertIn("規模 0050", log)
+        self.assertIn("11010.0 億", log)
+        self.assertIn("10000.0 億", log)
+        self.assertIn("10.10%", log)
 
     def test_same_day_same_conflict_notified_once(self):
         _, sigs = daily_check.check_source_conflicts(base_with([FREQ_CONFLICT]), {}, TODAY)
