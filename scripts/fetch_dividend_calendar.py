@@ -59,8 +59,7 @@ SUPPLEMENT_CODES = LAZY_WATCHLIST = {
 _MANUAL_OVERRIDE: dict = {
     "00939": {"amount": 0.072, "amount_source": "Gavin 人工確認"},
     # 2026-12 期：PO 2026-12-14 要求「上 google 查，不要再給待公告」。以下皆為投信期前「預估」金額（WebSearch 查證 12-14），
-    # 非實際配發；官方實際金額一出現（TWSE／MOPS）即以官方為準（本清單只在自動源查無時套用）。查無或來源矛盾者不列：
-    # 00961（查無 12 月資料）、009809（單一來源、無出處）。
+    # 非實際配發；官方實際金額一出現（TWSE／MOPS）即以官方為準（本清單只在自動源查無時套用）。查無或來源矛盾者不列（12-14 起已全數補上）。
     "00404A": {"amount": 0.3, "ex_dividend_date": "2026-12-16", "amount_source": "投信預估（人工查證 12-14：工商時報 12-02／12-10）"},
     "00730": {"amount": 0.12, "ex_dividend_date": "2026-12-16", "amount_source": "投信預估（人工查證 12-14：經理人 12 月除息 ETF 一覽）"},
     "00896": {"amount": 0.3, "ex_dividend_date": "2026-12-16", "amount_source": "投信預估（人工查證 12-14：經理人一覽／口袋證券（PO 截圖））"},
@@ -85,6 +84,8 @@ _MANUAL_OVERRIDE: dict = {
     "00918": {"amount": 1.55, "ex_dividend_date": "2026-12-18", "amount_source": "投信預估（人工查證 12-14：工商時報 12-01）"},
     "00713": {"amount": 1.25, "ex_dividend_date": "2026-12-21", "amount_source": "投信預估（人工查證 12-14：工商時報／數位時代 12 月一覽）"},
     "00907": {"amount": 0.268, "ex_dividend_date": "2026-12-23", "amount_source": "投信預估（人工查證 12-14：工商時報／數位時代 12 月一覽）"},
+    "00961": {"amount": 0.06, "ex_dividend_date": "2026-12-16", "amount_source": "投信預估（PO 提供 12-14：Gemini 摘要，引 ETF資訊網等）"},
+    "009809": {"amount": 0.215, "ex_dividend_date": "2026-12-16", "amount_source": "投信預估（PO 提供 12-14：Gemini 摘要，引永豐金證券等；WebSearch 另一來源亦為 0.215）"},
     "00999A": {"amount": 0.132, "ex_dividend_date": "2026-12-16", "amount_source": "投信預估（人工查證 12-14：經理人／新光證券 12 月一覽 0.132、口袋證券 0.13；另有報導稱淨值低於面額可能受限）"},
 }
 # 官方金額來源（可帶「（保留前值）」）；其餘一律是參考金額，只有寫了同一除息日的 amount_period 才能沿用（契約見證據 CONTRACT.md）
