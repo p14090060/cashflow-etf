@@ -58,6 +58,33 @@ SUPPLEMENT_CODES = LAZY_WATCHLIST = {
 # 同一期規則：必須寫明 ex_dividend_date 且等於目標除息日才套用；沒有日期的舊條目（下面 00939）不再跨期套用，也不替它補日期。
 _MANUAL_OVERRIDE: dict = {
     "00939": {"amount": 0.072, "amount_source": "Gavin 人工確認"},
+    # 2026-12 期：PO 2026-12-14 要求「上 google 查，不要再給待公告」。以下皆為投信期前「預估」金額（WebSearch 查證 12-14），
+    # 非實際配發；官方實際金額一出現（TWSE／MOPS）即以官方為準（本清單只在自動源查無時套用）。查無或來源矛盾者不列：
+    # 00961（查無 12 月資料）、00999A（淨值低於面額、可能不得分配，來源矛盾）、009809（單一來源、無出處）。
+    "00404A": {"amount": 0.3, "ex_dividend_date": "2026-12-16", "amount_source": "投信預估（人工查證 12-14：工商時報 12-02／12-10）"},
+    "00730": {"amount": 0.12, "ex_dividend_date": "2026-12-16", "amount_source": "投信預估（人工查證 12-14：經理人 12 月除息 ETF 一覽）"},
+    "00896": {"amount": 0.3, "ex_dividend_date": "2026-12-16", "amount_source": "投信預估（人工查證 12-14：經理人一覽／口袋證券（PO 截圖））"},
+    "00900": {"amount": 0.125, "ex_dividend_date": "2026-12-16", "amount_source": "投信預估（人工查證 12-14：經理人 12 月除息 ETF 一覽）"},
+    "00915": {"amount": 0.6, "ex_dividend_date": "2026-12-16", "amount_source": "投信預估（人工查證 12-14：經理人一覽／口袋證券（PO 截圖））"},
+    "00919": {"amount": 1.25, "ex_dividend_date": "2026-12-16", "amount_source": "投信預估（人工查證 12-14：群益 11-30 期前公告（經理人、工商時報））"},
+    "00926": {"amount": 1.9, "ex_dividend_date": "2026-12-16", "amount_source": "投信預估（人工查證 12-14：數位時代／CMoney（PO 截圖））"},
+    "00934": {"amount": 0.4, "ex_dividend_date": "2026-12-16", "amount_source": "投信預估（人工查證 12-14：經理人一覽（PO 截圖））"},
+    "00944": {"amount": 0.109, "ex_dividend_date": "2026-12-16", "amount_source": "投信預估（人工查證 12-14：經理人／新光證券 12 月一覽）"},
+    "00952": {"amount": 0.12, "ex_dividend_date": "2026-12-16", "amount_source": "投信預估（人工查證 12-14：經理人／新光證券 12 月一覽）"},
+    "00963": {"amount": 0.1, "ex_dividend_date": "2026-12-16", "amount_source": "投信預估（人工查證 12-14：經理人／新光證券 12 月一覽）"},
+    "00964": {"amount": 0.08, "ex_dividend_date": "2026-12-16", "amount_source": "投信預估（人工查證 12-14：經理人／新光證券 12 月一覽）"},
+    "00971": {"amount": 1.0, "ex_dividend_date": "2026-12-16", "amount_source": "投信預估（人工查證 12-14：數位時代 12 月除息 ETF）"},
+    "00972": {"amount": 0.22, "ex_dividend_date": "2026-12-16", "amount_source": "投信預估（人工查證 12-14：經理人／新光證券 12 月一覽）"},
+    "009802": {"amount": 0.189, "ex_dividend_date": "2026-12-16", "amount_source": "投信預估（人工查證 12-14：經理人 12 月除息 ETF 一覽）"},
+    "009803": {"amount": 0.48, "ex_dividend_date": "2026-12-16", "amount_source": "投信預估（人工查證 12-14：玉山投信公告（TVBS、三立））"},
+    "00981A": {"amount": 0.47, "ex_dividend_date": "2026-12-16", "amount_source": "投信預估（人工查證 12-14：統一投信 12-01 期前公告（聯合報、數位時代））"},
+    "00982D": {"amount": 0.052, "ex_dividend_date": "2026-12-16", "amount_source": "投信預估（人工查證 12-14：經理人 12 月除息 ETF 一覽）"},
+    "00983D": {"amount": 0.061, "ex_dividend_date": "2026-12-16", "amount_source": "投信預估（人工查證 12-14：經理人 12 月除息 ETF 一覽）"},
+    "00929": {"amount": 0.38, "ex_dividend_date": "2026-12-17", "amount_source": "投信預估（人工查證 12-14：工商時報／數位時代 12 月一覽）"},
+    "00728": {"amount": 2.706, "ex_dividend_date": "2026-12-18", "amount_source": "投信預估（人工查證 12-14：工商時報／數位時代 12 月一覽）"},
+    "00918": {"amount": 1.55, "ex_dividend_date": "2026-12-18", "amount_source": "投信預估（人工查證 12-14：工商時報 12-01）"},
+    "00713": {"amount": 1.25, "ex_dividend_date": "2026-12-21", "amount_source": "投信預估（人工查證 12-14：工商時報／數位時代 12 月一覽）"},
+    "00907": {"amount": 0.268, "ex_dividend_date": "2026-12-23", "amount_source": "投信預估（人工查證 12-14：工商時報／數位時代 12 月一覽）"},
 }
 # 官方金額來源（可帶「（保留前值）」）；其餘一律是參考金額，只有寫了同一除息日的 amount_period 才能沿用（契約見證據 CONTRACT.md）
 # MOPS＝上櫃分配收益公告的「實際配發金額」（2026-12-12 第 2 批新增）
