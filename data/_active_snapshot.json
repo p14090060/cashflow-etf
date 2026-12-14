@@ -1,5 +1,5 @@
 {
-  "fetched": "2026-12-12 08:54",
+  "fetched": "2026-12-14 09:05",
   "etfs": {
     "00981A": {
       "name": "主動統一台股增長",
@@ -3186,7 +3186,7 @@
     "00991A": {
       "name": "主動復華未來50",
       "issuer": "復華",
-      "data_date": "2026-12-10",
+      "data_date": "2026-12-11",
       "holdings": {
         "2330": {
           "name": "台灣積體",
@@ -3220,53 +3220,41 @@
           "name": "日月光投",
           "shares": 4800000
         },
-        "3189": {
-          "name": "景碩科技",
-          "shares": 5000000
-        },
         "3653": {
           "name": "健策精密",
           "shares": 457000
+        },
+        "3189": {
+          "name": "景碩科技",
+          "shares": 5000000
         },
         "8046": {
           "name": "南亞電路",
           "shares": 3600000
         },
-        "5274": {
-          "name": "信驊科技",
-          "shares": 170500
-        },
         "2345": {
           "name": "智邦科技",
           "shares": 1200000
+        },
+        "5274": {
+          "name": "信驊科技",
+          "shares": 170500
         },
         "6223": {
           "name": "旺矽科技",
           "shares": 449000
         },
-        "2368": {
-          "name": "金像電子",
-          "shares": 1500000
-        },
         "3529": {
           "name": "力旺電子",
           "shares": 300000
         },
-        "2308": {
-          "name": "台達電子",
-          "shares": 800000
-        },
-        "4958": {
-          "name": "臻鼎-KY",
-          "shares": 2400000
+        "2368": {
+          "name": "金像電子",
+          "shares": 359000
         },
         "2395": {
           "name": "研華股份",
           "shares": 250000
-        },
-        "2313": {
-          "name": "華通電腦",
-          "shares": 700000
         },
         "2603": {
           "name": "長榮海運",
@@ -3276,9 +3264,25 @@
           "name": "鈊象電子",
           "shares": 190000
         },
+        "2308": {
+          "name": "台達電子",
+          "shares": 150000
+        },
+        "2313": {
+          "name": "華通電腦",
+          "shares": 700000
+        },
         "6669": {
           "name": "緯穎科技",
           "shares": 100000
+        },
+        "4958": {
+          "name": "臻鼎-KY",
+          "shares": 450000
+        },
+        "1477": {
+          "name": "聚陽實業",
+          "shares": 500000
         },
         "2404": {
           "name": "漢唐集成",
@@ -3287,10 +3291,6 @@
         "3665": {
           "name": "貿聯-KY",
           "shares": 100000
-        },
-        "1477": {
-          "name": "聚陽實業",
-          "shares": 500000
         },
         "2618": {
           "name": "長榮航空",
@@ -3302,15 +3302,15 @@
         },
         "2382": {
           "name": "廣達電腦",
-          "shares": 450000
+          "shares": 200000
         },
         "3231": {
           "name": "緯創資通",
-          "shares": 750000
+          "shares": 350000
         },
         "2317": {
           "name": "鴻海精密",
-          "shares": 550000
+          "shares": 250000
         },
         "8299": {
           "name": "群聯電子",
@@ -3332,13 +3332,13 @@
           "name": "國泰金融",
           "shares": 9000
         },
-        "2303": {
-          "name": "聯華電子",
-          "shares": 8000
-        },
         "6505": {
           "name": "台塑石化",
           "shares": 8000
+        },
+        "2891": {
+          "name": "中國信託",
+          "shares": 9000
         },
         "2885": {
           "name": "元大金融",
@@ -3347,10 +3347,6 @@
         "3044": {
           "name": "健鼎科技",
           "shares": 1000
-        },
-        "2891": {
-          "name": "中國信託",
-          "shares": 9000
         },
         "2855": {
           "name": "統一綜合",
@@ -3372,16 +3368,20 @@
           "name": "台新新光",
           "shares": 8000
         },
-        "3045": {
-          "name": "台灣大哥",
-          "shares": 1000
-        },
         "2412": {
           "name": "中華電信",
           "shares": 1000
         },
+        "3045": {
+          "name": "台灣大哥",
+          "shares": 1000
+        },
         "4904": {
           "name": "遠傳電信",
+          "shares": 1000
+        },
+        "1216": {
+          "name": "統一企業",
           "shares": 1000
         },
         "2890": {
@@ -4292,6 +4292,10 @@
           "name": "緯穎",
           "shares": 6000
         },
+        "3167": {
+          "name": "大量",
+          "shares": 14000
+        },
         "2455": {
           "name": "全新",
           "shares": 26000
@@ -4299,10 +4303,6 @@
         "2395": {
           "name": "研華",
           "shares": 12000
-        },
-        "3167": {
-          "name": "大量",
-          "shares": 14000
         },
         "4904": {
           "name": "遠傳",
@@ -5149,7 +5149,7 @@
     "00990A": {
       "name": "主動元大AI新經濟",
       "issuer": "元大",
-      "data_date": "2026-12-09",
+      "data_date": "2026-12-10",
       "holdings": {
         "GOOGL US": {
           "name": "ALPHABET INC-CL A",
@@ -5163,25 +5163,21 @@
           "name": "PALO ALTO NETWORKS INC",
           "shares": 85720
         },
-        "PLTR US": {
-          "name": "PALANTIR TECHNOLOGIES INC-A",
-          "shares": 199842
-        },
         "ANT US": {
           "name": "ANTHROPIC PBC-CL A",
           "shares": 311200
         },
-        "2330": {
-          "name": "台積電",
-          "shares": 518000
-        },
-        "SNOW US": {
-          "name": "SNOWFLAKE INC",
-          "shares": 113600
+        "PLTR US": {
+          "name": "PALANTIR TECHNOLOGIES INC-A",
+          "shares": 199842
         },
         "MSFT US": {
           "name": "MICROSOFT CORP",
           "shares": 72160
+        },
+        "SNOW US": {
+          "name": "SNOWFLAKE INC",
+          "shares": 113600
         },
         "CRWD US": {
           "name": "CROWDSTRIKE HOLDINGS INC - A",
@@ -5195,6 +5191,10 @@
           "name": "AMAZON.COM INC",
           "shares": 118980
         },
+        "2330": {
+          "name": "台積電",
+          "shares": 451000
+        },
         "SHOP US": {
           "name": "SHOPIFY INC - CLASS A",
           "shares": 190200
@@ -5202,6 +5202,10 @@
         "APP US": {
           "name": "APPLOVIN CORP-CLASS A",
           "shares": 61920
+        },
+        "RBLX US": {
+          "name": "ROBLOX CORP -CLASS A",
+          "shares": 349900
         },
         "AVGO US": {
           "name": "BROADCOM INC",
@@ -5215,29 +5219,25 @@
           "name": "BLOOM ENERGY CORP- A",
           "shares": 113887
         },
+        "FROG US": {
+          "name": "JFROG LTD",
+          "shares": 170308
+        },
         "2454": {
           "name": "聯發科",
-          "shares": 193000
-        },
-        "RBLX US": {
-          "name": "ROBLOX CORP -CLASS A",
-          "shares": 269000
+          "shares": 156000
         },
         "AMD US": {
           "name": "ADVANCED MICRO DEVICES",
           "shares": 42699
         },
-        "FROG US": {
-          "name": "JFROG LTD",
-          "shares": 170308
-        },
-        "3443": {
-          "name": "創意",
-          "shares": 87000
-        },
         "ANET US": {
           "name": "ARISTA NETWORKS INC",
           "shares": 78500
+        },
+        "U US": {
+          "name": "UNITY SOFTWARE INC",
+          "shares": 252100
         },
         "FFIV US": {
           "name": "F5 INC",
@@ -5251,49 +5251,53 @@
           "name": "MICRON TECHNOLOGY INC",
           "shares": 16425
         },
-        "3711": {
-          "name": "日月光投控",
-          "shares": 614000
-        },
-        "U US": {
-          "name": "UNITY SOFTWARE INC",
-          "shares": 177300
-        },
-        "DDOG US": {
-          "name": "DATADOG INC - CLASS A",
-          "shares": 47200
+        "3443": {
+          "name": "創意",
+          "shares": 45000
         },
         "4004 JP": {
           "name": "RESONAC HOLDINGS CORP",
           "shares": 100200
         },
+        "8996": {
+          "name": "高力",
+          "shares": 226000
+        },
         "4062 JP": {
           "name": "IBIDEN CO LTD",
           "shares": 238100
         },
-        "8996": {
-          "name": "高力",
-          "shares": 226000
+        "DDOG US": {
+          "name": "DATADOG INC - CLASS A",
+          "shares": 47200
         },
         "NTSK US": {
           "name": "NETSKOPE INC-CL A",
           "shares": 236400
         },
+        "CSCO US": {
+          "name": "CISCO SYSTEMS INC",
+          "shares": 67200
+        },
         "COHR US": {
           "name": "COHERENT CORP",
           "shares": 31500
-        },
-        "SMTC US": {
-          "name": "SEMTECH CORP",
-          "shares": 71600
         },
         "2383": {
           "name": "台光電",
           "shares": 60000
         },
+        "SMTC US": {
+          "name": "SEMTECH CORP",
+          "shares": 71600
+        },
         "6787 JP": {
           "name": "MEIKO ELECTRONICS CO LTD",
           "shares": 111900
+        },
+        "3711": {
+          "name": "日月光投控",
+          "shares": 357000
         },
         "STX US": {
           "name": "SEAGATE TECHNOLOGY HOLDINGS",
@@ -5531,7 +5535,7 @@
     "00989A": {
       "name": "主動摩根美國科技",
       "issuer": "摩根",
-      "data_date": "2026-12-10",
+      "data_date": "2026-12-11",
       "holdings": {
         "META": {
           "name": "META PLATFORMS INC-CLASS A",
@@ -5549,13 +5553,13 @@
           "name": "TAKE-TWO INTERACTIVE SOFTWRE",
           "shares": 4491
         },
-        "NET": {
-          "name": "CLOUDFLARE INC - CLASS A",
-          "shares": 2939
-        },
         "CRWD": {
           "name": "CROWDSTRIKE HOLDINGS INC - A",
           "shares": 3999
+        },
+        "NET": {
+          "name": "CLOUDFLARE INC - CLASS A",
+          "shares": 2939
         },
         "SHOP": {
           "name": "SHOPIFY INC - CLASS A",
@@ -5565,21 +5569,21 @@
           "name": "TESLA INC",
           "shares": 2204
         },
+        "AVGO": {
+          "name": "BROADCOM INC",
+          "shares": 2114
+        },
         "SNOW": {
           "name": "SNOWFLAKE INC-CLASS A",
           "shares": 2741
-        },
-        "CRM": {
-          "name": "SALESFORCE INC",
-          "shares": 4242
         },
         "MSFT": {
           "name": "MICROSOFT CORP",
           "shares": 1617
         },
-        "AVGO": {
-          "name": "BROADCOM INC",
-          "shares": 2114
+        "CRM": {
+          "name": "SALESFORCE INC",
+          "shares": 4242
         },
         "GOOG": {
           "name": "ALPHABET INC-CL C",
@@ -5593,6 +5597,10 @@
           "name": "AMAZON.COM INC",
           "shares": 2318
         },
+        "IBM": {
+          "name": "INTL BUSINESS MACHINES CORP",
+          "shares": 2025
+        },
         "NVDA": {
           "name": "NVIDIA CORP",
           "shares": 4256
@@ -5600,6 +5608,14 @@
         "ASML": {
           "name": "ASML HOLDING NV-NY REG SHS",
           "shares": 400
+        },
+        "TSM": {
+          "name": "TAIWAN SEMICONDUCTOR-SP ADR",
+          "shares": 1461
+        },
+        "TXN": {
+          "name": "TEXAS INSTRUMENTS INC",
+          "shares": 1718
         },
         "ZM": {
           "name": "ZOOM COMMUNICATIONS INC",
@@ -5609,29 +5625,17 @@
           "name": "TWILIO INC - A",
           "shares": 2773
         },
-        "TXN": {
-          "name": "TEXAS INSTRUMENTS INC",
-          "shares": 1718
+        "U": {
+          "name": "UNITY SOFTWARE INC",
+          "shares": 8502
         },
         "ACN": {
           "name": "ACCENTURE PLC-CL A",
           "shares": 1861
         },
-        "U": {
-          "name": "UNITY SOFTWARE INC",
-          "shares": 8502
-        },
         "MPWR": {
           "name": "MONOLITHIC POWER SYSTEMS INC",
           "shares": 323
-        },
-        "IBM": {
-          "name": "INTL BUSINESS MACHINES CORP",
-          "shares": 1463
-        },
-        "TSM": {
-          "name": "TAIWAN SEMICONDUCTOR-SP ADR",
-          "shares": 1180
         },
         "PLTR": {
           "name": "PALANTIR TECHNOLOGIES INC-A",
@@ -5641,6 +5645,10 @@
           "name": "LAM RESEARCH CORP",
           "shares": 2065
         },
+        "RIVN": {
+          "name": "RIVIAN AUTOMOTIVE INC-A",
+          "shares": 27110
+        },
         "VEEV": {
           "name": "VEEVA SYSTEMS INC-CLASS A",
           "shares": 1206
@@ -5649,29 +5657,25 @@
           "name": "INTEL CORP",
           "shares": 5833
         },
-        "HUBS": {
-          "name": "HUBSPOT INC",
-          "shares": 1776
-        },
-        "DDOG": {
-          "name": "DATADOG INC - CLASS A",
-          "shares": 1726
-        },
         "ADI": {
           "name": "ANALOG DEVICES INC",
           "shares": 912
         },
-        "RIVN": {
-          "name": "RIVIAN AUTOMOTIVE INC-A",
-          "shares": 27110
+        "HUBS": {
+          "name": "HUBSPOT INC",
+          "shares": 1776
         },
         "HOOD": {
           "name": "ROBINHOOD MARKETS INC - A",
           "shares": 4310
         },
-        "ADBE": {
-          "name": "ADOBE INC",
-          "shares": 1449
+        "DDOG": {
+          "name": "DATADOG INC - CLASS A",
+          "shares": 1726
+        },
+        "SPCX": {
+          "name": "SPACE EXPLORATION TECHN-CL A",
+          "shares": 1967
         },
         "ILMN": {
           "name": "ILLUMINA INC",
@@ -5681,17 +5685,13 @@
           "name": "TEMPUS AI INC",
           "shares": 5049
         },
-        "SPCX": {
-          "name": "SPACE EXPLORATION TECHN-CL A",
-          "shares": 1967
+        "CDNS": {
+          "name": "CADENCE DESIGN SYS INC",
+          "shares": 851
         },
         "TEAM": {
           "name": "ATLASSIAN CORP PLC-CLASS A",
           "shares": 2033
-        },
-        "CDNS": {
-          "name": "CADENCE DESIGN SYS INC",
-          "shares": 851
         },
         "OKTA": {
           "name": "OKTA INC",
@@ -5717,13 +5717,13 @@
           "name": "10X GENOMICS INC-CLASS A",
           "shares": 3262
         },
-        "LITE": {
-          "name": "LUMENTUM HOLDINGS INC",
-          "shares": 322
-        },
         "WRBY": {
           "name": "WARBY PARKER INC-CLASS A",
           "shares": 8004
+        },
+        "LITE": {
+          "name": "LUMENTUM HOLDINGS INC",
+          "shares": 322
         },
         "MDB": {
           "name": "MONGODB INC",
@@ -5741,10 +5741,6 @@
           "name": "CIENA CORP",
           "shares": 620
         },
-        "SNPS": {
-          "name": "SYNOPSYS INC",
-          "shares": 327
-        },
         "LMND": {
           "name": "LEMONADE INC",
           "shares": 4146
@@ -5752,6 +5748,10 @@
         "MTSI": {
           "name": "MACOM TECHNOLOGY SOLUTIONS H",
           "shares": 624
+        },
+        "SNPS": {
+          "name": "SYNOPSYS INC",
+          "shares": 327
         },
         "CRDO": {
           "name": "CREDO TECHNOLOGY GROUP HOLDI",
@@ -5776,6 +5776,10 @@
         "GENB": {
           "name": "GENERATE BIOMEDICINES INC",
           "shares": 2245
+        },
+        "ADBE": {
+          "name": "ADOBE INC",
+          "shares": 44
         }
       }
     },
@@ -6778,7 +6782,7 @@
     "00418A": {
       "name": "主動復華台灣新星",
       "issuer": "復華",
-      "data_date": "2026-12-10",
+      "data_date": "2026-12-11",
       "holdings": {
         "2330": {
           "name": "台灣積體",
@@ -6832,13 +6836,13 @@
           "name": "臻鼎-KY",
           "shares": 561000
         },
-        "2345": {
-          "name": "智邦科技",
-          "shares": 105000
-        },
         "3231": {
           "name": "緯創資通",
           "shares": 1119000
+        },
+        "2345": {
+          "name": "智邦科技",
+          "shares": 105000
         },
         "3105": {
           "name": "穩懋半導",
@@ -6868,21 +6872,21 @@
           "name": "全新光電",
           "shares": 400000
         },
-        "3443": {
-          "name": "創意電子",
-          "shares": 20000
-        },
         "8996": {
           "name": "高力熱處",
           "shares": 98000
         },
-        "1560": {
-          "name": "中國砂輪",
-          "shares": 177000
-        },
         "2382": {
           "name": "廣達電腦",
           "shares": 454000
+        },
+        "3443": {
+          "name": "創意電子",
+          "shares": 20000
+        },
+        "1560": {
+          "name": "中國砂輪",
+          "shares": 177000
         },
         "3081": {
           "name": "聯亞光電",
@@ -7144,7 +7148,7 @@
     "00420A": {
       "name": "主動野村亞洲科技",
       "issuer": "野村",
-      "data_date": "2026-12-10",
+      "data_date": "2026-12-11",
       "holdings": {
         "2330": {
           "name": "台灣積體電路製造",
@@ -7178,13 +7182,13 @@
           "name": "聯發科技",
           "shares": 6000
         },
-        "6981 JP": {
-          "name": "村田製作所",
-          "shares": 19500
-        },
         "6701 JP": {
           "name": "日本電氣公司",
           "shares": 18800
+        },
+        "6981 JP": {
+          "name": "村田製作所",
+          "shares": 19500
         },
         "5801 JP": {
           "name": "古河電氣工業",
@@ -7210,29 +7214,25 @@
           "name": "三星電子",
           "shares": 3513
         },
+        "3653": {
+          "name": "健策精密工業",
+          "shares": 3000
+        },
         "6223": {
           "name": "旺矽科技",
           "shares": 3000
-        },
-        "8035 JP": {
-          "name": "東京威力科創",
-          "shares": 6700
         },
         "2455": {
           "name": "全新光電科技",
           "shares": 32000
         },
-        "3653": {
-          "name": "健策精密工業",
-          "shares": 2000
-        },
-        "095340 KS": {
-          "name": "ISC",
-          "shares": 3206
-        },
         "6890 JP": {
           "name": "飛羅得公司",
           "shares": 6300
+        },
+        "8035 JP": {
+          "name": "東京威力科創",
+          "shares": 5200
         },
         "6861 JP": {
           "name": "Keyence Corp",
@@ -7257,10 +7257,6 @@
         "688072 C1": {
           "name": "拓荊科技",
           "shares": 1365
-        },
-        "5803 JP": {
-          "name": "藤倉",
-          "shares": 8800
         }
       }
     },
@@ -7411,467 +7407,479 @@
     "00421A": {
       "name": "主動摩根日本鑫收",
       "issuer": "摩根",
-      "data_date": "2026-12-10",
+      "data_date": "2026-12-11",
       "holdings": {
         "8306 JP": {
           "name": "MITSUBISHI UFJ FINANCIAL GRO",
-          "shares": 25900
+          "shares": 24500
         },
         "7203 JP": {
           "name": "TOYOTA MOTOR CORP",
-          "shares": 21000
+          "shares": 19900
         },
         "6758 JP": {
           "name": "SONY GROUP CORP",
-          "shares": 14300
+          "shares": 13500
         },
         "6501 JP": {
           "name": "HITACHI LTD",
-          "shares": 10500
+          "shares": 9900
         },
         "6098 JP": {
           "name": "RECRUIT HOLDINGS CO LTD",
-          "shares": 3200
+          "shares": 3000
         },
         "8316 JP": {
           "name": "SUMITOMO MITSUI FINANCIAL GR",
-          "shares": 17300
+          "shares": 16400
         },
         "6857 JP": {
           "name": "ADVANTEST CORP",
-          "shares": 1600
-        },
-        "8035 JP": {
-          "name": "TOKYO ELECTRON LTD",
-          "shares": 5200
+          "shares": 1700
         },
         "8766 JP": {
           "name": "TOKIO MARINE HOLDINGS INC",
-          "shares": 68600
+          "shares": 64900
         },
-        "6861 JP": {
-          "name": "KEYENCE CORP",
-          "shares": 2600
+        "8035 JP": {
+          "name": "TOKYO ELECTRON LTD",
+          "shares": 4900
         },
         "9983 JP": {
           "name": "FAST RETAILING CO LTD",
           "shares": 500
         },
-        "8001 JP": {
-          "name": "ITOCHU CORP",
-          "shares": 14200
-        },
-        "4502 JP": {
-          "name": "TAKEDA PHARMACEUTICAL CO LTD",
-          "shares": 4400
-        },
-        "8058 JP": {
-          "name": "MITSUBISHI CORP",
-          "shares": 5600
+        "6861 JP": {
+          "name": "KEYENCE CORP",
+          "shares": 2500
         },
         "8411 JP": {
           "name": "MIZUHO FINANCIAL GROUP INC",
-          "shares": 3800
+          "shares": 4200
+        },
+        "8001 JP": {
+          "name": "ITOCHU CORP",
+          "shares": 13400
+        },
+        "4502 JP": {
+          "name": "TAKEDA PHARMACEUTICAL CO LTD",
+          "shares": 4200
+        },
+        "8058 JP": {
+          "name": "MITSUBISHI CORP",
+          "shares": 5300
         },
         "8031 JP": {
           "name": "MITSUI & CO LTD",
-          "shares": 6100
+          "shares": 5800
         },
         "9433 JP": {
           "name": "KDDI CORP",
-          "shares": 9700
+          "shares": 9200
         },
         "9984 JP": {
           "name": "SOFTBANK GROUP CORP",
-          "shares": 7900
-        },
-        "285A JP": {
-          "name": "KIOXIA HOLDINGS CORP",
-          "shares": 2800
+          "shares": 7500
         },
         "6503 JP": {
           "name": "MITSUBISHI ELECTRIC CORP",
-          "shares": 5300
+          "shares": 5000
+        },
+        "285A JP": {
+          "name": "KIOXIA HOLDINGS CORP",
+          "shares": 2600
         },
         "4063 JP": {
           "name": "SHIN-ETSU CHEMICAL CO LTD",
-          "shares": 4300
+          "shares": 4100
         },
         "7741 JP": {
           "name": "HOYA CORP",
           "shares": 900
         },
-        "6752 JP": {
-          "name": "PANASONIC HOLDINGS CORP",
-          "shares": 6600
+        "7974 JP": {
+          "name": "NINTENDO CO LTD",
+          "shares": 2200
         },
         "7267 JP": {
           "name": "HONDA MOTOR CO LTD",
-          "shares": 10700
+          "shares": 10100
+        },
+        "6752 JP": {
+          "name": "PANASONIC HOLDINGS CORP",
+          "shares": 6200
         },
         "6981 JP": {
           "name": "MURATA MANUFACTURING CO LTD",
-          "shares": 3500
-        },
-        "7974 JP": {
-          "name": "NINTENDO CO LTD",
-          "shares": 1900
-        },
-        "7182 JP": {
-          "name": "JAPAN POST BANK CO LTD",
-          "shares": 5800
-        },
-        "8725 JP": {
-          "name": "MS&AD INSURANCE GROUP HOLDIN",
-          "shares": 3100
+          "shares": 3300
         },
         "9022 JP": {
           "name": "CENTRAL JAPAN RAILWAY CO",
-          "shares": 3800
+          "shares": 3600
         },
         "6702 JP": {
           "name": "FUJITSU LIMITED",
-          "shares": 4100
+          "shares": 3900
+        },
+        "7182 JP": {
+          "name": "JAPAN POST BANK CO LTD",
+          "shares": 5500
+        },
+        "8725 JP": {
+          "name": "MS&AD INSURANCE GROUP HOLDIN",
+          "shares": 2900
         },
         "7011 JP": {
           "name": "MITSUBISHI HEAVY INDUSTRIES",
-          "shares": 5300
+          "shares": 5000
         },
         "4452 JP": {
           "name": "KAO CORP",
-          "shares": 3800
+          "shares": 3600
         },
         "8015 JP": {
           "name": "TOYOTA TSUSHO CORP",
-          "shares": 2400
-        },
-        "2802 JP": {
-          "name": "AJINOMOTO CO INC",
-          "shares": 3300
+          "shares": 2300
         },
         "7269 JP": {
           "name": "SUZUKI MOTOR CORP",
-          "shares": 6600
+          "shares": 6200
+        },
+        "2802 JP": {
+          "name": "AJINOMOTO CO INC",
+          "shares": 3100
         },
         "8830 JP": {
           "name": "SUMITOMO REALTY & DEVELOPMEN",
-          "shares": 3700
-        },
-        "8591 JP": {
-          "name": "ORIX CORP",
-          "shares": 2400
+          "shares": 3500
         },
         "2914 JP": {
           "name": "JAPAN TOBACCO INC",
-          "shares": 2100
+          "shares": 2000
+        },
+        "8591 JP": {
+          "name": "ORIX CORP",
+          "shares": 2300
+        },
+        "6367 JP": {
+          "name": "DAIKIN INDUSTRIES LTD",
+          "shares": 500
         },
         "8795 JP": {
           "name": "T&D HOLDINGS INC",
-          "shares": 2600
+          "shares": 2500
         },
         "4543 JP": {
           "name": "TERUMO CORP",
-          "shares": 5000
+          "shares": 4700
         },
         "6723 JP": {
           "name": "RENESAS ELECTRONICS CORP",
-          "shares": 4400
+          "shares": 4200
         },
         "6954 JP": {
           "name": "FANUC CORP",
-          "shares": 2100
+          "shares": 2000
         },
         "4901 JP": {
           "name": "FUJIFILM HOLDINGS CORP",
-          "shares": 3000
+          "shares": 2800
         },
         "5802 JP": {
           "name": "SUMITOMO ELECTRIC INDUSTRIES",
-          "shares": 7800
-        },
-        "8308 JP": {
-          "name": "RESONA HOLDINGS INC",
-          "shares": 5700
+          "shares": 7400
         },
         "7013 JP": {
           "name": "IHI CORP",
-          "shares": 4100
+          "shares": 3900
         },
-        "9104 JP": {
-          "name": "MITSUI OSK LINES LTD",
-          "shares": 1600
+        "8308 JP": {
+          "name": "RESONA HOLDINGS INC",
+          "shares": 5400
         },
         "1812 JP": {
           "name": "KAJIMA CORP",
-          "shares": 2200
+          "shares": 2100
+        },
+        "9104 JP": {
+          "name": "MITSUI OSK LINES LTD",
+          "shares": 1500
         },
         "8801 JP": {
           "name": "MITSUI FUDOSAN CO LTD",
-          "shares": 6800
-        },
-        "1605 JP": {
-          "name": "INPEX CORP",
-          "shares": 3000
+          "shares": 6400
         },
         "9020 JP": {
           "name": "EAST JAPAN RAILWAY CO",
-          "shares": 2500
+          "shares": 2400
         },
         "9766 JP": {
           "name": "KONAMI GROUP CORP",
           "shares": 300
         },
-        "6326 JP": {
-          "name": "KUBOTA CORP",
-          "shares": 3800
+        "1605 JP": {
+          "name": "INPEX CORP",
+          "shares": 2800
         },
         "6146 JP": {
           "name": "DISCO CORP",
           "shares": 200
         },
+        "6326 JP": {
+          "name": "KUBOTA CORP",
+          "shares": 3600
+        },
         "6701 JP": {
           "name": "NEC CORP",
-          "shares": 1600
-        },
-        "7832 JP": {
-          "name": "BANDAI NAMCO HOLDINGS INC",
-          "shares": 1200
-        },
-        "4503 JP": {
-          "name": "ASTELLAS PHARMA INC",
-          "shares": 3000
-        },
-        "4568 JP": {
-          "name": "DAIICHI SANKYO CO LTD",
-          "shares": 2800
-        },
-        "8053 JP": {
-          "name": "SUMITOMO CORP",
-          "shares": 5200
+          "shares": 1500
         },
         "9432 JP": {
           "name": "NIPPON TELEGRAPH & TELEPHONE",
-          "shares": 47600
+          "shares": 45000
         },
-        "7936 JP": {
-          "name": "ASICS CORP",
-          "shares": 1900
+        "4503 JP": {
+          "name": "ASTELLAS PHARMA INC",
+          "shares": 2800
         },
-        "8002 JP": {
-          "name": "MARUBENI CORP",
-          "shares": 1700
+        "7832 JP": {
+          "name": "BANDAI NAMCO HOLDINGS INC",
+          "shares": 1100
+        },
+        "8053 JP": {
+          "name": "SUMITOMO CORP",
+          "shares": 4900
+        },
+        "4568 JP": {
+          "name": "DAIICHI SANKYO CO LTD",
+          "shares": 2600
         },
         "4578 JP": {
           "name": "OTSUKA HOLDINGS CO LTD",
           "shares": 600
         },
-        "4684 JP": {
-          "name": "OBIC CO LTD",
-          "shares": 1100
+        "7936 JP": {
+          "name": "ASICS CORP",
+          "shares": 1800
+        },
+        "8002 JP": {
+          "name": "MARUBENI CORP",
+          "shares": 1600
+        },
+        "9697 JP": {
+          "name": "CAPCOM CO LTD",
+          "shares": 1500
         },
         "7453 JP": {
           "name": "RYOHIN KEIKAKU CO LTD",
-          "shares": 1500
+          "shares": 1400
         },
-        "4519 JP": {
-          "name": "CHUGAI PHARMACEUTICAL CO LTD",
+        "4684 JP": {
+          "name": "OBIC CO LTD",
           "shares": 1000
         },
         "8697 JP": {
           "name": "JAPAN EXCHANGE GROUP INC",
-          "shares": 3200
+          "shares": 3000
         },
-        "9697 JP": {
-          "name": "CAPCOM CO LTD",
-          "shares": 1600
+        "4519 JP": {
+          "name": "CHUGAI PHARMACEUTICAL CO LTD",
+          "shares": 900
         },
-        "6367 JP": {
-          "name": "DAIKIN INDUSTRIES LTD",
-          "shares": 300
+        "5108 JP": {
+          "name": "BRIDGESTONE CORP",
+          "shares": 1500
         },
         "4004 JP": {
           "name": "RESONAC HOLDINGS CORP",
           "shares": 500
         },
-        "5108 JP": {
-          "name": "BRIDGESTONE CORP",
-          "shares": 1600
-        },
-        "8604 JP": {
-          "name": "NOMURA HOLDINGS INC",
-          "shares": 4900
-        },
-        "5803 JP": {
-          "name": "FUJIKURA LTD",
-          "shares": 2800
-        },
-        "6762 JP": {
-          "name": "TDK CORP",
-          "shares": 2700
-        },
         "8630 JP": {
           "name": "SOMPO HOLDINGS INC",
           "shares": 900
-        },
-        "4091 JP": {
-          "name": "NIPPON SANSO HOLDINGS CORP",
-          "shares": 1000
         },
         "9531 JP": {
           "name": "TOKYO GAS CO LTD",
           "shares": 900
         },
-        "8331 JP": {
-          "name": "CHIBA BANK LTD/THE",
+        "8604 JP": {
+          "name": "NOMURA HOLDINGS INC",
+          "shares": 4600
+        },
+        "6762 JP": {
+          "name": "TDK CORP",
           "shares": 2600
         },
-        "9532 JP": {
-          "name": "OSAKA GAS CO LTD",
-          "shares": 1000
+        "5803 JP": {
+          "name": "FUJIKURA LTD",
+          "shares": 2600
+        },
+        "8331 JP": {
+          "name": "CHIBA BANK LTD/THE",
+          "shares": 2500
+        },
+        "4091 JP": {
+          "name": "NIPPON SANSO HOLDINGS CORP",
+          "shares": 900
         },
         "5401 JP": {
           "name": "NIPPON STEEL CORP",
-          "shares": 8700
+          "shares": 8200
         },
-        "8473 JP": {
-          "name": "SBI HOLDINGS INC",
-          "shares": 2100
+        "9532 JP": {
+          "name": "OSAKA GAS CO LTD",
+          "shares": 900
         },
         "6301 JP": {
           "name": "KOMATSU LTD",
           "shares": 900
         },
-        "6361 JP": {
-          "name": "EBARA CORP",
-          "shares": 1500
+        "8473 JP": {
+          "name": "SBI HOLDINGS INC",
+          "shares": 2000
         },
         "6902 JP": {
           "name": "DENSO CORP",
-          "shares": 2700
+          "shares": 2600
         },
         "4307 JP": {
           "name": "NOMURA RESEARCH INSTITUTE LT",
           "shares": 700
         },
+        "6361 JP": {
+          "name": "EBARA CORP",
+          "shares": 1400
+        },
         "8750 JP": {
           "name": "DAI-ICHI LIFE HOLDINGS INC",
-          "shares": 2900
+          "shares": 2700
         },
         "3407 JP": {
           "name": "ASAHI KASEI CORP",
-          "shares": 3200
-        },
-        "5020 JP": {
-          "name": "ENEOS HOLDINGS INC",
-          "shares": 4000
-        },
-        "4689 JP": {
-          "name": "Z HOLDINGS CORP",
-          "shares": 9200
+          "shares": 3000
         },
         "1801 JP": {
           "name": "TAISEI CORP",
           "shares": 400
         },
+        "4689 JP": {
+          "name": "Z HOLDINGS CORP",
+          "shares": 8700
+        },
+        "5020 JP": {
+          "name": "ENEOS HOLDINGS INC",
+          "shares": 3800
+        },
         "8136 JP": {
           "name": "SANRIO CO LTD",
-          "shares": 4400
-        },
-        "1802 JP": {
-          "name": "OBAYASHI CORP",
-          "shares": 1300
+          "shares": 4200
         },
         "9434 JP": {
           "name": "SOFTBANK CORP",
-          "shares": 18100
+          "shares": 17100
         },
         "7733 JP": {
           "name": "OLYMPUS CORP",
-          "shares": 2200
-        },
-        "4661 JP": {
-          "name": "ORIENTAL LAND CO LTD",
-          "shares": 1100
-        },
-        "4062 JP": {
-          "name": "IBIDEN CO LTD",
-          "shares": 700
-        },
-        "6971 JP": {
-          "name": "KYOCERA CORP",
-          "shares": 1400
+          "shares": 2100
         },
         "4911 JP": {
           "name": "SHISEIDO CO LTD",
           "shares": 900
         },
-        "7550 JP": {
-          "name": "ZENSHO HOLDINGS CO LTD",
-          "shares": 300
-        },
         "4523 JP": {
           "name": "EISAI CO LTD",
           "shares": 700
         },
-        "3382 JP": {
-          "name": "SEVEN & I HOLDINGS CO LTD",
-          "shares": 1700
+        "4062 JP": {
+          "name": "IBIDEN CO LTD",
+          "shares": 700
+        },
+        "7550 JP": {
+          "name": "ZENSHO HOLDINGS CO LTD",
+          "shares": 300
+        },
+        "4661 JP": {
+          "name": "ORIENTAL LAND CO LTD",
+          "shares": 1000
+        },
+        "6971 JP": {
+          "name": "KYOCERA CORP",
+          "shares": 1300
         },
         "6920 JP": {
           "name": "LASERTEC CORP",
           "shares": 100
         },
-        "5016 JP": {
-          "name": "JX ADVANCED METALS CORP",
-          "shares": 1800
+        "3382 JP": {
+          "name": "SEVEN & I HOLDINGS CO LTD",
+          "shares": 1600
         },
         "6504 JP": {
           "name": "FUJI ELECTRIC CO LTD",
           "shares": 300
         },
+        "5016 JP": {
+          "name": "JX ADVANCED METALS CORP",
+          "shares": 1700
+        },
         "4507 JP": {
           "name": "SHIONOGI & CO LTD",
-          "shares": 1000
-        },
-        "5801 JP": {
-          "name": "FURUKAWA ELECTRIC CO LTD",
-          "shares": 1500
+          "shares": 900
         },
         "2503 JP": {
           "name": "KIRIN HOLDINGS CO LTD",
           "shares": 900
         },
+        "5801 JP": {
+          "name": "FURUKAWA ELECTRIC CO LTD",
+          "shares": 1400
+        },
         "1928 JP": {
           "name": "SEKISUI HOUSE LTD",
           "shares": 800
-        },
-        "4755 JP": {
-          "name": "Rakuten Group Inc",
-          "shares": 4700
         },
         "9843 JP": {
           "name": "NITORI HOLDINGS CO LTD",
           "shares": 700
         },
+        "9602 JP": {
+          "name": "TOHO CO LTD",
+          "shares": 1300
+        },
+        "4755 JP": {
+          "name": "Rakuten Group Inc",
+          "shares": 4400
+        },
         "9502 JP": {
           "name": "CHUBU ELECTRIC POWER CO INC",
-          "shares": 1000
+          "shares": 900
         },
         "1925 JP": {
           "name": "DAIWA HOUSE INDUSTRY CO LTD",
-          "shares": 1000
+          "shares": 900
         },
         "4768 JP": {
           "name": "OTSUKA CORP",
           "shares": 500
         },
+        "9503 JP": {
+          "name": "KANSAI ELECTRIC POWER CO INC",
+          "shares": 700
+        },
         "5713 JP": {
           "name": "SUMITOMO METAL MINING CO LTD",
           "shares": 300
         },
-        "9503 JP": {
-          "name": "KANSAI ELECTRIC POWER CO INC",
-          "shares": 700
+        "1802 JP": {
+          "name": "OBAYASHI CORP",
+          "shares": 500
+        },
+        "7202 JP": {
+          "name": "ISUZU MOTORS LTD",
+          "shares": 800
+        },
+        "4612 JP": {
+          "name": "NIPPON PAINT HOLDINGS CO LTD",
+          "shares": 1100
         },
         "2502 JP": {
           "name": "ASAHI GROUP HOLDINGS LTD",
@@ -8268,13 +8276,13 @@
           "name": "ENDEAVOUR MINING PLC",
           "shares": 737
         },
-        "CAP FR0000125338": {
-          "name": "CAPGEMINI SE",
-          "shares": 257
-        },
         "SNTIA NO0013573014": {
           "name": "SENTIA AS",
           "shares": 3455
+        },
+        "CAP FR0000125338": {
+          "name": "CAPGEMINI SE",
+          "shares": 257
         },
         "B2I NO0010633951": {
           "name": "B2 HOLDING ASA",
@@ -8364,13 +8372,13 @@
           "name": "PEARSON PLC",
           "shares": 1846
         },
-        "TEN LU2598331598": {
-          "name": "TENARIS SA",
-          "shares": 997
-        },
         "LTMC IT0005541336": {
           "name": "LOTTOMATICA GROUP SPA",
           "shares": 952
+        },
+        "TEN LU2598331598": {
+          "name": "TENARIS SA",
+          "shares": 997
         },
         "ANDR AT0000730007": {
           "name": "ANDRITZ AG",
@@ -8440,13 +8448,13 @@
           "name": "PLUS500 LTD",
           "shares": 587
         },
-        "C5H IE00BWY4ZF18": {
-          "name": "CAIRN HOMES PLC",
-          "shares": 9111
-        },
         "CON DE0005439004": {
           "name": "CONTINENTAL AG",
           "shares": 333
+        },
+        "C5H IE00BWY4ZF18": {
+          "name": "CAIRN HOMES PLC",
+          "shares": 9111
         },
         "AGN BMG0112X1056": {
           "name": "AEGON NV",
@@ -8480,13 +8488,13 @@
           "name": "CIE FINANCIERE RICHEMO-A REG",
           "shares": 132
         },
-        "DRX GB00B1VNSX38": {
-          "name": "DRAX GROUP PLC",
-          "shares": 2252
-        },
         "TIGO LU0038705702": {
           "name": "MILLICOM INTL CELLULAR S.A.",
           "shares": 324
+        },
+        "DRX GB00B1VNSX38": {
+          "name": "DRAX GROUP PLC",
+          "shares": 2252
         },
         "TEL2B SE0005190238": {
           "name": "TELE2 AB-B SHS",
@@ -8612,13 +8620,13 @@
           "name": "FRONTLINE LTD",
           "shares": 414
         },
-        "SBMO NL0000360618": {
-          "name": "SBM OFFSHORE NV",
-          "shares": 484
-        },
         "FRES GB00B2QPKJ12": {
           "name": "FRESNILLO PLC",
           "shares": 631
+        },
+        "SBMO NL0000360618": {
+          "name": "SBM OFFSHORE NV",
+          "shares": 484
         },
         "ENQ GB00B635TG28": {
           "name": "ENQUEST PLC",
@@ -8732,13 +8740,13 @@
           "name": "ARKEMA",
           "shares": 253
         },
-        "AYV FR0013258662": {
-          "name": "ALD SA",
-          "shares": 1385
-        },
         "MAP ES0124244E34": {
           "name": "MAPFRE SA",
           "shares": 3453
+        },
+        "AYV FR0013258662": {
+          "name": "ALD SA",
+          "shares": 1385
         },
         "PAY GB00BVMTNR93": {
           "name": "PAYPOINT PLC",

@@ -1,6 +1,6 @@
 {
   "_meta": {
-    "last_updated": "2026-12-12",
+    "last_updated": "2026-12-14",
     "sources": "TWSE ETFortune → TWSE per-ETF → MOPS 分配收益公告",
     "source_url": "https://www.twse.com.tw/rwd/zh/ETFortune/dividendList",
     "source_urls": [
@@ -16,23 +16,17 @@
     },
     "identity": {
       "source": "SITCA 投信投顧公會 ETF 基本資料月報",
-      "requests": 2,
+      "requests": 1,
       "attempts": [
         {
           "url": "https://www.sitca.org.tw/ROC/SITCA_ETF/etf_statement2.aspx?txtR1=0&txtYM=202611",
-          "status": "rejected",
-          "reason": "SITCA statement update date 2026-11-13 not after 202611 or in the future",
-          "sha256": "29171d18686f0c7a4844bf3b8c9004c3006174fbfcf653fb39bcbc61077bb8c6"
-        },
-        {
-          "url": "https://www.sitca.org.tw/ROC/SITCA_ETF/etf_statement2.aspx?txtR1=0&txtYM=202610",
           "status": "received",
-          "sha256": "d152e683e3f9b0562a98c96d1dc30bae2218257fcd438ebae1e2043d26180db9"
+          "sha256": "f6c15fbe4093fa50c43685baf927f9fce00763e34168bb48f0c0a6fb54e391f0"
         }
       ],
-      "report_month": "202610",
-      "report_updated": "2026-11-13",
-      "codes": 348,
+      "report_month": "202611",
+      "report_updated": "2026-12-14",
+      "codes": 354,
       "verified": 33,
       "absent": 0,
       "conflict": 0,
@@ -44,33 +38,33 @@
       "list_request_limit": 2,
       "detail_requests": 4,
       "detail_limit": 4,
-      "queue": 8,
+      "queue": 4,
       "attempted": [
         {
-          "code": "00980D",
-          "date": "20261201",
-          "seq": 2,
-          "stage": "estimate",
-          "result": "adopted"
-        },
-        {
-          "code": "00985D",
-          "date": "20261201",
-          "seq": 1,
-          "stage": "estimate",
-          "result": "adopted"
-        },
-        {
-          "code": "006201",
-          "date": "20261118",
-          "seq": 5,
+          "code": "009806",
+          "date": "20261112",
+          "seq": 11,
           "stage": "actual",
           "result": "adopted"
         },
         {
-          "code": "009807",
-          "date": "20261112",
-          "seq": 12,
+          "code": "009823",
+          "date": "20261102",
+          "seq": 3,
+          "stage": "actual",
+          "result": "adopted"
+        },
+        {
+          "code": "00888",
+          "date": "20261022",
+          "seq": 1,
+          "stage": "actual",
+          "result": "adopted"
+        },
+        {
+          "code": "009814",
+          "date": "20261015",
+          "seq": 14,
           "stage": "actual",
           "result": "adopted"
         }
@@ -78,21 +72,12 @@
       "carried": [
         "00840B",
         "00955",
+        "00980D",
+        "00985D",
         "00986D",
         "00998A"
       ],
-      "events": [
-        [
-          "00980D",
-          "mops_adopted",
-          "estimate 0.114 除息 2026-12-16 發放 2027-01-11（公告 2026-12-01 #2）"
-        ],
-        [
-          "00985D",
-          "mops_adopted",
-          "estimate 0.061 除息 2026-12-16 發放 2027-01-13（公告 2026-12-01 #1）"
-        ]
-      ],
+      "events": [],
       "attempts": [
         {
           "url": "https://mopsov.twse.com.tw/mops/web/ajax_t108sb30",
@@ -117,26 +102,26 @@
         {
           "url": "https://mopsov.twse.com.tw/mops/web/ajax_t108sb19",
           "status": "received",
-          "sha256": "7173239ff5260ad377ba444c07a0f8f5c221e56f2481ec4f8389f67e4cf261db",
-          "code": "00980D"
+          "sha256": "01067ac5f8ae219115c99b32a158728cb6748ca38e23a441dffa2664268a4093",
+          "code": "009806"
         },
         {
           "url": "https://mopsov.twse.com.tw/mops/web/ajax_t108sb19",
           "status": "received",
-          "sha256": "e40eb95c5bcee7bcac00776a2e00d2627a926e8b2cd83d1bdce565958acedd04",
-          "code": "00985D"
+          "sha256": "44094040d738741c13b15d02512e3863a0822ec417ede8922a36745b9b49061a",
+          "code": "009823"
         },
         {
           "url": "https://mopsov.twse.com.tw/mops/web/ajax_t108sb19",
           "status": "received",
-          "sha256": "cf5dd1e139656e68fdd0d30c339fdd1310fb4d26afb2bc392991f609fe42ab6d",
-          "code": "006201"
+          "sha256": "658e33ea3dee268369e6100eed7a5802a0a07476252a58c4657ad849d12557e6",
+          "code": "00888"
         },
         {
           "url": "https://mopsov.twse.com.tw/mops/web/ajax_t108sb19",
           "status": "received",
-          "sha256": "823f68c4ad49c767ba3a69ec941581bda204f8dad120095c0d571328a268d94f",
-          "code": "009807"
+          "sha256": "1ea40b7e6b79ffdb168c5233d70ff9fc9ca167a9b9717d69f8a95bc917b92d53",
+          "code": "009814"
         }
       ]
     },
@@ -149,9 +134,17 @@
         20261201,
         9
       ],
+      "00888": [
+        20261022,
+        1
+      ],
       "00955": [
         20261201,
         8
+      ],
+      "009806": [
+        20261112,
+        11
       ],
       "009807": [
         20261112,
@@ -160,6 +153,14 @@
       "00980D": [
         20261201,
         2
+      ],
+      "009814": [
+        20261015,
+        14
+      ],
+      "009823": [
+        20261102,
+        3
       ],
       "00985D": [
         20261201,
@@ -175,8 +176,8 @@
       ]
     },
     "estimate_round": {
-      "at": "2026-12-12T08:54:44+08:00",
-      "finished_at": "2026-12-12T08:54:44+08:00",
+      "at": "2026-12-14T09:05:11+08:00",
+      "finished_at": "2026-12-14T09:05:11+08:00",
       "sources_enabled": [],
       "budget": 20,
       "requests": 0,
@@ -368,8 +369,10 @@
       ]
     },
     "no_amount_alerted": {
-      "date": "2026-12-12",
+      "date": "2026-12-14",
       "keys": [
+        "00713|2026-12-21",
+        "00919|2026-12-16",
         "00929|2026-12-17"
       ]
     }
