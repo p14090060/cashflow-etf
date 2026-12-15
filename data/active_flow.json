@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-14 15:02",
+  "updated": "2026-12-15 09:03",
   "note": "加減碼以兩份公開 PCF 快照相減推估，不等同基金實際成交；各投信 PCF 公告日不同（實測落後行情 1~2 天），資料日以每檔的 data_date 為準",
   "etfs": {
     "00400A": {
@@ -40,89 +40,113 @@
       "name": "主動統一台股增長",
       "issuer": "統一",
       "holdings": 50,
-      "data_date": "2026-12-11",
-      "advanced": false,
-      "reason": "not_updated",
+      "data_date": "2026-12-14",
+      "advanced": true,
+      "reason": "ok",
       "fetched": true,
       "first_seen": "2026-09-28",
       "anomaly": null,
-      "last_change_date": "2026-12-11",
-      "flow_from": "2026-12-10",
-      "flow_to": "2026-12-11",
-      "price_date": "20261211",
+      "flow_from": "2026-12-11",
+      "flow_to": "2026-12-14",
+      "price_date": "20261214",
       "no_price": [],
       "scale_pct": null,
-      "buy": 0,
-      "sell": -1181415000.0,
-      "changed": 1,
+      "buy": 89700000.0,
+      "sell": -1538700000.0,
+      "changed": 2,
       "flow": [
         {
           "code": "2454",
           "name": "聯發科",
-          "delta_shares": -339000,
-          "amount": -1181415000.0
+          "delta_shares": -446000,
+          "amount": -1538700000.0
+        },
+        {
+          "code": "2618",
+          "name": "長榮航",
+          "delta_shares": 2000000,
+          "amount": 89700000.0
         }
-      ]
+      ],
+      "last_change_date": "2026-12-14"
     },
     "00403A": {
       "name": "主動統一升級50",
       "issuer": "統一",
-      "holdings": 50,
-      "data_date": "2026-12-11",
-      "advanced": false,
-      "reason": "not_updated",
+      "holdings": 51,
+      "data_date": "2026-12-14",
+      "advanced": true,
+      "reason": "ok",
       "fetched": true,
       "first_seen": "2026-09-28",
       "anomaly": null,
-      "last_change_date": "2026-12-11",
-      "flow_from": "2026-12-10",
-      "flow_to": "2026-12-11",
-      "price_date": "20261211",
+      "flow_from": "2026-12-11",
+      "flow_to": "2026-12-14",
+      "price_date": "20261214",
       "no_price": [],
       "scale_pct": null,
-      "buy": 141600000.0,
-      "sell": -884233000.0,
-      "changed": 5,
+      "buy": 369406000.0,
+      "sell": -1247460000.0,
+      "changed": 8,
       "flow": [
-        {
-          "code": "3665",
-          "name": "貿聯-KY",
-          "delta_shares": -419000,
-          "amount": -542605000.0
-        },
-        {
-          "code": "2059",
-          "name": "川湖",
-          "delta_shares": -30000,
-          "amount": -176250000.0
-        },
-        {
-          "code": "3653",
-          "name": "健策",
-          "delta_shares": 30000,
-          "amount": 141600000.0
-        },
         {
           "code": "8046",
           "name": "南電",
-          "delta_shares": -210000,
-          "amount": -116130000.0
+          "delta_shares": -1650000,
+          "amount": -851400000.0
         },
         {
           "code": "2368",
           "name": "金像電",
-          "delta_shares": -76000,
-          "amount": -49248000.0
+          "delta_shares": -474000,
+          "amount": -303360000.0
+        },
+        {
+          "code": "3653",
+          "name": "健策",
+          "delta_shares": 40000,
+          "amount": 201000000.0
+        },
+        {
+          "code": "3036",
+          "name": "文曄",
+          "delta_shares": 500000,
+          "amount": 83250000.0
+        },
+        {
+          "code": "6442",
+          "name": "光聖",
+          "delta_shares": -70000,
+          "amount": -60900000.0
+        },
+        {
+          "code": "8069",
+          "name": "元太",
+          "delta_shares": 400000,
+          "amount": 54200000.0
+        },
+        {
+          "code": "2449",
+          "name": "京元電子",
+          "delta_shares": -200000,
+          "amount": -31800000.0
+        },
+        {
+          "code": "2049",
+          "name": "上銀",
+          "delta_shares": 109000,
+          "amount": 30956000.0
         }
-      ]
+      ],
+      "last_change_date": "2026-12-14"
     },
     "00988A": {
       "name": "主動統一全球創新",
       "issuer": "統一",
       "holdings": 31,
-      "data_date": "2026-12-10",
-      "advanced": false,
-      "reason": "not_updated",
+      "data_date": "2026-12-11",
+      "advanced": true,
+      "reason": "ok",
       "fetched": true,
       "first_seen": "2026-09-23",
       "anomaly": null,
@@ -147,9 +171,9 @@
       "name": "主動統一前沿科技",
       "issuer": "統一",
       "holdings": 30,
-      "data_date": "2026-12-10",
-      "advanced": false,
-      "reason": "not_updated",
+      "data_date": "2026-12-11",
+      "advanced": true,
+      "reason": "ok",
       "fetched": true,
       "first_seen": "2026-09-23",
       "anomaly": null,
@@ -212,47 +236,71 @@
       "name": "主動凱基台灣",
       "issuer": "凱基",
       "holdings": 50,
-      "data_date": "2026-12-11",
-      "advanced": false,
-      "reason": "not_updated",
+      "data_date": "2026-12-14",
+      "advanced": true,
+      "reason": "ok",
       "fetched": true,
       "first_seen": "2026-09-30",
       "anomaly": null,
-      "last_change_date": "2026-12-10",
-      "flow_from": "2026-12-09",
-      "flow_to": "2026-12-10",
-      "price_date": "20261210",
+      "flow_from": "2026-12-11",
+      "flow_to": "2026-12-14",
+      "price_date": "20261214",
       "no_price": [],
       "scale_pct": null,
-      "buy": 362625000.0,
-      "sell": 0,
-      "changed": 4,
+      "buy": 276205000.0,
+      "sell": -710522500.0,
+      "changed": 8,
       "flow": [
         {
-          "code": "5274",
-          "name": "信驊",
-          "delta_shares": 10000,
-          "amount": 119150000.0
+          "code": "4958",
+          "name": "臻鼎-KY",
+          "delta_shares": -595000,
+          "amount": -170467500.0
         },
         {
-          "code": "3661",
-          "name": "世芯-KY",
-          "delta_shares": 25000,
-          "amount": 104000000.0
+          "code": "3231",
+          "name": "緯創",
+          "delta_shares": -1050000,
+          "amount": -153825000.0
+        },
+        {
+          "code": "3653",
+          "name": "健策",
+          "delta_shares": 30000,
+          "amount": 150750000.0
+        },
+        {
+          "code": "1303",
+          "name": "南亞",
+          "delta_shares": -700000,
+          "amount": -141050000.0
+        },
+        {
+          "code": "6805",
+          "name": "富世達",
+          "delta_shares": -97000,
+          "amount": -129980000.0
+        },
+        {
+          "code": "2368",
+          "name": "金像電",
+          "delta_shares": -180000,
+          "amount": -115200000.0
+        },
+        {
+          "code": "3105",
+          "name": "穩懋",
+          "delta_shares": 140000,
+          "amount": 70840000.0
         },
         {
           "code": "2345",
           "name": "智邦",
-          "delta_shares": 58000,
-          "amount": 97730000.0
-        },
-        {
-          "code": "2454",
-          "name": "聯發科",
-          "delta_shares": 11000,
-          "amount": 41745000.0
+          "delta_shares": 33000,
+          "amount": 54615000.0
         }
-      ]
+      ],
+      "last_change_date": "2026-12-14"
     },
     "00986A": {
       "name": "主動台新龍頭成長",
@@ -515,9 +563,9 @@
       "name": "主動群益核心50",
       "issuer": "群益",
       "holdings": 50,
-      "data_date": "2026-12-11",
-      "advanced": false,
-      "reason": "not_updated",
+      "data_date": "2026-12-14",
+      "advanced": true,
+      "reason": "ok",
       "fetched": true,
       "first_seen": "2026-10-19",
       "anomaly": null,
@@ -561,148 +609,144 @@
       "name": "主動群益台灣強棒",
       "issuer": "群益",
       "holdings": 56,
-      "data_date": "2026-12-11",
-      "advanced": false,
-      "reason": "not_updated",
+      "data_date": "2026-12-14",
+      "advanced": true,
+      "reason": "ok",
       "fetched": true,
       "first_seen": "2026-09-29",
       "anomaly": null,
-      "last_change_date": "2026-12-11",
-      "flow_from": "2026-12-10",
-      "flow_to": "2026-12-11",
-      "price_date": "20261211",
+      "flow_from": "2026-12-11",
+      "flow_to": "2026-12-14",
+      "price_date": "20261214",
       "no_price": [],
       "scale_pct": null,
-      "buy": 429000000.0,
-      "sell": -156804000.0,
-      "changed": 3,
+      "buy": 6075000.0,
+      "sell": -316480000.0,
+      "changed": 2,
       "flow": [
-        {
-          "code": "5536",
-          "name": "聖暉*",
-          "delta_shares": 400000,
-          "amount": 274800000.0
-        },
         {
           "code": "6531",
           "name": "愛普*",
-          "delta_shares": -358000,
-          "amount": -156804000.0
+          "delta_shares": -736000,
+          "amount": -316480000.0
         },
         {
-          "code": "2316",
-          "name": "楠梓電",
-          "delta_shares": 1200000,
-          "amount": 154200000.0
+          "code": "2467",
+          "name": "志聖",
+          "delta_shares": 25000,
+          "amount": 6075000.0
         }
-      ]
+      ],
+      "last_change_date": "2026-12-14"
     },
     "00992A": {
       "name": "主動群益科技創新",
       "issuer": "群益",
       "holdings": 43,
-      "data_date": "2026-12-11",
-      "advanced": false,
-      "reason": "not_updated",
+      "data_date": "2026-12-14",
+      "advanced": true,
+      "reason": "ok",
       "fetched": true,
       "first_seen": "2026-09-29",
       "anomaly": null,
-      "last_change_date": "2026-12-11",
-      "flow_from": "2026-12-10",
-      "flow_to": "2026-12-11",
-      "price_date": "20261211",
+      "flow_from": "2026-12-11",
+      "flow_to": "2026-12-14",
+      "price_date": "20261214",
       "no_price": [],
       "scale_pct": null,
       "buy": 0,
-      "sell": -506818000.0,
+      "sell": -361500000.0,
       "changed": 2,
       "flow": [
         {
-          "code": "2408",
-          "name": "南亞科",
-          "delta_shares": -1296000,
-          "amount": -392688000.0
+          "code": "2368",
+          "name": "金像電",
+          "delta_shares": -393000,
+          "amount": -251520000.0
         },
         {
-          "code": "2376",
-          "name": "技嘉",
-          "delta_shares": -505000,
-          "amount": -114130000.0
+          "code": "2308",
+          "name": "台達電",
+          "delta_shares": -117000,
+          "amount": -109980000.0
         }
-      ]
+      ],
+      "last_change_date": "2026-12-14"
     },
     "00997A": {
       "name": "主動群益美國增長",
       "issuer": "群益",
-      "holdings": 42,
-      "data_date": "2026-12-10",
-      "advanced": false,
-      "reason": "not_updated",
+      "holdings": 41,
+      "data_date": "2026-12-11",
+      "advanced": true,
+      "reason": "ok",
       "fetched": true,
       "first_seen": "2026-09-24",
       "anomaly": null,
-      "last_change_date": "2026-12-09",
-      "flow_from": "2026-12-08",
-      "flow_to": "2026-12-09",
-      "price_date": "20261209",
+      "flow_from": "2026-12-10",
+      "flow_to": "2026-12-11",
+      "price_date": "20261211",
       "no_price": [
         {
-          "code": "STX US",
-          "name": "希捷科技控股公開有限公司",
-          "delta_shares": -2908
-        },
-        {
-          "code": "AMD US",
-          "name": "ADVANCED MICRO DEVICES",
-          "delta_shares": -2853
-        },
-        {
-          "code": "WDC US",
-          "name": "WESTERN DIGITAL CORP",
-          "delta_shares": -868
+          "code": "6787 JP",
+          "name": "名幸電子股份有限公司",
+          "delta_shares": -40000
         }
       ],
       "scale_pct": null,
       "buy": 0,
       "sell": 0,
       "changed": 0,
-      "flow": []
+      "flow": [],
+      "last_change_date": "2026-12-11"
     },
     "00405A": {
       "name": "主動富邦台灣龍耀",
       "issuer": "富邦",
-      "holdings": 36,
-      "data_date": "2026-12-11",
-      "advanced": false,
-      "reason": "not_updated",
+      "holdings": 35,
+      "data_date": "2026-12-14",
+      "advanced": true,
+      "reason": "ok",
       "fetched": true,
       "first_seen": "2026-09-29",
       "anomaly": null,
-      "last_change_date": "2026-12-11",
-      "flow_from": "2026-12-10",
-      "flow_to": "2026-12-11",
-      "price_date": "20261211",
+      "flow_from": "2026-12-11",
+      "flow_to": "2026-12-14",
+      "price_date": "20261214",
       "no_price": [],
       "scale_pct": null,
-      "buy": 0,
-      "sell": -103950000.0,
-      "changed": 1,
+      "buy": 179800000.0,
+      "sell": -412284000.0,
+      "changed": 3,
       "flow": [
         {
-          "code": "6415",
-          "name": "矽力*-KY",
-          "delta_shares": -350000,
-          "amount": -103950000.0
+          "code": "8046",
+          "name": "南電",
+          "delta_shares": -799000,
+          "amount": -412284000.0
+        },
+        {
+          "code": "2379",
+          "name": "瑞昱",
+          "delta_shares": 200000,
+          "amount": 131400000.0
+        },
+        {
+          "code": "6446",
+          "name": "藥華藥",
+          "delta_shares": 40000,
+          "amount": 48400000.0
         }
-      ]
+      ],
+      "last_change_date": "2026-12-14"
     },
     "00980A": {
       "name": "主動野村臺灣優選",
       "issuer": "野村",
       "holdings": 47,
-      "data_date": "2026-12-11",
-      "advanced": false,
-      "reason": "not_updated",
+      "data_date": "2026-12-14",
+      "advanced": true,
+      "reason": "ok",
       "fetched": true,
       "first_seen": "2026-09-29",
       "anomaly": null,
@@ -740,177 +784,147 @@
       "name": "主動野村台灣50",
       "issuer": "野村",
       "holdings": 50,
-      "data_date": "2026-12-11",
-      "advanced": false,
-      "reason": "not_updated",
+      "data_date": "2026-12-14",
+      "advanced": true,
+      "reason": "ok",
       "fetched": true,
       "first_seen": "2026-09-29",
       "anomaly": null,
-      "last_change_date": "2026-12-11",
-      "flow_from": "2026-12-10",
-      "flow_to": "2026-12-11",
-      "price_date": "20261211",
+      "flow_from": "2026-12-11",
+      "flow_to": "2026-12-14",
+      "price_date": "20261214",
       "no_price": [],
       "scale_pct": null,
-      "buy": 314641700.0,
-      "sell": -744817150.0,
-      "changed": 14,
+      "buy": 954636500.0,
+      "sell": -176991500.0,
+      "changed": 7,
       "flow": [
         {
-          "code": "2603",
-          "name": "長榮海運",
-          "delta_shares": -859000,
-          "amount": -216038500.0
+          "code": "8996",
+          "name": "高力熱處理工業",
+          "delta_shares": 224000,
+          "amount": 260960000.0
         },
         {
-          "code": "2610",
-          "name": "中華航空",
-          "delta_shares": -9929000,
-          "amount": -205033850.0
+          "code": "6526",
+          "name": "達發科技",
+          "delta_shares": 340000,
+          "amount": 246500000.0
         },
         {
-          "code": "1605",
-          "name": "華新麗華",
-          "delta_shares": -7160000,
-          "amount": -199048000.0
+          "code": "2313",
+          "name": "華通電腦",
+          "delta_shares": 1029000,
+          "amount": 188821500.0
         },
         {
-          "code": "2609",
-          "name": "陽明海運",
-          "delta_shares": -2259000,
-          "amount": -124696800.0
+          "code": "3017",
+          "name": "奇鋐科技",
+          "delta_shares": 61000,
+          "amount": 142435000.0
         },
         {
-          "code": "3081",
-          "name": "聯亞光電工業",
-          "delta_shares": 34000,
-          "amount": 51850000.0
+          "code": "3711",
+          "name": "日月光投資控股",
+          "delta_shares": 230000,
+          "amount": 115920000.0
         },
         {
-          "code": "3189",
-          "name": "景碩科技",
-          "delta_shares": 113000,
-          "amount": 48307500.0
+          "code": "1216",
+          "name": "統一企業",
+          "delta_shares": -1419000,
+          "amount": -111391500.0
         },
         {
-          "code": "7750",
-          "name": "新代科技",
-          "delta_shares": 27000,
-          "amount": 33615000.0
-        },
-        {
-          "code": "6531",
-          "name": "愛普科技",
-          "delta_shares": 70000,
-          "amount": 30660000.0
-        },
-        {
-          "code": "2059",
-          "name": "川湖科技",
-          "delta_shares": 5000,
-          "amount": 29375000.0
-        },
-        {
-          "code": "3105",
-          "name": "穩懋半導體",
-          "delta_shares": 57000,
-          "amount": 29013000.0
-        },
-        {
-          "code": "6446",
-          "name": "藥華醫藥",
-          "delta_shares": 22000,
-          "amount": 28270000.0
-        },
-        {
-          "code": "3702",
-          "name": "大聯大控股",
-          "delta_shares": 304000,
-          "amount": 24259200.0
-        },
-        {
-          "code": "6669",
-          "name": "緯穎科技服務",
-          "delta_shares": 16000,
-          "amount": 22400000.0
-        },
-        {
-          "code": "3036",
-          "name": "文曄科技",
-          "delta_shares": 103000,
-          "amount": 16892000.0
+          "code": "2330",
+          "name": "台灣積體電路製造",
+          "delta_shares": -32000,
+          "amount": -65600000.0
         }
-      ]
+      ],
+      "last_change_date": "2026-12-14"
     },
     "00991A": {
       "name": "主動復華未來50",
       "issuer": "復華",
       "holdings": 50,
-      "data_date": "2026-12-11",
-      "advanced": false,
-      "reason": "not_updated",
+      "data_date": "2026-12-14",
+      "advanced": true,
+      "reason": "ok",
       "fetched": true,
       "first_seen": "2026-09-24",
       "anomaly": null,
-      "last_change_date": "2026-12-11",
-      "flow_from": "2026-12-10",
-      "flow_to": "2026-12-11",
-      "price_date": "20261211",
+      "flow_from": "2026-12-11",
+      "flow_to": "2026-12-14",
+      "price_date": "20261214",
       "no_price": [],
       "scale_pct": null,
-      "buy": 78400.0,
-      "sell": -2152060200.0,
-      "changed": 8,
+      "buy": 443000000.0,
+      "sell": -288779500.0,
+      "changed": 10,
       "flow": [
+        {
+          "code": "2395",
+          "name": "研華股份",
+          "delta_shares": 250000,
+          "amount": 169000000.0
+        },
+        {
+          "code": "2345",
+          "name": "智邦科技",
+          "delta_shares": 100000,
+          "amount": 165500000.0
+        },
         {
           "code": "2368",
           "name": "金像電子",
-          "delta_shares": -1141000,
-          "amount": -739368000.0
+          "delta_shares": -139000,
+          "amount": -88960000.0
         },
         {
-          "code": "2308",
-          "name": "台達電子",
-          "delta_shares": -650000,
-          "amount": -620750000.0
-        },
-        {
-          "code": "4958",
-          "name": "臻鼎-KY",
-          "delta_shares": -1950000,
-          "amount": -604500000.0
+          "code": "3653",
+          "name": "健策精密",
+          "delta_shares": 13000,
+          "amount": 65325000.0
         },
         {
           "code": "2382",
           "name": "廣達電腦",
-          "delta_shares": -250000,
-          "amount": -65375000.0
+          "delta_shares": -196000,
+          "amount": -51940000.0
         },
         {
           "code": "2317",
           "name": "鴻海精密",
-          "delta_shares": -300000,
-          "amount": -61800000.0
+          "delta_shares": -245000,
+          "amount": -51205000.0
         },
         {
           "code": "3231",
           "name": "緯創資通",
-          "delta_shares": -400000,
-          "amount": -59600000.0
+          "delta_shares": -343000,
+          "amount": -50249500.0
         },
         {
-          "code": "2303",
-          "name": "聯華電子",
-          "delta_shares": -8000,
-          "amount": -667200.0
+          "code": "6223",
+          "name": "旺矽科技",
+          "delta_shares": 11000,
+          "amount": 43175000.0
         },
         {
-          "code": "1216",
-          "name": "統一企業",
-          "delta_shares": 1000,
-          "amount": 78400.0
+          "code": "1477",
+          "name": "聚陽實業",
+          "delta_shares": -100000,
+          "amount": -26750000.0
+        },
+        {
+          "code": "1476",
+          "name": "儒鴻企業",
+          "delta_shares": -50000,
+          "amount": -19675000.0
         }
-      ]
+      ],
+      "last_change_date": "2026-12-14"
     },
     "00998A": {
       "name": "主動復華金融股息",
@@ -1084,44 +1098,50 @@
     "00418A": {
       "name": "主動復華台灣新星",
       "issuer": "復華",
-      "holdings": 36,
-      "data_date": "2026-12-11",
-      "advanced": false,
-      "reason": "not_updated",
+      "holdings": 37,
+      "data_date": "2026-12-14",
+      "advanced": true,
+      "reason": "ok",
       "fetched": true,
       "first_seen": "2026-11-12",
       "anomaly": null,
-      "last_change_date": "2026-12-10",
-      "flow_from": "2026-12-09",
-      "flow_to": "2026-12-10",
-      "price_date": "20261210",
+      "flow_from": "2026-12-11",
+      "flow_to": "2026-12-14",
+      "price_date": "20261214",
       "no_price": [],
       "scale_pct": null,
-      "buy": 0,
-      "sell": -122340000.0,
-      "changed": 2,
+      "buy": 53000000.0,
+      "sell": -57960000.0,
+      "changed": 3,
       "flow": [
         {
-          "code": "3008",
-          "name": "大立光電",
-          "delta_shares": -20000,
-          "amount": -85500000.0
+          "code": "7750",
+          "name": "新代科技",
+          "delta_shares": 40000,
+          "amount": 53000000.0
         },
         {
-          "code": "8046",
-          "name": "南亞電路",
-          "delta_shares": -60000,
-          "amount": -36840000.0
+          "code": "2368",
+          "name": "金像電子",
+          "delta_shares": -57000,
+          "amount": -36480000.0
+        },
+        {
+          "code": "7769",
+          "name": "鴻勁精密",
+          "delta_shares": -8000,
+          "amount": -21480000.0
         }
-      ]
+      ],
+      "last_change_date": "2026-12-14"
     },
     "00984A": {
       "name": "主動安聯台灣高息",
       "issuer": "安聯",
       "holdings": 87,
-      "data_date": "2026-12-11",
-      "advanced": false,
-      "reason": "not_updated",
+      "data_date": "2026-12-14",
+      "advanced": true,
+      "reason": "ok",
       "fetched": true,
       "first_seen": "2026-09-29",
       "anomaly": null,
@@ -1189,9 +1209,9 @@
       "name": "主動安聯台灣",
       "issuer": "安聯",
       "holdings": 50,
-      "data_date": "2026-12-11",
-      "advanced": false,
-      "reason": "not_updated",
+      "data_date": "2026-12-14",
+      "advanced": true,
+      "reason": "ok",
       "fetched": true,
       "first_seen": "2026-09-29",
       "anomaly": null,
@@ -1404,8 +1424,8 @@
       "issuer": "安聯",
       "holdings": 49,
       "data_date": "2026-12-11",
-      "advanced": true,
-      "reason": "ok",
+      "advanced": false,
+      "reason": "not_updated",
       "fetched": true,
       "first_seen": "2026-09-24",
       "anomaly": null,
@@ -1441,8 +1461,8 @@
       "issuer": "安聯",
       "holdings": 52,
       "data_date": "2026-12-11",
-      "advanced": true,
-      "reason": "ok",
+      "advanced": false,
+      "reason": "not_updated",
       "fetched": true,
       "first_seen": "2026-11-13",
       "anomaly": null,
@@ -1466,176 +1486,176 @@
     "00994A": {
       "name": "主動第一金台股優",
       "issuer": "第一金",
-      "holdings": 38,
-      "data_date": "2026-12-11",
-      "advanced": false,
-      "reason": "not_updated",
+      "holdings": 36,
+      "data_date": "2026-12-14",
+      "advanced": true,
+      "reason": "ok",
       "fetched": true,
       "first_seen": "2026-09-29",
       "anomaly": null,
-      "last_change_date": "2026-12-11",
-      "flow_from": "2026-12-10",
-      "flow_to": "2026-12-11",
-      "price_date": "20261211",
+      "flow_from": "2026-12-11",
+      "flow_to": "2026-12-14",
+      "price_date": "20261214",
       "no_price": [],
       "scale_pct": null,
-      "buy": 6300000.0,
-      "sell": -132595000.0,
-      "changed": 6,
-      "flow": [
-        {
-          "code": "1303",
-          "name": "南亞",
-          "delta_shares": -180000,
-          "amount": -40050000.0
-        },
-        {
-          "code": "2308",
-          "name": "台達電",
-          "delta_shares": -40000,
-          "amount": -38200000.0
-        },
-        {
-          "code": "3661",
-          "name": "世芯-KY",
-          "delta_shares": -6000,
-          "amount": -22590000.0
-        },
-        {
-          "code": "2301",
-          "name": "光寶科",
-          "delta_shares": -90000,
-          "amount": -17685000.0
-        },
-        {
-          "code": "2330",
-          "name": "台積電",
-          "delta_shares": -7000,
-          "amount": -14070000.0
-        },
-        {
-          "code": "4904",
-          "name": "遠傳",
-          "delta_shares": 60000,
-          "amount": 6300000.0
-        }
-      ]
-    },
-    "00408A": {
-      "name": "主動第一金優股息",
-      "issuer": "第一金",
-      "holdings": 45,
-      "data_date": "2026-12-11",
-      "advanced": false,
-      "reason": "not_updated",
-      "fetched": true,
-      "first_seen": "2026-09-29",
-      "anomaly": null,
-      "last_change_date": "2026-12-11",
-      "flow_from": "2026-12-10",
-      "flow_to": "2026-12-11",
-      "price_date": "20261211",
-      "no_price": [],
-      "scale_pct": null,
-      "buy": 10500000.0,
-      "sell": -68810500.0,
-      "changed": 6,
+      "buy": 47755000.0,
+      "sell": -40453000.0,
+      "changed": 7,
       "flow": [
         {
           "code": "1303",
           "name": "南亞",
           "delta_shares": -100000,
-          "amount": -22250000.0
+          "amount": -20150000.0
         },
         {
-          "code": "2308",
-          "name": "台達電",
-          "delta_shares": -17000,
-          "amount": -16235000.0
+          "code": "3653",
+          "name": "健策",
+          "delta_shares": 3000,
+          "amount": 15075000.0
         },
         {
-          "code": "3661",
-          "name": "世芯-KY",
-          "delta_shares": -4000,
-          "amount": -15060000.0
+          "code": "2345",
+          "name": "智邦",
+          "delta_shares": 9000,
+          "amount": 14895000.0
         },
         {
-          "code": "4904",
-          "name": "遠傳",
-          "delta_shares": 100000,
-          "amount": 10500000.0
+          "code": "6274",
+          "name": "台燿",
+          "delta_shares": -23000,
+          "amount": -12995000.0
         },
         {
-          "code": "2301",
-          "name": "光寶科",
-          "delta_shares": -47000,
-          "amount": -9235500.0
+          "code": "5274",
+          "name": "信驊",
+          "delta_shares": 1000,
+          "amount": 11025000.0
         },
         {
-          "code": "2330",
-          "name": "台積電",
-          "delta_shares": -3000,
-          "amount": -6030000.0
+          "code": "3167",
+          "name": "大量",
+          "delta_shares": -14000,
+          "amount": -7308000.0
+        },
+        {
+          "code": "2395",
+          "name": "研華",
+          "delta_shares": 10000,
+          "amount": 6760000.0
         }
-      ]
+      ],
+      "last_change_date": "2026-12-14"
+    },
+    "00408A": {
+      "name": "主動第一金優股息",
+      "issuer": "第一金",
+      "holdings": 43,
+      "data_date": "2026-12-14",
+      "advanced": true,
+      "reason": "ok",
+      "fetched": true,
+      "first_seen": "2026-09-29",
+      "anomaly": null,
+      "flow_from": "2026-12-11",
+      "flow_to": "2026-12-14",
+      "price_date": "20261214",
+      "no_price": [],
+      "scale_pct": null,
+      "buy": 25259500.0,
+      "sell": -17166500.0,
+      "changed": 7,
+      "flow": [
+        {
+          "code": "3653",
+          "name": "健策",
+          "delta_shares": 2000,
+          "amount": 10050000.0
+        },
+        {
+          "code": "6274",
+          "name": "台燿",
+          "delta_shares": -15000,
+          "amount": -8475000.0
+        },
+        {
+          "code": "5274",
+          "name": "信驊",
+          "delta_shares": 500,
+          "amount": 5512500.0
+        },
+        {
+          "code": "1303",
+          "name": "南亞",
+          "delta_shares": -25000,
+          "amount": -5037500.0
+        },
+        {
+          "code": "2345",
+          "name": "智邦",
+          "delta_shares": 3000,
+          "amount": 4965000.0
+        },
+        {
+          "code": "2395",
+          "name": "研華",
+          "delta_shares": 7000,
+          "amount": 4732000.0
+        },
+        {
+          "code": "3167",
+          "name": "大量",
+          "delta_shares": -7000,
+          "amount": -3654000.0
+        }
+      ],
+      "last_change_date": "2026-12-14"
     },
     "00996A": {
       "name": "主動兆豐台灣豐收",
       "issuer": "兆豐",
       "holdings": 51,
-      "data_date": "2026-12-11",
-      "advanced": false,
-      "reason": "not_updated",
+      "data_date": "2026-12-14",
+      "advanced": true,
+      "reason": "ok",
       "fetched": true,
       "first_seen": "2026-10-08",
       "anomaly": null,
-      "last_change_date": "2026-12-11",
-      "flow_from": "2026-12-10",
-      "flow_to": "2026-12-11",
-      "price_date": "20261211",
+      "flow_from": "2026-12-11",
+      "flow_to": "2026-12-14",
+      "price_date": "20261214",
       "no_price": [],
       "scale_pct": null,
-      "buy": 22214500.0,
-      "sell": -75489750.0,
-      "changed": 6,
+      "buy": 54112000.0,
+      "sell": -22966500.0,
+      "changed": 4,
       "flow": [
+        {
+          "code": "2313",
+          "name": "華通",
+          "delta_shares": 152000,
+          "amount": 27892000.0
+        },
         {
           "code": "2472",
           "name": "立隆電子",
-          "delta_shares": -362000,
-          "amount": -46698000.0
-        },
-        {
-          "code": "6770",
-          "name": "力積電",
-          "delta_shares": -563000,
-          "amount": -26601750.0
+          "delta_shares": -183000,
+          "amount": -22966500.0
         },
         {
           "code": "3105",
           "name": "穩懋",
-          "delta_shares": 15000,
-          "amount": 7635000.0
-        },
-        {
-          "code": "2313",
-          "name": "華通",
-          "delta_shares": 37000,
-          "amount": 7529500.0
+          "delta_shares": 30000,
+          "amount": 15180000.0
         },
         {
           "code": "3491",
           "name": "昇達科技",
-          "delta_shares": 5000,
-          "amount": 7050000.0
-        },
-        {
-          "code": "6531",
-          "name": "愛普科技",
-          "delta_shares": -5000,
-          "amount": -2190000.0
+          "delta_shares": 8000,
+          "amount": 11040000.0
         }
-      ]
+      ],
+      "last_change_date": "2026-12-14"
     },
     "00990A": {
       "name": "主動元大AI新經濟",
@@ -1737,92 +1757,158 @@
       "name": "主動摩根台灣鑫收",
       "issuer": "摩根",
       "holdings": 55,
-      "data_date": "2026-12-11",
-      "advanced": false,
-      "reason": "not_updated",
+      "data_date": "2026-12-14",
+      "advanced": true,
+      "reason": "ok",
       "fetched": true,
       "first_seen": "2026-09-29",
       "anomaly": null,
-      "last_change_date": "2026-12-11",
-      "flow_from": "2026-12-10",
-      "flow_to": "2026-12-11",
-      "price_date": "20261211",
+      "flow_from": "2026-12-11",
+      "flow_to": "2026-12-14",
+      "price_date": "20261214",
       "no_price": [],
       "scale_pct": null,
-      "buy": 87840000.0,
-      "sell": 0,
-      "changed": 4,
+      "buy": 40337680.0,
+      "sell": -29654000.0,
+      "changed": 5,
       "flow": [
         {
           "code": "3661",
           "name": "世芯-KY",
-          "delta_shares": 10000,
-          "amount": 37650000.0
+          "delta_shares": 7117,
+          "amount": 28752680.0
         },
         {
-          "code": "2886",
-          "name": "兆豐金融控股",
-          "delta_shares": 428000,
-          "amount": 20009000.0
+          "code": "6187",
+          "name": "萬潤科技",
+          "delta_shares": -22000,
+          "amount": -15026000.0
         },
         {
-          "code": "6285",
-          "name": "啟碁科技",
-          "delta_shares": 94000,
-          "amount": 18612000.0
+          "code": "2345",
+          "name": "智邦科技",
+          "delta_shares": 7000,
+          "amount": 11585000.0
         },
         {
-          "code": "2603",
-          "name": "長榮海運",
-          "delta_shares": 46000,
-          "amount": 11569000.0
+          "code": "7769",
+          "name": "鴻勁",
+          "delta_shares": -4000,
+          "amount": -10740000.0
+        },
+        {
+          "code": "2327",
+          "name": "國巨",
+          "delta_shares": -12000,
+          "amount": -3888000.0
         }
-      ]
+      ],
+      "last_change_date": "2026-12-14"
     },
     "00989A": {
       "name": "主動摩根美國科技",
       "issuer": "摩根",
-      "holdings": 61,
-      "data_date": "2026-12-11",
-      "advanced": false,
-      "reason": "not_updated",
+      "holdings": 63,
+      "data_date": "2026-12-14",
+      "advanced": true,
+      "reason": "ok",
       "fetched": true,
       "first_seen": "2026-09-29",
       "anomaly": null,
-      "last_change_date": "2026-12-11",
-      "flow_from": "2026-12-10",
-      "flow_to": "2026-12-11",
-      "price_date": "20261211",
+      "flow_from": "2026-12-11",
+      "flow_to": "2026-12-14",
+      "price_date": "20261214",
       "no_price": [
+        {
+          "code": "SWKS",
+          "name": "SKYWORKS SOLUTIONS INC",
+          "delta_shares": 1010
+        },
+        {
+          "code": "CBRS",
+          "name": "CEREBRAS SYSTEMS INC - A",
+          "delta_shares": 750
+        },
+        {
+          "code": "NET",
+          "name": "CLOUDFLARE INC - CLASS A",
+          "delta_shares": -723
+        },
+        {
+          "code": "TWLO",
+          "name": "TWILIO INC - A",
+          "delta_shares": -636
+        },
+        {
+          "code": "LSCC",
+          "name": "LATTICE SEMICONDUCTOR CORP",
+          "delta_shares": 530
+        },
+        {
+          "code": "COHR",
+          "name": "Coherent Corp",
+          "delta_shares": 515
+        },
+        {
+          "code": "ADI",
+          "name": "ANALOG DEVICES INC",
+          "delta_shares": 389
+        },
+        {
+          "code": "META",
+          "name": "META PLATFORMS INC-CLASS A",
+          "delta_shares": -383
+        },
+        {
+          "code": "MSFT",
+          "name": "MICROSOFT CORP",
+          "delta_shares": -329
+        },
+        {
+          "code": "TXN",
+          "name": "TEXAS INSTRUMENTS INC",
+          "delta_shares": 286
+        },
+        {
+          "code": "CRWD",
+          "name": "CROWDSTRIKE HOLDINGS INC - A",
+          "delta_shares": -284
+        },
+        {
+          "code": "SNPS",
+          "name": "SYNOPSYS INC",
+          "delta_shares": 272
+        },
+        {
+          "code": "PANW",
+          "name": "PALO ALTO NETWORKS INC",
+          "delta_shares": -150
+        },
+        {
+          "code": "ASML",
+          "name": "ASML HOLDING NV-NY REG SHS",
+          "delta_shares": 100
+        },
         {
           "code": "ADBE",
           "name": "ADOBE INC",
-          "delta_shares": -1405
-        },
-        {
-          "code": "IBM",
-          "name": "INTL BUSINESS MACHINES CORP",
-          "delta_shares": 562
-        },
-        {
-          "code": "TSM",
-          "name": "TAIWAN SEMICONDUCTOR-SP ADR",
-          "delta_shares": 281
+          "delta_shares": -44
         }
       ],
       "scale_pct": null,
       "buy": 0,
       "sell": 0,
       "changed": 0,
-      "flow": []
+      "flow": [],
+      "last_change_date": "2026-12-14"
     },
     "00421A": {
       "name": "主動摩根日本鑫收",
       "issuer": "摩根",
       "holdings": 124,
-      "data_date": "2026-12-11",
-      "advanced": false,
-      "reason": "not_updated",
+      "data_date": "2026-12-14",
+      "advanced": true,
+      "reason": "ok",
       "fetched": true,
       "first_seen": "2026-12-10",
       "anomaly": null,
@@ -2317,161 +2403,1109 @@
       "name": "主動摩根歐洲鑫收",
       "issuer": "摩根",
       "holdings": 210,
-      "data_date": "2026-12-11",
-      "advanced": false,
-      "reason": "not_updated",
+      "data_date": "2026-12-14",
+      "advanced": true,
+      "reason": "ok",
       "fetched": true,
       "first_seen": "2026-12-10",
       "anomaly": null,
-      "last_change_date": "2026-12-11",
-      "flow_from": "2026-12-10",
-      "flow_to": "2026-12-11",
-      "price_date": "20261211",
+      "flow_from": "2026-12-11",
+      "flow_to": "2026-12-14",
+      "price_date": "20261214",
       "no_price": [
         {
-          "code": "LLOY GB0008706128",
-          "name": "LLOYDS BANKING GROUP PLC",
-          "delta_shares": -41251
+          "code": "ENQ GB00B635TG28",
+          "name": "ENQUEST PLC",
+          "delta_shares": 1927
         },
         {
-          "code": "ITV GB0033986497",
-          "name": "ITV PLC",
-          "delta_shares": -13039
+          "code": "CNA GB00B033F229",
+          "name": "CENTRICA PLC",
+          "delta_shares": 646
         },
         {
-          "code": "SRG IT0003153415",
-          "name": "SNAM SPA",
-          "delta_shares": -4863
+          "code": "MONY GB00B1ZBKY84",
+          "name": "MONY GROUP PLC",
+          "delta_shares": 537
         },
         {
-          "code": "NHY NO0005052605",
-          "name": "NORSK HYDRO ASA",
-          "delta_shares": -3197
+          "code": "BCP PTBCP0AM0015",
+          "name": "BANCO COMERCIAL PORTUGUES-R",
+          "delta_shares": 512
         },
         {
-          "code": "PSN GB0006825383",
-          "name": "PERSIMMON PLC",
-          "delta_shares": -2001
+          "code": "B2I NO0010633951",
+          "name": "B2 HOLDING ASA",
+          "delta_shares": 487
         },
         {
-          "code": "BKT ES0113679I37",
-          "name": "BANKINTER SA",
-          "delta_shares": -935
+          "code": "BARC GB0031348658",
+          "name": "BARCLAYS PLC",
+          "delta_shares": 477
         },
         {
-          "code": "HOFI SE0006887063",
-          "name": "HOIST FINANCE AB",
-          "delta_shares": -912
+          "code": "MGAM GB0006027295",
+          "name": "MORGAN ADVANCED MATERIALS PL",
+          "delta_shares": 448
         },
         {
-          "code": "BN FR0000120644",
-          "name": "DANONE",
-          "delta_shares": -865
+          "code": "HSBA GB0005405286",
+          "name": "HSBC HOLDINGS PLC",
+          "delta_shares": 432
         },
         {
-          "code": "VK FR0013506730",
-          "name": "VALLOUREC SA",
-          "delta_shares": -658
+          "code": "BP/ GB0007980591",
+          "name": "BP PLC",
+          "delta_shares": 420
         },
         {
-          "code": "ABI BE0974293251",
-          "name": "ANHEUSER-BUSCH INBEV SA/NV",
-          "delta_shares": -633
+          "code": "COST GB00B64NSP76",
+          "name": "COSTAIN GROUP PLC",
+          "delta_shares": 415
         },
         {
-          "code": "KOF FR0004007813",
-          "name": "KAUFMAN & BROAD SA",
-          "delta_shares": -307
+          "code": "SAN ES0113900J37",
+          "name": "BANCO SANTANDER SA",
+          "delta_shares": 382
         },
         {
-          "code": "CAP FR0000125338",
-          "name": "CAPGEMINI SE",
-          "delta_shares": -257
+          "code": "ISP IT0000072618",
+          "name": "INTESA SANPAOLO",
+          "delta_shares": 376
+        },
+        {
+          "code": "RWS GB00BVFCZV34",
+          "name": "RWS HOLDINGS PLC",
+          "delta_shares": 357
+        },
+        {
+          "code": "C5H IE00BWY4ZF18",
+          "name": "CAIRN HOMES PLC",
+          "delta_shares": 324
+        },
+        {
+          "code": "SRP GB0007973794",
+          "name": "SERCO GROUP PLC",
+          "delta_shares": 316
+        },
+        {
+          "code": "TSCO GB00BLGZ9862",
+          "name": "TESCO PLC",
+          "delta_shares": 311
+        },
+        {
+          "code": "GLEN JE00B4T3BW64",
+          "name": "GLENCORE PLC",
+          "delta_shares": 309
+        },
+        {
+          "code": "MNG GB00BKFB1C65",
+          "name": "M&G PLC",
+          "delta_shares": 309
+        },
+        {
+          "code": "KGF GB0033195214",
+          "name": "KINGFISHER PLC",
+          "delta_shares": 306
+        },
+        {
+          "code": "AKSO NO0010716582",
+          "name": "AKER SOLUTIONS ASA",
+          "delta_shares": 303
+        },
+        {
+          "code": "ENEL IT0003128367",
+          "name": "ENEL SPA",
+          "delta_shares": 301
+        },
+        {
+          "code": "KPN NL0000009082",
+          "name": "KONINKLIJKE KPN NV",
+          "delta_shares": 278
+        },
+        {
+          "code": "SAB ES0113860A34",
+          "name": "BANCO DE SABADELL SA",
+          "delta_shares": 265
+        },
+        {
+          "code": "SBRY GB00B019KW72",
+          "name": "SAINSBURY (J) PLC",
+          "delta_shares": 263
+        },
+        {
+          "code": "EDP PTEDP0AM0009",
+          "name": "EDP-ENERGIAS DE PORTUGAL SA",
+          "delta_shares": 262
+        },
+        {
+          "code": "IAG ES0177542018",
+          "name": "INTL CONSOLIDATED AIRLINE-DI",
+          "delta_shares": 259
+        },
+        {
+          "code": "TELIA SE0000667925",
+          "name": "TELIA CO AB",
+          "delta_shares": 259
+        },
+        {
+          "code": "KIE GB0004915632",
+          "name": "KIER GROUP PLC",
+          "delta_shares": 221
+        },
+        {
+          "code": "EMG JE00BJ1DLW90",
+          "name": "MAN GROUP PLC/JERSEY",
+          "delta_shares": 217
+        },
+        {
+          "code": "NWG GB00BM8PJY71",
+          "name": "Natwest Group PLC",
+          "delta_shares": 209
+        },
+        {
+          "code": "IBE ES0144580Y14",
+          "name": "IBERDROLA SA",
+          "delta_shares": 204
+        },
+        {
+          "code": "FGP GB0003452173",
+          "name": "FIRSTGROUP PLC",
+          "delta_shares": 200
+        },
+        {
+          "code": "NEXI IT0005366767",
+          "name": "NEXI SPA",
+          "delta_shares": 197
+        },
+        {
+          "code": "HBR GB00BMBVGQ36",
+          "name": "HARBOUR ENERGY PLC",
+          "delta_shares": 176
+        },
+        {
+          "code": "NOS PTZON0AM0006",
+          "name": "NOS SGPS",
+          "delta_shares": 168
+        },
+        {
+          "code": "WPP JE00B8KF9B49",
+          "name": "WPP PLC",
+          "delta_shares": 167
+        },
+        {
+          "code": "BME JE00BVSYJW51",
+          "name": "B&M EUROPEAN VALUE RETAIL SA",
+          "delta_shares": 165
+        },
+        {
+          "code": "ORA FR0000133308",
+          "name": "ORANGE",
+          "delta_shares": 154
+        },
+        {
+          "code": "SHEL GB00BP6MXD84",
+          "name": "SHELL PLC",
+          "delta_shares": 151
+        },
+        {
+          "code": "BBVA ES0113211835",
+          "name": "BANCO BILBAO VIZCAYA ARGENTA",
+          "delta_shares": 147
+        },
+        {
+          "code": "OERL CH0000816824",
+          "name": "OC OERLIKON CORP AG-REG",
+          "delta_shares": 146
+        },
+        {
+          "code": "DTE DE0005557508",
+          "name": "DEUTSCHE TELEKOM AG-REG",
+          "delta_shares": 144
+        },
+        {
+          "code": "LAND GB00BYW0PQ60",
+          "name": "LAND SECURITIES GROUP PLC",
+          "delta_shares": 141
+        },
+        {
+          "code": "BBY GB0000961622",
+          "name": "BALFOUR BEATTY PLC",
+          "delta_shares": 141
+        },
+        {
+          "code": "TCAP JE00BMDZN391",
+          "name": "TP ICAP GROUP PLC",
+          "delta_shares": 139
+        },
+        {
+          "code": "POLR GB00B1GCLT25",
+          "name": "POLAR CAPITAL HOLDINGS PLC",
+          "delta_shares": 139
+        },
+        {
+          "code": "GSK GB00BN7SWP63",
+          "name": "GSK PLC",
+          "delta_shares": 137
+        },
+        {
+          "code": "RR/ GB00B63H8491",
+          "name": "ROLLS-ROYCE HOLDINGS PLC",
+          "delta_shares": 135
+        },
+        {
+          "code": "WIX GB00BL6C2002",
+          "name": "WICKES GROUP PLC",
+          "delta_shares": 134
+        },
+        {
+          "code": "UNI ES0180907000",
+          "name": "UNICAJA BANCO SA",
+          "delta_shares": 134
+        },
+        {
+          "code": "AIBG IE00BF0L3536",
+          "name": "AIB GROUP PLC",
+          "delta_shares": 132
+        },
+        {
+          "code": "SATS NO0010863285",
+          "name": "SATS ASA",
+          "delta_shares": 132
+        },
+        {
+          "code": "INCH GB00B61TVQ02",
+          "name": "INCHCAPE PLC",
+          "delta_shares": 125
+        },
+        {
+          "code": "SNTIA NO0013573014",
+          "name": "SENTIA AS",
+          "delta_shares": 123
+        },
+        {
+          "code": "MAP ES0124244E34",
+          "name": "MAPFRE SA",
+          "delta_shares": 123
+        },
+        {
+          "code": "CLAB SE0002626861",
+          "name": "CLOETTA AB-B SHS",
+          "delta_shares": 117
+        },
+        {
+          "code": "NDA FI4000297767",
+          "name": "NORDEA BANK ABP",
+          "delta_shares": 116
+        },
+        {
+          "code": "ERICB SE0000108656",
+          "name": "ERICSSON LM-B SHS",
+          "delta_shares": 115
+        },
+        {
+          "code": "AGN BMG0112X1056",
+          "name": "AEGON NV",
+          "delta_shares": 111
+        },
+        {
+          "code": "CABK ES0140609019",
+          "name": "CAIXABANK SA",
+          "delta_shares": 105
+        },
+        {
+          "code": "VOLVB SE0000115446",
+          "name": "VOLVO AB-B SHS",
+          "delta_shares": 95
+        },
+        {
+          "code": "SHBA SE0007100599",
+          "name": "SVENSKA HANDELSBANKEN-A SHS",
+          "delta_shares": 89
+        },
+        {
+          "code": "ENGI FR0010208488",
+          "name": "ENGIE",
+          "delta_shares": 88
+        },
+        {
+          "code": "SSABB SE0000120669",
+          "name": "SSAB AB - B SHARES",
+          "delta_shares": 86
+        },
+        {
+          "code": "UBSG CH0244767585",
+          "name": "UBS GROUP AG-REG",
+          "delta_shares": 82
+        },
+        {
+          "code": "CMCX GB00B14SKR37",
+          "name": "CMC MARKETS PLC",
+          "delta_shares": 82
+        },
+        {
+          "code": "NOVOB DK0062498333",
+          "name": "NOVO NORDISK A/S-B",
+          "delta_shares": 80
+        },
+        {
+          "code": "DRX GB00B1VNSX38",
+          "name": "DRAX GROUP PLC",
+          "delta_shares": 80
+        },
+        {
+          "code": "NESN CH0038863350",
+          "name": "NESTLE SA-REG",
+          "delta_shares": 76
+        },
+        {
+          "code": "BPE IT0000066123",
+          "name": "BPER BANCA SPA",
+          "delta_shares": 74
+        },
+        {
+          "code": "MAIRE IT0004931058",
+          "name": "MAIRE TECNIMONT SPA",
+          "delta_shares": 73
+        },
+        {
+          "code": "PAY GB00BVMTNR93",
+          "name": "PAYPOINT PLC",
+          "delta_shares": 72
+        },
+        {
+          "code": "ODL BMG671801022",
+          "name": "ODFJELL DRILLING LTD",
+          "delta_shares": 72
+        },
+        {
+          "code": "SECUB SE0000163594",
+          "name": "SECURITAS AB-B SHS",
+          "delta_shares": 72
+        },
+        {
+          "code": "INGA NL0011821202",
+          "name": "ING GROEP NV",
+          "delta_shares": 71
+        },
+        {
+          "code": "ENI IT0003132476",
+          "name": "ENI SPA",
+          "delta_shares": 70
+        },
+        {
+          "code": "MOZN CH0276837694",
+          "name": "MOBILEZONE HOLDING AG-REG",
+          "delta_shares": 70
+        },
+        {
+          "code": "ULVR GB00BVZK7T90",
+          "name": "UNILEVER PLC",
+          "delta_shares": 68
+        },
+        {
+          "code": "SGE GB00B8C3BL03",
+          "name": "SAGE GROUP PLC/THE",
+          "delta_shares": 68
+        },
+        {
+          "code": "PSON GB0006776081",
+          "name": "PEARSON PLC",
+          "delta_shares": 66
+        },
+        {
+          "code": "BAMNB NL0000337319",
+          "name": "KONINKLIJKE BAM GROEP NV",
+          "delta_shares": 64
+        },
+        {
+          "code": "REL GB00B2B0DG97",
+          "name": "RELX PLC",
+          "delta_shares": 63
+        },
+        {
+          "code": "BAMI IT0005218380",
+          "name": "BANCO BPM SPA",
+          "delta_shares": 63
+        },
+        {
+          "code": "PEABB SE0000106205",
+          "name": "PEAB AB-CLASS B",
+          "delta_shares": 61
+        },
+        {
+          "code": "CS FR0000120628",
+          "name": "AXA SA",
+          "delta_shares": 59
+        },
+        {
+          "code": "VEI NO0005806802",
+          "name": "VEIDEKKE ASA",
+          "delta_shares": 59
+        },
+        {
+          "code": "TEL2B SE0005190238",
+          "name": "TELE2 AB-B SHS",
+          "delta_shares": 59
+        },
+        {
+          "code": "GET FR0010533075",
+          "name": "GETLINK SE",
+          "delta_shares": 57
+        },
+        {
+          "code": "CA FR0000120172",
+          "name": "CARREFOUR SA",
+          "delta_shares": 57
+        },
+        {
+          "code": "WAWI NO0010571680",
+          "name": "WALLENIUS WILHELMSEN ASA",
+          "delta_shares": 57
+        },
+        {
+          "code": "STAN GB0004082847",
+          "name": "STANDARD CHARTERED PLC",
+          "delta_shares": 54
+        },
+        {
+          "code": "TEL NO0010063308",
+          "name": "TELENOR ASA",
+          "delta_shares": 54
+        },
+        {
+          "code": "NOVN CH0012005267",
+          "name": "NOVARTIS AG-REG",
+          "delta_shares": 53
+        },
+        {
+          "code": "ENG ES0130960018",
+          "name": "ENAGAS SA",
+          "delta_shares": 53
+        },
+        {
+          "code": "EDEN FR0010908533",
+          "name": "EDENRED",
+          "delta_shares": 52
+        },
+        {
+          "code": "AFRY SE0005999836",
+          "name": "AFRY AB",
+          "delta_shares": 51
+        },
+        {
+          "code": "CLN CH0012142631",
+          "name": "CLARIANT AG-REG",
+          "delta_shares": 50
+        },
+        {
+          "code": "TTE FR0000120271",
+          "name": "TotalEnergies SE",
+          "delta_shares": 49
+        },
+        {
+          "code": "DNB NO0010161896",
+          "name": "DNB BANK ASA",
+          "delta_shares": 49
+        },
+        {
+          "code": "AYV FR0013258662",
+          "name": "ALD SA",
+          "delta_shares": 49
+        },
+        {
+          "code": "REP ES0173516115",
+          "name": "REPSOL SA",
+          "delta_shares": 49
+        },
+        {
+          "code": "LI FR0000121964",
+          "name": "KLEPIERRE",
+          "delta_shares": 48
+        },
+        {
+          "code": "FEVR GB00BRJ9BJ26",
+          "name": "FEVERTREE DRINKS PLC",
+          "delta_shares": 48
+        },
+        {
+          "code": "SEBA SE0000148884",
+          "name": "SKANDINAVISKA ENSKILDA BAN-A",
+          "delta_shares": 47
+        },
+        {
+          "code": "BMED IT0004776628",
+          "name": "BANCA MEDIOLANUM SPA",
+          "delta_shares": 46
+        },
+        {
+          "code": "JMAT GB00BTQHVY80",
+          "name": "JOHNSON MATTHEY PLC",
+          "delta_shares": 46
+        },
+        {
+          "code": "NTGY ES0116870314",
+          "name": "NATURGY ENERGY GROUP SA",
+          "delta_shares": 45
+        },
+        {
+          "code": "TRYG DK0060636678",
+          "name": "TRYG A/S",
+          "delta_shares": 45
+        },
+        {
+          "code": "SKAB SE0000113250",
+          "name": "SKANSKA AB-B SHS",
+          "delta_shares": 44
+        },
+        {
+          "code": "RUI FR0013269123",
+          "name": "RUBIS",
+          "delta_shares": 44
+        },
+        {
+          "code": "DTG DE000DTR0CK8",
+          "name": "DAIMLER TRUCK HOLDING AG",
+          "delta_shares": 43
+        },
+        {
+          "code": "UCG IT0005239360",
+          "name": "UNICREDIT SPA",
+          "delta_shares": 42
+        },
+        {
+          "code": "MT LU1598757687",
+          "name": "ARCELORMITTAL",
+          "delta_shares": 41
+        },
+        {
+          "code": "ML FR001400AJ45",
+          "name": "MICHELIN (CGDE)",
+          "delta_shares": 41
+        },
+        {
+          "code": "TIETO FI0009000277",
+          "name": "TIETOEVRY OYJ",
+          "delta_shares": 40
+        },
+        {
+          "code": "FBK IT0000072170",
+          "name": "FINECOBANK SPA",
+          "delta_shares": 40
+        },
+        {
+          "code": "UMI BE0974320526",
+          "name": "UMICORE",
+          "delta_shares": 39
+        },
+        {
+          "code": "G IT0000062072",
+          "name": "ASSICURAZIONI GENERALI",
+          "delta_shares": 39
+        },
+        {
+          "code": "ATEA NO0004822503",
+          "name": "ATEA ASA",
+          "delta_shares": 37
+        },
+        {
+          "code": "DOFG NO0012851874",
+          "name": "DOF GROUP ASA",
+          "delta_shares": 37
+        },
+        {
+          "code": "HOME ES0105251005",
+          "name": "NEINOR HOMES SA",
+          "delta_shares": 37
+        },
+        {
+          "code": "SAN FR0000120578",
+          "name": "SANOFI",
+          "delta_shares": 37
+        },
+        {
+          "code": "UNI IT0004810054",
+          "name": "UNIPOL ASSICURAZIONI SPA",
+          "delta_shares": 36
+        },
+        {
+          "code": "CARM FR0010828137",
+          "name": "CARMILA",
+          "delta_shares": 36
+        },
+        {
+          "code": "SFQ DE000SAFH001",
+          "name": "SAF-HOLLAND SE",
+          "delta_shares": 36
+        },
+        {
+          "code": "TEN LU2598331598",
+          "name": "TENARIS SA",
+          "delta_shares": 35
+        },
+        {
+          "code": "LTMC IT0005541336",
+          "name": "LOTTOMATICA GROUP SPA",
+          "delta_shares": 34
+        },
+        {
+          "code": "PUUILO FI4000507124",
+          "name": "PUUILO OYJ",
+          "delta_shares": 33
+        },
+        {
+          "code": "RIO GB0007188757",
+          "name": "RIO TINTO PLC",
+          "delta_shares": 32
+        },
+        {
+          "code": "BIRG IE00BD1RP616",
+          "name": "BANK OF IRELAND GROUP PLC",
+          "delta_shares": 32
+        },
+        {
+          "code": "PST IT0003796171",
+          "name": "POSTE ITALIANE SPA",
+          "delta_shares": 31
+        },
+        {
+          "code": "DANSKE DK0010274414",
+          "name": "DANSKE BANK A/S",
+          "delta_shares": 31
+        },
+        {
+          "code": "RWE DE0007037129",
+          "name": "RWE AG",
+          "delta_shares": 31
+        },
+        {
+          "code": "WHA NL0000289213",
+          "name": "WERELDHAVE NV",
+          "delta_shares": 30
+        },
+        {
+          "code": "ABBN CH0012221716",
+          "name": "ABB LTD-REG",
+          "delta_shares": 30
+        },
+        {
+          "code": "VIE FR0000124141",
+          "name": "VEOLIA ENVIRONNEMENT",
+          "delta_shares": 30
+        },
+        {
+          "code": "DHL DE0005552004",
+          "name": "DEUTSCHE POST AG-REG",
+          "delta_shares": 30
+        },
+        {
+          "code": "SPG DE000SPG1003",
+          "name": "SPRINGER NATURE AG & CO KGAA",
+          "delta_shares": 29
+        },
+        {
+          "code": "LRE BMG5361W1047",
+          "name": "LANCASHIRE HOLDINGS LTD",
+          "delta_shares": 29
+        },
+        {
+          "code": "GJF NO0010582521",
+          "name": "GJENSIDIGE FORSIKRING ASA",
+          "delta_shares": 28
+        },
+        {
+          "code": "RKT GB00BSZBP530",
+          "name": "RECKITT BENCKISER GROUP PLC",
+          "delta_shares": 28
+        },
+        {
+          "code": "RAND NL0000379121",
+          "name": "RANDSTAD NV",
+          "delta_shares": 28
+        },
+        {
+          "code": "MPE GB0007538100",
+          "name": "M P EVANS GROUP PLC",
+          "delta_shares": 27
+        },
+        {
+          "code": "CBK DE000CBK1001",
+          "name": "COMMERZBANK AG",
+          "delta_shares": 27
+        },
+        {
+          "code": "EDV GB00BL6K5J42",
+          "name": "ENDEAVOUR MINING PLC",
+          "delta_shares": 26
+        },
+        {
+          "code": "SWEDA SE0000242455",
+          "name": "SWEDBANK AB - A SHARES",
+          "delta_shares": 26
+        },
+        {
+          "code": "LOG ES0105027009",
+          "name": "CIA DE DISTRIBUCION INTEGRAL",
+          "delta_shares": 26
+        },
+        {
+          "code": "ADM GB00B02J6398",
+          "name": "ADMIRAL GROUP PLC",
+          "delta_shares": 25
+        },
+        {
+          "code": "SCR FR0010411983",
+          "name": "SCOR SE",
+          "delta_shares": 25
+        },
+        {
+          "code": "ABN NL0011540547",
+          "name": "ABN AMRO BANK NV-CVA",
+          "delta_shares": 24
+        },
+        {
+          "code": "ELE ES0130670112",
+          "name": "ENDESA SA",
+          "delta_shares": 24
+        },
+        {
+          "code": "FRES GB00B2QPKJ12",
+          "name": "FRESNILLO PLC",
+          "delta_shares": 22
+        },
+        {
+          "code": "AFG NO0003078107",
+          "name": "AF GRUPPEN ASA",
+          "delta_shares": 22
+        },
+        {
+          "code": "HUH1V FI0009000459",
+          "name": "HUHTAMAKI OYJ",
+          "delta_shares": 22
+        },
+        {
+          "code": "PLUS IL0011284465",
+          "name": "PLUS500 LTD",
+          "delta_shares": 21
+        },
+        {
+          "code": "DG FR0000125486",
+          "name": "VINCI SA",
+          "delta_shares": 19
+        },
+        {
+          "code": "AZM IT0003261697",
+          "name": "AZIMUT HOLDING SPA",
+          "delta_shares": 19
+        },
+        {
+          "code": "AKRBP NO0010345853",
+          "name": "AKER BP ASA",
+          "delta_shares": 19
+        },
+        {
+          "code": "BEKB BE0974258874",
+          "name": "BEKAERT NV",
+          "delta_shares": 19
+        },
+        {
+          "code": "HEIJM NL0009269109",
+          "name": "HEIJMANS N.V.-CVA",
+          "delta_shares": 19
+        },
+        {
+          "code": "LSEG GB00B0SWJX34",
+          "name": "LONDON STOCK EXCHANGE GROUP",
+          "delta_shares": 18
+        },
+        {
+          "code": "LOOMIS SE0014504817",
+          "name": "LOOMIS AB",
+          "delta_shares": 18
+        },
+        {
+          "code": "EN FR0000120503",
+          "name": "BOUYGUES SA",
+          "delta_shares": 18
+        },
+        {
+          "code": "ROP CH1499059983",
+          "name": "ROCHE HOLDING AG",
+          "delta_shares": 17
+        },
+        {
+          "code": "SBMO NL0000360618",
+          "name": "SBM OFFSHORE NV",
+          "delta_shares": 17
+        },
+        {
+          "code": "BNP FR0000131104",
+          "name": "BNP PARIBAS",
+          "delta_shares": 16
+        },
+        {
+          "code": "FRO CY0200352116",
+          "name": "FRONTLINE LTD",
+          "delta_shares": 15
+        },
+        {
+          "code": "PUB FR0000130577",
+          "name": "PUBLICIS GROUPE",
+          "delta_shares": 15
+        },
+        {
+          "code": "RI FR0000120693",
+          "name": "PERNOD RICARD SA",
+          "delta_shares": 14
+        },
+        {
+          "code": "HAVAS NL0015002K83",
+          "name": "HAVAS BV",
+          "delta_shares": 13
+        },
+        {
+          "code": "DWS DE000DWS1007",
+          "name": "DWS GROUP GMBH & CO KGAA",
+          "delta_shares": 13
+        },
+        {
+          "code": "ASRNL NL0011872643",
+          "name": "ASR NEDERLAND NV",
+          "delta_shares": 13
+        },
+        {
+          "code": "ANDR AT0000730007",
+          "name": "ANDRITZ AG",
+          "delta_shares": 12
+        },
+        {
+          "code": "TEP FR0000051807",
+          "name": "TELEPERFORMANCE",
+          "delta_shares": 12
+        },
+        {
+          "code": "COV FR0000064578",
+          "name": "Covivio",
+          "delta_shares": 12
+        },
+        {
+          "code": "TIGO LU0038705702",
+          "name": "MILLICOM INTL CELLULAR S.A.",
+          "delta_shares": 12
+        },
+        {
+          "code": "OMV AT0000743059",
+          "name": "OMV AG",
+          "delta_shares": 12
+        },
+        {
+          "code": "EVO SE0012673267",
+          "name": "EVOLUTION AB",
+          "delta_shares": 12
+        },
+        {
+          "code": "CON DE0005439004",
+          "name": "CONTINENTAL AG",
+          "delta_shares": 12
+        },
+        {
+          "code": "FOUR GB0006640972",
+          "name": "4IMPRINT GROUP PLC",
+          "delta_shares": 11
+        },
+        {
+          "code": "EBS AT0000652011",
+          "name": "ERSTE GROUP BANK AG",
+          "delta_shares": 11
+        },
+        {
+          "code": "NN NL0010773842",
+          "name": "NN GROUP NV",
+          "delta_shares": 11
+        },
+        {
+          "code": "AMUN FR0004125920",
+          "name": "AMUNDI SA",
+          "delta_shares": 11
+        },
+        {
+          "code": "RBI AT0000606306",
+          "name": "RAIFFEISEN BANK INTERNATIONA",
+          "delta_shares": 11
+        },
+        {
+          "code": "KLR GB0004866223",
+          "name": "KELLER GROUP PLC",
+          "delta_shares": 10
+        },
+        {
+          "code": "ALV DE0008404005",
+          "name": "ALLIANZ SE-REG",
+          "delta_shares": 10
+        },
+        {
+          "code": "MGNS GB0008085614",
+          "name": "MORGAN SINDALL GROUP PLC",
+          "delta_shares": 10
+        },
+        {
+          "code": "URW FR0013326246",
+          "name": "Unibail-Rodamco-Westfield",
+          "delta_shares": 9
+        },
+        {
+          "code": "AGS BE0974264930",
+          "name": "AGEAS",
+          "delta_shares": 9
+        },
+        {
+          "code": "AKE FR0010313833",
+          "name": "ARKEMA",
+          "delta_shares": 9
+        },
+        {
+          "code": "BGN IT0001031084",
+          "name": "BANCA GENERALI SPA",
+          "delta_shares": 9
+        },
+        {
+          "code": "FGR FR0000130452",
+          "name": "EIFFAGE",
+          "delta_shares": 8
+        },
+        {
+          "code": "ASML NL0010273215",
+          "name": "ASML HOLDING NV",
+          "delta_shares": 8
+        },
+        {
+          "code": "VLK NL0000302636",
+          "name": "VAN LANSCHOT KEMPEN NV",
+          "delta_shares": 8
+        },
+        {
+          "code": "SU FR0000121972",
+          "name": "SCHNEIDER ELECTRIC SE",
+          "delta_shares": 7
+        },
+        {
+          "code": "KBC BE0003565737",
+          "name": "KBC GROUP NV",
+          "delta_shares": 7
+        },
+        {
+          "code": "SIE DE0007236101",
+          "name": "SIEMENS AG-REG",
+          "delta_shares": 7
+        },
+        {
+          "code": "SAP DE0007164600",
+          "name": "SAP SE",
+          "delta_shares": 7
+        },
+        {
+          "code": "NXT GB0032089863",
+          "name": "NEXT PLC",
+          "delta_shares": 7
+        },
+        {
+          "code": "AI FR0000120073",
+          "name": "AIR LIQUIDE SA",
+          "delta_shares": 7
+        },
+        {
+          "code": "STR AT000000STR1",
+          "name": "STRABAG SE-BR",
+          "delta_shares": 6
+        },
+        {
+          "code": "SOP FR0000050809",
+          "name": "SOPRA STERIA GROUP",
+          "delta_shares": 5
+        },
+        {
+          "code": "CFR CH0210483332",
+          "name": "CIE FINANCIERE RICHEMO-A REG",
+          "delta_shares": 5
+        },
+        {
+          "code": "BGEO GB00BF4HYT85",
+          "name": "BANK OF GEORGIA GROUP PLC",
+          "delta_shares": 5
+        },
+        {
+          "code": "ZURN CH0011075394",
+          "name": "ZURICH INSURANCE GROUP AG",
+          "delta_shares": 4
+        },
+        {
+          "code": "MUV2 DE0008430026",
+          "name": "MUENCHENER RUECKVER AG-REG",
+          "delta_shares": 4
+        },
+        {
+          "code": "BG AT0000BAWAG2",
+          "name": "BAWAG GROUP AG",
+          "delta_shares": 4
+        },
+        {
+          "code": "HNR1 DE0008402215",
+          "name": "HANNOVER RUECK SE",
+          "delta_shares": 3
+        },
+        {
+          "code": "SLHN CH0014852781",
+          "name": "SWISS LIFE HOLDING AG-REG",
+          "delta_shares": 1
+        },
+        {
+          "code": "GTT FR0011726835",
+          "name": "GAZTRANSPORT ET TECHNIGA SA",
+          "delta_shares": 1
         }
       ],
-      "scale_pct": null,
+      "scale_pct": 3.55,
       "buy": 0,
       "sell": 0,
       "changed": 0,
-      "flow": []
+      "flow": [],
+      "last_change_date": "2026-12-14"
     },
     "00404A": {
       "name": "主動聯博動能50",
       "issuer": "聯博",
-      "holdings": 51,
-      "data_date": "2026-12-11",
-      "advanced": false,
-      "reason": "not_updated",
+      "holdings": 50,
+      "data_date": "2026-12-14",
+      "advanced": true,
+      "reason": "ok",
       "fetched": true,
       "first_seen": "2026-09-29",
       "anomaly": null,
-      "last_change_date": "2026-12-11",
-      "flow_from": "2026-12-10",
-      "flow_to": "2026-12-11",
-      "price_date": "20261211",
+      "flow_from": "2026-12-11",
+      "flow_to": "2026-12-14",
+      "price_date": "20261214",
       "no_price": [],
       "scale_pct": null,
-      "buy": 57455500.0,
-      "sell": -59467400.0,
-      "changed": 8,
+      "buy": 0,
+      "sell": -11261.0,
+      "changed": 1,
       "flow": [
         {
-          "code": "2347",
-          "name": "聯強國際",
-          "delta_shares": -366000,
-          "amount": -25766400.0
-        },
-        {
-          "code": "6691",
-          "name": "洋基工程股份有限公司",
-          "delta_shares": -43000,
-          "amount": -22833000.0
-        },
-        {
-          "code": "4961",
-          "name": "天鈺科技",
-          "delta_shares": 109000,
-          "amount": 19402000.0
-        },
-        {
-          "code": "3044",
-          "name": "健鼎科技",
-          "delta_shares": 36000,
-          "amount": 17352000.0
-        },
-        {
-          "code": "6782",
-          "name": "視陽光學股份有限公司",
-          "delta_shares": 41000,
-          "amount": 13837500.0
-        },
-        {
-          "code": "6206",
-          "name": "飛捷科技股份有限公司",
-          "delta_shares": -79000,
-          "amount": -8216000.0
-        },
-        {
-          "code": "2851",
-          "name": "中央再保險股份有限公司",
-          "delta_shares": 160000,
-          "amount": 6864000.0
-        },
-        {
-          "code": "8081",
-          "name": "致新科技",
-          "delta_shares": -13000,
-          "amount": -2652000.0
+          "code": "2890",
+          "name": "永豐金融控股",
+          "delta_shares": -306,
+          "amount": -11261.0
         }
-      ]
+      ],
+      "last_change_date": "2026-12-14"
     },
     "00413A": {
       "name": "主動玉山關鍵科技",
       "issuer": "玉山",
       "holdings": 28,
-      "data_date": "2026-12-11",
-      "advanced": false,
-      "reason": "not_updated",
+      "data_date": "2026-12-14",
+      "advanced": true,
+      "reason": "ok",
       "fetched": true,
       "first_seen": "2026-11-12",
       "anomaly": null,
@@ -2497,9 +3531,9 @@
       "name": "主動野村亞洲科技",
       "issuer": "野村",
       "holdings": 27,
-      "data_date": "2026-12-11",
-      "advanced": false,
-      "reason": "not_updated",
+      "data_date": "2026-12-14",
+      "advanced": true,
+      "reason": "ok",
       "fetched": true,
       "first_seen": "2026-11-23",
       "anomaly": null,
@@ -2541,9 +3575,9 @@
       "name": "主動野村臺灣高息",
       "issuer": "野村",
       "holdings": 59,
-      "data_date": "2026-12-11",
-      "advanced": false,
-      "reason": "not_updated",
+      "data_date": "2026-12-14",
+      "advanced": true,
+      "reason": "ok",
       "fetched": true,
       "first_seen": "2026-09-29",
       "anomaly": null,
@@ -2605,9 +3639,9 @@
       "name": "主動施羅德AI台股",
       "issuer": "施羅德",
       "holdings": 34,
-      "data_date": "2026-12-11",
-      "advanced": false,
-      "reason": "not_updated",
+      "data_date": "2026-12-14",
+      "advanced": true,
+      "reason": "ok",
       "fetched": true,
       "first_seen": "2026-12-02",
       "anomaly": null,
