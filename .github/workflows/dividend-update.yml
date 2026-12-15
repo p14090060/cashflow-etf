@@ -39,7 +39,9 @@ jobs:
           for i in 1 2 3; do
             git fetch -q origin main && git reset -q --hard origin/main || exit 1
             python scripts/fetch_dividend_calendar.py || exit 1
-            if python scripts/publish_gate.py --message "chore: update dividend calendar $(date +'%Y-%m-%d' -d '+8 hours')" data/dividend_calendar.json; then exit 0; fi
+            # 二代健保（PO 2026-12-15）：失敗只警告、原檔保留，不擋配息日曆發布
+            python scripts/fetch_nhi_supplement.py || echo "::warning::data/nhi_supplement.json not updated this round"
+            if python scripts/publish_gate.py --message "chore: update dividend calendar $(date +'%Y-%m-%d' -d '+8 hours')" data/dividend_calendar.json data/nhi_supplement.json; then exit 0; fi
             echo "publish attempt $i/3 failed, regenerating on the new origin/main"
             sleep $((i * 10))
           done

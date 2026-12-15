@@ -1364,6 +1364,62 @@ def validate_official_history(obj):
         raise DataInvalid("_official_history.json：%s" % e) from e
 
 
+def validate_nhi_supplement(obj):
+    """data/nhi_supplement.json（二代健保：最近一次實際配發的股利／利息所得占比，PO 2026-12-15）。
+    只收公告事實：每單位實際金額、兩項占比、日期、MOPS 詳頁出處與 SHA256；分類只限三種；不得有推算欄位。"""
+    import re as _re
+    from decimal import Decimal, InvalidOperation
+    w = "nhi_supplement.json"
+    if not isinstance(obj, dict) or set(obj) != {"schema", "updated", "rule", "etfs"} or obj["schema"] != 1:
+        raise DataInvalid(f"{w} 頂層欄位不符")
+    _aware(w + ".updated", obj["updated"])
+    r = obj["rule"]
+    if not isinstance(r, dict) or r.get("threshold_twd") != 20000 or r.get("rate_pct") != "2.11":
+        raise DataInvalid(f"{w} rule 不符")
+    if not isinstance(obj["etfs"], dict):
+        raise DataInvalid(f"{w} etfs 不是物件")
+    def dec(v, where):
+        if not isinstance(v, str) or not _re.fullmatch(r"[0-9]+(?:\.[0-9]+)?", v):
+            raise DataInvalid(f"{where} 不是十進位字串：{v!r}")
+        return Decimal(v)
+    for code, e in obj["etfs"].items():
+        ww = f"{w}.etfs.{code}"
+        if not _re.fullmatch(r"[0-9]{4,6}[A-Z]?", str(code)) or not isinstance(e, dict):
+            raise DataInvalid(f"{ww} 代號或格式不符")
+        if not set(e) <= {"name", "class", "period", "category", "category_source"} or not {"name", "class", "period"} <= set(e):
+            raise DataInvalid(f"{ww} 欄位不符：{sorted(e)}")
+        if e["class"] not in ("domestic", "overseas", "unknown"):
+            raise DataInvalid(f"{ww} class 不符")
+        if e["class"] != "unknown" and "category" not in e:
+            raise DataInvalid(f"{ww} 有分類結論卻沒有證券類別出處")
+        if "category" in e:
+            cs = e.get("category_source")
+            if not isinstance(e["category"], str) or not isinstance(cs, dict) or set(cs) != {"url", "sha256", "checked_at"} \
+                    or cs["url"] != "https://www.twse.com.tw/zh/ETFortune/etfInfo/" + code or not _re.fullmatch(r"[0-9a-f]{64}", str(cs["sha256"])):
+                raise DataInvalid(f"{ww} 證券類別出處不符")
+        p = e["period"]
+        keys = {"amount", "dividend_pct", "interest_pct", "ex_dividend_date", "pay_date", "announced_date", "date1", "seq",
+                "url", "request_params", "sha256", "checked_at"}
+        if not isinstance(p, dict) or set(p) != keys:
+            raise DataInvalid(f"{ww}.period 欄位不符")
+        if not dec(p["amount"], ww + ".amount") > 0:
+            raise DataInvalid(f"{ww}.amount 不是正數")
+        for k in ("dividend_pct", "interest_pct"):
+            if not 0 <= dec(p[k], ww + "." + k) <= 100:
+                raise DataInvalid(f"{ww}.{k} 超出 0～100")
+        for k in ("ex_dividend_date", "pay_date", "announced_date"):
+            if not isinstance(p[k], str) or not _re.fullmatch(r"\d{4}-\d{2}-\d{2}", p[k]):
+                raise DataInvalid(f"{ww}.{k} 日期格式不符")
+        if p["ex_dividend_date"] > p["pay_date"]:
+            raise DataInvalid(f"{ww} 除息日晚於發放日")
+        rp = p["request_params"]
+        if p["url"] != "https://mopsov.twse.com.tw/mops/web/ajax_t108sb19" or not isinstance(rp, dict) \
+                or str(rp.get("DATE1")) != str(p["date1"]) or str(rp.get("SEQ_NO")) != str(p["seq"]):
+            raise DataInvalid(f"{ww} 出處不符")
+        if not _re.fullmatch(r"[0-9a-f]{64}", str(p["sha256"])):
+            raise DataInvalid(f"{ww}.sha256 格式不符")
+
+
 # 檔名 → 契約（publish_gate.py／validate_data.py 依實際要提交的檔名查表；查不到的 JSON 只做嚴格解析）
 VALIDATORS = {
     "_base.json":             validate_base,
@@ -1377,6 +1433,7 @@ VALIDATORS = {
     "active_flow.json":       validate_active_flow,
     "_active_snapshot.json":  validate_active_snapshot,
     "_official_history.json": validate_official_history,
+    "nhi_supplement.json":    validate_nhi_supplement,
 }
 
 
