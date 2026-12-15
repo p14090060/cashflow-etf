@@ -4,25 +4,16 @@ name: Fetch ETF Data (20:00 FinMind Recalc)
 # 為什麼是 20:00（2026-12-07 平日新鮮度實測）：TaiwanStockPrice 約 16:45 補齊、
 #   PriceAdj 分兩批、19:45 才補齊 → 20:00 後整表才完整。
 # 09:00／15:00 保留原樣（fetch.yml，cron-job.org 觸發）：15:00 用 TWSE/TPEx 官方收盤＋配息公告。
-# 原生 schedule 只排這一條 20:00：不與 cron-job.org 的 09:00／15:00 重複（fetch.yml 移除原生
-#   schedule 的原因是重複執行重疊，本條沒有重複對象）；GitHub cron 即使延遲數小時，
-#   對「收盤後重算」無害（越晚 PriceAdj 越齊），與 fetch.yml 共用 concurrency 佇列不互踩。
+# 2026-12-15 起改由 cron-job.org 觸發 workflow_dispatch（原因：GitHub 排程器沒有接手這支
+#   新加入預設分支的 workflow，實測 schedule 從未建立任何 run），原生 schedule 一併移除，
+#   避免哪天 GitHub 排程器恢復時與 cron-job.org 雙重觸發。
+# 20:00 的原因不變：TaiwanStockPrice 約 16:45 補齊、PriceAdj 約 19:45 才補齊，20:00 後
+#   整表才完整；與 fetch.yml 共用 concurrency 佇列、不互踩。
 #
-# 2026-12-12 診斷：本檔 12-09 進 main 後，排程器從未為本 workflow 建立任何 run
-#   （workflow 445775359，含 12-09／10／11 三個工作日 20:00 台北槽位，total_count=0）。
-#   已排除檔案問題：state=active；結構與正常觸發的 dividend-update.yml 相同；
-#   queue: max 是官方文件合法 key，dividend-update.yml 用同一個 concurrency 群組也正常觸發。
-#   且 concurrency 只影響 run 是否排隊等待、不影響是否建立——0 個 run 代表排程根本沒觸發。
-#   屬 GitHub 平台端「新加入預設分支的 schedule 未被排程器接手」的已知問題
-#   （community #215328，2026-12-11，症狀相同；#185355 官方答覆：向預設分支推送 commit
-#   可重新同步受影響的排程）。本次修改本身即重新同步的觸發：合併後第一個工作日槽位
-#   （12-14 週一 20:00 台北）檢查 workflow 445775359 是否出現 event=schedule 的 run；
-#   若仍為 0，後備方案改由 cron-job.org 觸發 workflow_dispatch（由 owner 設定，本輪不動外部服務）。
-#
-# 2026-12-15 測試：改 cron 分鐘，看排程器是否重新接手（12:00 → 12:07 UTC＝台北 20:07）。
+# 歷史紀錄：2026-12-12 診斷排程器從未建立 run（workflow 445775359，total_count=0），
+#   2026-12-15 測試探針 schedule-probe.yml（每 10 分鐘一次）30 分鐘內仍 0 run，
+#   確認 GitHub 排程器不吃這支新 workflow；同日移除原生 schedule 與測試探針。
 on:
-  schedule:
-    - cron: "7 12 * * 1-5"   # UTC 12:07 ＝ 台北 20:07，週一至週五
   workflow_dispatch:           # 支援手動觸發（PO 決定何時跑；施工期間不自動觸發正式 Actions）
 
 # 與 fetch.yml／dividend-update.yml 同一個佇列：重疊的觸發排隊等前一個做完（不取消進行中的 run）
