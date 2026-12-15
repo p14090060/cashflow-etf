@@ -1127,6 +1127,11 @@ def main():
             elif yld > 20:
                 yld_src = "error"
                 yld_lbl = "資料異常（殖利率>20%）"
+            else:
+                # 2026-12-15（PO 核准）：沒有可靠來源（原本會走 div_avg_per_share 推算）。e 是 dict(b)，
+                # 不清掉會留著 _base 未查證的 yld（例 00892 28.81）→ 清成 0，前端改用 yield_basis 或顯示「待確認」。
+                # （>20 的 error 列維持原行為，屬 PO 12-08 年化公式的既有範圍，不在本次修改內。）
+                e["yld"] = 0
             e["yld_verified"] = False
             e["yld_source"]   = yld_src
             e["yld_label"]    = yld_lbl
