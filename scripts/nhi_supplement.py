@@ -32,7 +32,7 @@ INFO_LIMIT = 4                      # 每輪 etfInfo 上限
 INFO_URL = "https://www.twse.com.tw/zh/ETFortune/etfInfo/"
 CLASSES = ("domestic", "overseas", "unknown")
 CROSS_BORDER = re.compile(r"韓|日本|日經|美國|美股|全球|亞|歐|越南|印度|中國|陸|滬|深|港|香港|新興|北美|國際|海外|費城|S&P|標普|道瓊|NASDAQ|那斯達克")
-CHINA = re.compile(r"中國|大陸|陸股|滬|深|港|香港|大中華|A股|中概")
+CHINA = re.compile(r"中國|大陸|陸股|滬|深|港|香港|大中華|A股|中概|亞")   # 亞太／亞洲等可能含陸港股 → 不判海外
 _AMT = re.compile(r"每受益(?:權)?單位(?:實際配發金額為|實際配發額為|將配發金額為|將配發|將發放|配發|發放)新[臺台]幣([0-9]+(?:\.[0-9]+)?)元")
 _K = re.compile(r"每壹仟個受益權單位分配現金收益新[臺台]幣([0-9]+(?:\.[0-9]+)?)元")
 _COMP = re.compile(r"\(([12])\)(股利所得|利息所得)占比([0-9]+(?:\.[0-9]+)?)%")
@@ -184,6 +184,7 @@ def run_round(prev, pool, holdings, today, post=None, get_page=None, detail_limi
         ent = etfs.setdefault(code, {})
         ent["period"] = rec
         log["detail"].append({"code": code, "ok": True})
+    # 證券類別取得後不再重抓（商品分類很少變動；要重抓就刪除該檔的 category 欄位）
     need = [c for c in sorted(etfs) if "category" not in etfs[c] and c in latest and latest[c][1].get("_list") == "sii"]
     for code in need[:info_limit]:
         url = INFO_URL + code
