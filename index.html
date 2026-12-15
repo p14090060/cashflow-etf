@@ -8,7 +8,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="ETF存股雷達">
 <meta name="theme-color" content="#0F141B">
-<script defer src="js/analytics.js?v=20261204hf1"></script>
+<script defer src="js/analytics.js?v=20261215nhi3"></script>
 <!-- Phase 5 V1（PHASE5_PLAN §7.1）：CSS 前決定主題，避免閃一下錯誤主題。
      localStorage etfRadar.theme（dark／light）優先；未手動選擇則跟系統，且系統改變時跟著變。 -->
 <script>
@@ -41,7 +41,7 @@
 </script>
 <title>ETF 存股雷達 v2</title>
 <link rel="stylesheet" href="css/base.css?v=20261215nhi2">
-<link rel="stylesheet" href="css/components.css?v=20261215nhi2">
+<link rel="stylesheet" href="css/components.css?v=20261215nhi3">
 <link rel="stylesheet" href="css/pages.css?v=20261203rk1">
 <link rel="stylesheet" href="css/category.css?v=20261009vr">
 <link rel="stylesheet" href="css/watch.css?v=20261008a">
@@ -129,6 +129,11 @@
       <button class="home-entry he-flow" type="button" id="homeGoFlow" onclick="switchPage('check')">
         <span class="he-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="34" height="34" focusable="false"><rect x="2" y="3" width="11" height="10" rx="1.5" fill="var(--vivid-up)"/><rect x="14.5" y="3" width="7.5" height="6" rx="1.5" fill="var(--vivid-dn)"/><rect x="14.5" y="10.5" width="7.5" height="10.5" rx="1.5" fill="var(--vivid-up)" opacity=".7"/><rect x="2" y="14.5" width="5.5" height="6.5" rx="1.5" fill="var(--vivid-dn)" opacity=".7"/><rect x="9" y="14.5" width="4" height="6.5" rx="1.5" fill="currentColor"/></svg></span>
         <span class="he-text"><b>主動 ETF 資金流向</b><span>經理人最新調整了哪些持股？</span><span class="he-stat" id="homeFlowStat" hidden></span></span><span class="he-arrow" aria-hidden="true">›</span>
+      </button>
+      <!-- 二代健保（PO 2026-12-15）：粉＝第四條路線，進工具「二代健保：幾張內不扣」 -->
+      <button class="home-entry he-nhi" type="button" id="homeGoNhi" onclick="switchPage('nhi')">
+        <span class="he-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="34" height="34" focusable="false"><path fill="currentColor" d="M12 2.5l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.3l-5.8 3.1 1.1-6.5L2.6 9.3l6.5-.9z"/></svg></span>
+        <span class="he-text"><b>我想看看不扣二代健保的 ETF</b><span>我是想省點錢的小資族</span></span><span class="he-arrow" aria-hidden="true">›</span>
       </button>
     </div>
 
