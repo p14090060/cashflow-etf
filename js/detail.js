@@ -90,6 +90,15 @@ function _dvBadDate() {
 }
 
 // ── 配息判定（PHASE2_PLAN.md Rev.3 第 2.2 節，依序檢查，命中即停止）──
+// 週末一律非交易日；休市日只在 trading-calendar 有涵蓋的年度判斷（年度外回 unknown → 只看週末）
+function _dtNonTrading(iso) {
+  const k = typeof twDayKind === 'function' ? twDayKind(iso) : 'unknown';
+  if (k === 'weekend' || k === 'holiday') return true;
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || '');
+  if (!m) return false;
+  const dow = new Date(Date.UTC(+m[1], +m[2] - 1, +m[3])).getUTCDay();
+  return dow === 0 || dow === 6;
+}
 function _dvView(e, c) {
   const today = _dtToday();
   if (c && c.source === 'official' && !_dtValidIso(c.iso_date)) return _dvBadDate();
@@ -163,6 +172,11 @@ function _dvView(e, c) {
   // 且沒有被官方金額覆寫（mis_fetcher.py:546-548）。此判斷是由 calendar 欄位推定。
   if (e.div_next != null && !_dtValidIso(e.div_next)) return _dvBadDate();
   const paired = e.div_next != null && !(c && c.amount_source && c.amt > 0);
+  // 依歷史推算的日期落在週末或休市日 → 不可能是除息日，不顯示日期與倒數，等投信公告（00406A 推成 2027-01-02 週六）
+  if (e.div_next != null && e.div_next >= today && _dtNonTrading(e.div_next)) {
+    return { st: 'E3', label: '待投信公告', date: null, dateNote: '推算日落在非交易日，等投信公告',
+             amount: null, amtNote: '—', calc: false, calcNote: '除息日待投信公告，暫不試算' };
+  }
   if (e.div_next != null && e.div_next >= today) {
     const ok = paired && e.est > 0;
     return { st: 'E1', label: '依歷史推算', date: e.div_next, past: false,

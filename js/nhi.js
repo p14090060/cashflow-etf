@@ -50,7 +50,7 @@ function _nhiWan(lots, price) {
   return (v >= 100 ? Math.round(v).toLocaleString('zh-TW') : (Math.round(v * 10) / 10).toString()) + ' 萬';
 }
 function nhiText(v, price) {
-  if (v.exempt) return '⭐ 完全不扣二代健保';
+  if (v.exempt) return '⭐ 依上期組成估算：不扣';
   if (v.safe <= 0) return '1 張起就會扣';
   return v.safe.toLocaleString('zh-TW') + ' 張內不扣' + (price > 0 ? '<span class="nhi-wan">（約 ' + _nhiWan(v.safe, price) + '元）</span>' : '');
 }

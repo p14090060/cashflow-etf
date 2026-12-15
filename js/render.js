@@ -351,7 +351,7 @@ function renderAll(etfs, cal, updatedAt, market, isClosed, isHoliday, meta) {
     const srcHtml = lbl ? `<div class="src-lbl ${lbl.cls}" title="${_homeEsc(lbl.title)}">${_homeEsc(lbl.text)}${lbl.href
       ? `${lbl.text ? '｜' : ''}<a class="cal-src-link" href="${_homeEsc(lbl.href)}" target="_blank" rel="noopener" style="position:relative;z-index:2;pointer-events:auto">公告原文</a>` : ''}</div>` : '<div></div>';
     const pill = isToday
-      ? `<div class="soon-pill today-pill">今日配息</div>`
+      ? `<div class="soon-pill today-pill">今日除息</div>`
       : c.soon ? `<div class="soon-pill">快配息囉～</div>` : '';
     const amtHtml = c.amt != null
       ? `<div class="cal-amt">${calIsOfficialEstimate(c) ? '<span class="cal-est">投信預估</span> ' : calIsEstimate(c) ? '<span class="cal-est">預估</span> ' : ''}${c.amt.toFixed(3)} 元</div>`
