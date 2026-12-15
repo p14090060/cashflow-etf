@@ -115,17 +115,19 @@
   /* CP7 Visual Gate：Homepage Entry Card Identity（PO 四張 reference；藍＝探索、綠＝已持有）。
      只用在這兩張入口卡，不擴散成全站 card palette；尺寸／結構不變，左側 accent 用 inset shadow 不佔寬 */
   .he-ico { display:inline-flex; flex-shrink:0; color:var(--he-accent); }
-  .home-entry.he-explore, .home-entry.he-owned, .home-entry.he-flow {
+  .home-entry.he-explore, .home-entry.he-owned, .home-entry.he-flow, .home-entry.he-nhi {
     background:var(--he-surface); border-color:var(--he-border); box-shadow:inset 4px 0 0 var(--he-accent);
   }
-  .home-entry.he-explore:active, .home-entry.he-owned:active, .home-entry.he-flow:active { background:var(--he-press); }
-  .home-entry.he-explore .he-arrow, .home-entry.he-owned .he-arrow, .home-entry.he-flow .he-arrow { color:var(--he-accent); }
+  .home-entry.he-explore:active, .home-entry.he-owned:active, .home-entry.he-flow:active, .home-entry.he-nhi:active { background:var(--he-press); }
+  .home-entry.he-explore .he-arrow, .home-entry.he-owned .he-arrow, .home-entry.he-flow .he-arrow, .home-entry.he-nhi .he-arrow { color:var(--he-accent); }
   .he-text .he-stat { font-size:14px; color:var(--he-accent); font-weight:600; }
   .he-explore { --he-surface:#0B1B2E; --he-press:#102640; --he-border:rgba(47,123,245,.45); --he-accent:#3B82F6; }
   .he-owned   { --he-surface:#0A2724; --he-press:#0E3530; --he-border:rgba(51,186,145,.45); --he-accent:#34C79A; }
   :root[data-theme="light"] .he-explore { --he-surface:#E6F2FF; --he-press:#D6E8FD; --he-border:#BED8F8; --he-accent:#2563EB; }
   .he-flow    { --he-surface:#2A1A08; --he-press:#38230B; --he-border:rgba(245,140,40,.45); --he-accent:#F59E0B; }   /* PO 2026-12-04：橘框，第三條路線 */
   :root[data-theme="light"] .he-flow    { --he-surface:#FFF1E0; --he-press:#FDE4C6; --he-border:#F6CFA0; --he-accent:#C2570C; }
+  .he-nhi     { --he-surface:#2A0F1F; --he-press:#3A142B; --he-border:rgba(236,72,153,.45); --he-accent:#F472B6; }   /* PO 2026-12-15：粉框，二代健保 */
+  :root[data-theme="light"] .he-nhi     { --he-surface:#FDECF4; --he-press:#FBDCEA; --he-border:#F5BAD5; --he-accent:#DB2777; }
   :root[data-theme="light"] .he-owned   { --he-surface:#E2F7F0; --he-press:#CFF0E4; --he-border:#B5E6D3; --he-accent:#079A72; }
   .home-sub  { font-size:16px; color:var(--bright); margin:-2px 0 6px 2px; }
   .home-note { font-size:14px; color:var(--dim); line-height:1.6; margin:0 0 10px 2px; }
@@ -281,3 +283,12 @@
   .dt-bars { padding-left:0; }
   .dt-foot { font-size:13px; color:var(--dim); line-height:1.6; margin-top:16px; }
 
+/* 工具 → 二代健保（PO 2026-12-15）；字級 ≥14px（年長讀者） */
+.nhi-freq   { font-size:14px; color:var(--num-accent); min-width:44px; text-align:right; }
+.nhi-sub    { display:flex; justify-content:space-between; align-items:baseline; gap:8px; padding:4px 0 0 34px; flex-wrap:wrap; }
+.nhi-res    { font-size:17px; font-weight:700; color:var(--bright); }
+.nhi-res.exempt { color:var(--nhi-exempt); }
+.nhi-wan    { font-size:14px; font-weight:400; color:var(--dim); margin-left:2px; }
+.nhi-period { font-size:14px; color:var(--dim); }
+.nhi-os-title { font-size:16px; font-weight:700; color:var(--bright); margin:18px 4px 4px; }
+.nhi-os-note  { font-size:14px; color:var(--dim); margin:0 4px 8px; }
