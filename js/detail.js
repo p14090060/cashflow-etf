@@ -219,10 +219,8 @@ function _dtDivHtml(e) {
     const m = e.div_months;
     h += _dtRow('配息月份', m && m.length ? m.join('、') + ' 月' : '資料不足');
   }
-  if ('div_avg_per_share' in e) {
-    h += _dtRow('歷史平均每次配息', e.div_avg_per_share == null
-          ? '資料不足（尚無足夠配息紀錄）' : e.div_avg_per_share + ' 元／股');
-  }
+  // 2026-12-15（PO 核准）移除「歷史平均每次配息」：div_avg_per_share 是 dividend_info 的下次除息預估欄位
+  // （常為舊值或峰值），不是歷史平均；85 檔中 42 檔與實際近期平均差 >20%。逐期實際金額見下方「配息率計算依據」。
   if ('div_category' in e) h += _dtRow('分類', _dtEsc(e.div_category || '--'));
   if (!('div_months' in e)) h += '<div class="dt-note">此檔未建立配息分類資料</div>';
   if (typeof yieldBasisHtml === 'function') h += yieldBasisHtml(e);
