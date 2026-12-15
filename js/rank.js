@@ -74,6 +74,8 @@ function rankYldText(e) {
   const ev = evalDateLabel(e);   // 已核四檔評價日（format.js）；不適用 → null
   if (ev) return ev;
   if (e.yld_pending === true) return '待公告';
+  // 2026-12-15：沒有 yld 時（且非本期無／評價日／待公告），改用同檔「配息率計算依據」（實際除息事件，yield_basis）的配息率，與 Detail 同一份資料
+  if (typeof yieldView === 'function') { const v = yieldView(e); if (v) return v.text.startsWith('~') ? v.text : '~' + v.text; }
   if (e.new_listing) return '待配息評價';
   if (y === 0 && e.yld_verified === true) return '0.0%';
   return '待確認';

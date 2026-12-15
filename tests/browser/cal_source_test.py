@@ -5,7 +5,7 @@
 - 現有欄位證明不了「本次官方公告金額」（TWSE 逐檔查詢不綁除息日、保留前值、FinMind 只比數值），
   所以任何來源都不得標成「公告金額」或「核實」；來源資訊（差異比例、保留前值）照實保留
 - manual 只標「人工提供資料」；未知來源原樣顯示且經跳脫
-- Detail：一律「參考金額（來源…；未能確認為本次官方公告金額）」「依參考金額試算」
+- Detail：TWSE／MOPS 同除息日金額稱「官方公告金額」（2026-12-15 PO 核准）；其餘「參考金額（來源…；未能確認為本次官方公告金額）」
 """
 import sys, json, re
 src = open('tests/browser/detail_ui_test.py', encoding='utf-8').read()
@@ -105,7 +105,11 @@ def dv(code):
     t = ev("document.querySelector('[data-pane=dividend]').innerText") or ''
     ev("closeDetail(); true"); wait_ms(150)
     return t
+OFFICIAL_SAME_PERIOD = re.compile(r'^(TWSE|TWSE × FinMind 核實|TWSE（FinMind 差異 [0-9]+%）|MOPS)$')
 def detail_ok(t, c):
+    # 2026-12-15（PO 核准）：TWSE／MOPS 金額在資料端已綁同一除息日 → Detail 稱官方公告金額；其餘（含保留前值）仍為參考金額
+    if OFFICIAL_SAME_PERIOD.match(c.get('amount_source') or ''):
+        return '官方公告金額（' in t and '依官方公告金額試算' in t and '未能確認' not in t and 'FinMind 核實' not in t
     return (('參考金額（' + amt_text(c) + '；未能確認為本次官方公告金額）') in t and '依參考金額試算' in t
             and '公告金額（來源' not in t and '依公告金額試算' not in t and 'FinMind 核實' not in t)
 for code in ('00936', '00929', '0056'):

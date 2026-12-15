@@ -372,14 +372,11 @@ def calc_yield_with_source(code: str, price: float,
         yld    = round(annual / price * 100, 2)
         return yld, "official", ("TPEx 官方公告推算（未宣稱已發放）" if cal.get("amount_source") == "TPEx" else "TWSE 官方公告推算")
 
-    # 優先 2：歷史平均
-    avg = info.get("avg_dividend_per_share") or 0
-    if avg > 0:
-        annual = avg * multiplier
-        yld    = round(annual / price * 100, 2)
-        return yld, "historical", "歷史平均估算"
-
-    return 0.0, "none", "無配息紀錄"
+    # 2026-12-15（PO 核准）移除「優先 2：歷史平均」（avg_dividend_per_share × 頻率）：
+    # 該欄位是 dividend_info 的下次除息預估（常為舊值或峰值），不是歷史平均，CLAUDE.md 早已記載不可拿來推殖利率。
+    # 實測 9 檔走這條，00892 顯示 ~1.7%、依實際除息事件（yield_basis）為 23.3%。
+    # 沒有官方金額時回 none；前端改顯示同檔 yield_basis（實際除息事件）的配息率，沒有就「待確認」。
+    return 0.0, "none", "無可靠配息資料"
 
 
 import re as _re_cal
@@ -1130,6 +1127,11 @@ def main():
             elif yld > 20:
                 yld_src = "error"
                 yld_lbl = "資料異常（殖利率>20%）"
+            else:
+                # 2026-12-15（PO 核准）：沒有可靠來源（原本會走 div_avg_per_share 推算）。e 是 dict(b)，
+                # 不清掉會留著 _base 未查證的 yld（例 00892 28.81）→ 清成 0，前端改用 yield_basis 或顯示「待確認」。
+                # （>20 的 error 列維持原行為，屬 PO 12-08 年化公式的既有範圍，不在本次修改內。）
+                e["yld"] = 0
             e["yld_verified"] = False
             e["yld_source"]   = yld_src
             e["yld_label"]    = yld_lbl
