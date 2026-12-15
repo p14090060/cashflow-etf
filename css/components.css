@@ -285,7 +285,7 @@
 .nhi-freq   { font-size:14px; color:var(--num-accent); min-width:44px; text-align:right; }
 .nhi-sub    { display:flex; justify-content:space-between; align-items:baseline; gap:8px; padding:4px 0 0 34px; flex-wrap:wrap; }
 .nhi-res    { font-size:17px; font-weight:700; color:var(--bright); }
-.nhi-res.exempt { color:var(--sig-cheap); }
+.nhi-res.exempt { color:var(--nhi-exempt); }
 .nhi-wan    { font-size:14px; font-weight:400; color:var(--dim); margin-left:2px; }
 .nhi-period { font-size:14px; color:var(--dim); }
 .nhi-os-title { font-size:16px; font-weight:700; color:var(--bright); margin:18px 4px 4px; }
