@@ -45,7 +45,6 @@
       "attempted": [],
       "carried": [
         "00840B",
-        "00955",
         "00980D",
         "00985D",
         "00986D",
@@ -126,8 +125,8 @@
       ]
     },
     "estimate_round": {
-      "at": "2026-12-15T09:03:15+08:00",
-      "finished_at": "2026-12-15T09:03:15+08:00",
+      "at": "2026-12-15T15:03:37+08:00",
+      "finished_at": "2026-12-15T15:03:37+08:00",
       "sources_enabled": [
         "Yahoo股市",
         "MoneyDJ"
@@ -154,7 +153,6 @@
         "00943",
         "00944",
         "00952",
-        "00955",
         "00961",
         "00962",
         "00963",
@@ -294,6 +292,7 @@
         "00949",
         "00951",
         "00954",
+        "00955",
         "00956",
         "00960",
         "00965",
@@ -679,34 +678,6 @@
         "cash_publish_date": null
       }
     },
-    "00955": {
-      "code": "00955",
-      "name": "中信日本商社",
-      "ex_dividend_date": "2026-12-16",
-      "amount": 1.1,
-      "amount_source": "TPEx",
-      "tpex_evidence": {
-        "identity": {
-          "code": "00955",
-          "name": "中信日本商社",
-          "full_name": "中國信託日本ETF傘型證券投資信託基金之中國信託日本商社及批發ETF證券投資信託基金",
-          "issuer": "中信投信",
-          "listing_date": "2024-08-20",
-          "url": "https://info.tpex.org.tw/api/etfProduct?lang=zh-tw&query=00955",
-          "sha256": "d06c9586388c4a91c22f5b5fd9f1326c330494708c46748a388f4ee136060e17"
-        },
-        "url": "https://info.tpex.org.tw/api/etfExDiv",
-        "sha256": "ae57e5032563b29ff7c8864a89a74a8626f67bf4c0486c5f2c30dfd33d00b7fd",
-        "request_params": {
-          "stkNo": "00955",
-          "startDate": "20240820",
-          "endDate": "20261215",
-          "lang": "zh-tw"
-        },
-        "checked_at": "2026-12-15T09:07:14.535484+08:00",
-        "pay_date": "2027-01-13"
-      }
-    },
     "00998A": {
       "code": "00998A",
       "name": "主動復華金融股息",
@@ -839,6 +810,34 @@
         "checked_at": "2026-12-14T22:37:44+08:00",
         "record_date": "2026-12-22",
         "cash_publish_date": null
+      }
+    },
+    "00955": {
+      "code": "00955",
+      "name": "中信日本商社",
+      "ex_dividend_date": "2026-12-16",
+      "amount": 1.1,
+      "amount_source": "TPEx",
+      "tpex_evidence": {
+        "identity": {
+          "code": "00955",
+          "name": "中信日本商社",
+          "full_name": "中國信託日本ETF傘型證券投資信託基金之中國信託日本商社及批發ETF證券投資信託基金",
+          "issuer": "中信投信",
+          "listing_date": "2024-08-20",
+          "url": "https://info.tpex.org.tw/api/etfProduct?lang=zh-tw&query=00955",
+          "sha256": "f1049a7c9a774f2b1d505852aa23a990a662ae3c656e6c5adaa014442aebd815"
+        },
+        "url": "https://info.tpex.org.tw/api/etfExDiv",
+        "sha256": "ae57e5032563b29ff7c8864a89a74a8626f67bf4c0486c5f2c30dfd33d00b7fd",
+        "request_params": {
+          "stkNo": "00955",
+          "startDate": "20240820",
+          "endDate": "20261215",
+          "lang": "zh-tw"
+        },
+        "checked_at": "2026-12-15T15:08:05.907598+08:00",
+        "pay_date": "2027-01-13"
       }
     },
     "009807": {
