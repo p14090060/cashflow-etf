@@ -1,11 +1,12 @@
 {
   "_meta": {
-    "last_updated": "2026-12-15",
-    "sources": "TWSE ETFortune → TWSE per-ETF → MOPS 分配收益公告",
+    "last_updated": "2026-12-16",
+    "sources": "TWSE ETFortune → TWSE per-ETF → MOPS 分配收益公告 → 第三方預估：Yahoo股市",
     "source_url": "https://www.twse.com.tw/rwd/zh/ETFortune/dividendList",
     "source_urls": [
       "https://www.twse.com.tw/rwd/zh/ETFortune/dividendList",
-      "https://mopsov.twse.com.tw/mops/web/t108sb30"
+      "https://mopsov.twse.com.tw/mops/web/t108sb30",
+      "https://tw.stock.yahoo.com/quote/<代號>.TW|TWO/dividend"
     ],
     "license": "TWSE／MOPS 官方資料：政府開放資料 (data.gov.tw/license)；不適用於第三方預估金額",
     "license_scope": "official-only",
@@ -14,7 +15,14 @@
         "Yahoo股市",
         "MoneyDJ"
       ],
-      "used": [],
+      "used": [
+        {
+          "page": "https://tw.stock.yahoo.com/quote/<代號>.TW|TWO/dividend",
+          "terms": "https://legal.yahoo.com/tw/zh-hant/yahoo/terms/otos/index.html",
+          "authorization": "未取得",
+          "source": "Yahoo股市"
+        }
+      ],
       "note": "第三方頁面金額只作預估顯示，未取得資料授權；各來源條款限制未經同意的自動化存取，啟用與否依正式發布方案"
     },
     "identity": {
@@ -30,7 +38,7 @@
       "report_month": "202611",
       "report_updated": "2026-12-14",
       "codes": 354,
-      "verified": 32,
+      "verified": 31,
       "absent": 0,
       "conflict": 0,
       "mismatch": []
@@ -39,10 +47,25 @@
       "ok": true,
       "list_requests": 1,
       "list_request_limit": 2,
-      "detail_requests": 0,
+      "detail_requests": 2,
       "detail_limit": 4,
-      "queue": 0,
-      "attempted": [],
+      "queue": 2,
+      "attempted": [
+        {
+          "code": "00986D",
+          "date": "20261215",
+          "seq": 6,
+          "stage": "actual",
+          "result": "adopted"
+        },
+        {
+          "code": "00998A",
+          "date": "20261215",
+          "seq": 1,
+          "stage": "actual",
+          "result": "adopted"
+        }
+      ],
       "carried": [
         "00840B",
         "00980D",
@@ -50,13 +73,24 @@
         "00986D",
         "00998A"
       ],
-      "events": [],
+      "events": [
+        [
+          "00986D",
+          "mops_estimate_overridden",
+          "0.09 → 0.09（預估公告 2026-12-02、實際公告 2026-12-15）"
+        ],
+        [
+          "00998A",
+          "mops_estimate_overridden",
+          "0.38 → 0.38（預估公告 2026-12-02、實際公告 2026-12-15）"
+        ]
+      ],
       "attempts": [
         {
           "url": "https://mopsov.twse.com.tw/mops/web/ajax_t108sb30",
           "status": "received",
-          "sha256": "2f9b9845291ae58cc8cd9f2f735bb84565b1d2100e069626f9201755a4862c67",
-          "rows": 349,
+          "sha256": "0ceaa838fecaf561c25e4dd2ef18afb621d166073f326df2c6be30692f958f72",
+          "rows": 348,
           "skipped": 2,
           "skip_reasons": {
             "cells_lt_9": 2
@@ -71,6 +105,18 @@
               "cells": []
             }
           ]
+        },
+        {
+          "url": "https://mopsov.twse.com.tw/mops/web/ajax_t108sb19",
+          "status": "received",
+          "sha256": "e2e1349b2c4d41cf1ee2fad3b88bae468e2138b880bf07c01ce7c29e8892280e",
+          "code": "00986D"
+        },
+        {
+          "url": "https://mopsov.twse.com.tw/mops/web/ajax_t108sb19",
+          "status": "received",
+          "sha256": "3b91757cef7e7cb825607a6b69cb006b29a261e93e780d17a189c19dc332fd32",
+          "code": "00998A"
         }
       ]
     },
@@ -116,29 +162,39 @@
         1
       ],
       "00986D": [
-        20261201,
-        2
+        20261215,
+        6
       ],
       "00998A": [
-        20261201,
-        3
+        20261215,
+        1
       ]
     },
     "estimate_round": {
-      "at": "2026-12-15T15:03:37+08:00",
-      "finished_at": "2026-12-15T15:03:37+08:00",
+      "at": "2026-12-16T03:42:14+08:00",
+      "finished_at": "2026-12-16T03:42:18+08:00",
       "sources_enabled": [
         "Yahoo股市",
         "MoneyDJ"
       ],
       "budget": 20,
-      "requests": 0,
+      "requests": 2,
       "per_call_limit_note": "上限為每次 writer 呼叫；workflow 重來時每次各自計算",
-      "queue": 0,
-      "attempted": [],
+      "queue": 1,
+      "attempted": [
+        {
+          "code": "00406A",
+          "ex_dividend_date": "2027-01-04",
+          "results": [
+            "Yahoo股市:found",
+            "MoneyDJ:absent"
+          ]
+        }
+      ],
       "deferred": [],
       "official": [
         "00404A",
+        "00728",
         "00730",
         "00840B",
         "00881",
@@ -148,13 +204,12 @@
         "00919",
         "00921",
         "00926",
+        "00929",
         "00934",
-        "00936",
         "00943",
         "00944",
         "00952",
         "00961",
-        "00962",
         "00963",
         "00964",
         "00971",
@@ -167,6 +222,8 @@
         "00982D",
         "00983D",
         "00985D",
+        "00986D",
+        "00998A",
         "00999A"
       ],
       "no_official_event": [
@@ -175,7 +232,6 @@
         "00402A",
         "00403A",
         "00405A",
-        "00406A",
         "00407A",
         "00408A",
         "00409A",
@@ -283,6 +339,7 @@
         "00930",
         "00932",
         "00935",
+        "00936",
         "00938",
         "00939",
         "00940",
@@ -295,6 +352,7 @@
         "00955",
         "00956",
         "00960",
+        "00962",
         "00965",
         "009800",
         "009801",
@@ -347,11 +405,51 @@
       ]
     },
     "no_amount_alerted": {
-      "date": "2026-12-15",
+      "date": "2026-12-16",
       "keys": []
     }
   },
   "etfs": {
+    "00406A": {
+      "code": "00406A",
+      "name": "主動中信台灣收益",
+      "ex_dividend_date": "2027-01-04",
+      "amount": 0.138,
+      "record_date": "2027-01-10",
+      "pay_date": "2027-01-28",
+      "amount_source": "第三方預估",
+      "estimate_check": {
+        "last_attempt": "2026-12-16T03:42:18+08:00",
+        "attempts": 1,
+        "last_result": "found",
+        "last_success": "2026-12-16T03:42:18+08:00"
+      },
+      "amount_period": "2027-01-04",
+      "amount_state": "estimate",
+      "estimate": {
+        "code": "00406A",
+        "ex_dividend_date": "2027-01-04",
+        "value": 0.138,
+        "expires_at": "2026-12-19T03:42:14+08:00",
+        "evidence": [
+          {
+            "source": "Yahoo股市",
+            "url": "https://tw.stock.yahoo.com/quote/00406A.TW/dividend",
+            "source_term": "現金股利",
+            "value": 0.138,
+            "checked_at": "2026-12-16T03:42:14+08:00",
+            "sha256": "43bebfeee5d73cac1562165cbcbfcba020d2322fb9e9f7aae5c0222675bda379",
+            "record": {
+              "symbol": "00406A",
+              "recordType": "SUB",
+              "exDate": "2027-01-04T00:00:00+08:00",
+              "period": "M12",
+              "cash": "0.138"
+            }
+          }
+        ]
+      }
+    },
     "00907": {
       "code": "00907",
       "name": "永豐優息存股",
@@ -379,8 +477,7 @@
       "amount": 2.706,
       "record_date": "2026-12-26",
       "pay_date": "2027-01-13",
-      "amount_source": "投信預估（人工查證 12-14：工商時報／數位時代 12 月一覽）",
-      "amount_period": "2026-12-18"
+      "amount_source": "TWSE"
     },
     "00918": {
       "code": "00918",
@@ -399,8 +496,7 @@
       "amount": 0.38,
       "record_date": "2026-12-23",
       "pay_date": "2027-01-14",
-      "amount_source": "投信預估（人工查證 12-14：工商時報／數位時代 12 月一覽）",
-      "amount_period": "2026-12-17"
+      "amount_source": "TWSE × FinMind 核實"
     },
     "00404A": {
       "code": "00404A",
@@ -627,24 +723,6 @@
       "pay_date": "2027-01-13",
       "amount_source": "TWSE"
     },
-    "00936": {
-      "code": "00936",
-      "name": "台新永續高息中小",
-      "ex_dividend_date": "2026-12-15",
-      "amount": 0.12,
-      "record_date": "2026-12-21",
-      "pay_date": "2027-01-06",
-      "amount_source": "TWSE × FinMind 核實"
-    },
-    "00962": {
-      "code": "00962",
-      "name": "台新AI優息動能",
-      "ex_dividend_date": "2026-12-15",
-      "amount": 0.02,
-      "record_date": "2026-12-21",
-      "pay_date": "2027-01-06",
-      "amount_source": "TWSE"
-    },
     "00840B": {
       "code": "00840B",
       "name": "凱基IG精選15+",
@@ -684,7 +762,7 @@
       "ex_dividend_date": "2026-12-17",
       "pay_date": "2027-01-14",
       "amount": 0.38,
-      "amount_source": "MOPS 投信預估",
+      "amount_source": "MOPS",
       "mops_evidence": {
         "identity": {
           "code": "00998A",
@@ -692,7 +770,7 @@
           "market": "otc"
         },
         "url": "https://mopsov.twse.com.tw/mops/web/ajax_t108sb19",
-        "sha256": "706cf950ad38a1faa1b9cce129105ba8ef4b2d13c3c83607549338a50742df4a",
+        "sha256": "3b91757cef7e7cb825607a6b69cb006b29a261e93e780d17a189c19dc332fd32",
         "request_params": {
           "step": "2",
           "firstin": "1",
@@ -700,17 +778,16 @@
           "TYPEK": "pub",
           "SKIND": "F",
           "COMP": "A00022",
-          "DATE1": "20261201",
-          "SEQ_NO": "3"
+          "DATE1": "20261215",
+          "SEQ_NO": "1"
         },
-        "announced_date": "2026-12-02",
-        "seq": 3,
-        "stage": "estimate",
-        "checked_at": "2026-12-12T08:24:10+08:00",
+        "announced_date": "2026-12-15",
+        "seq": 1,
+        "stage": "actual",
+        "checked_at": "2026-12-16T03:42:08+08:00",
         "record_date": "2026-12-23",
-        "cash_publish_date": "2026-12-15"
-      },
-      "amount_period": "2026-12-17"
+        "cash_publish_date": null
+      }
     },
     "00986D": {
       "code": "00986D",
@@ -718,7 +795,7 @@
       "ex_dividend_date": "2026-12-17",
       "pay_date": "2027-01-14",
       "amount": 0.09,
-      "amount_source": "MOPS 投信預估",
+      "amount_source": "MOPS",
       "mops_evidence": {
         "identity": {
           "code": "00986D",
@@ -726,7 +803,7 @@
           "market": "otc"
         },
         "url": "https://mopsov.twse.com.tw/mops/web/ajax_t108sb19",
-        "sha256": "5d0712d1dfecaf8f97150b6f2ea8f39f436c604e99360e0d5712a18c21886170",
+        "sha256": "e2e1349b2c4d41cf1ee2fad3b88bae468e2138b880bf07c01ce7c29e8892280e",
         "request_params": {
           "step": "2",
           "firstin": "1",
@@ -734,17 +811,16 @@
           "TYPEK": "pub",
           "SKIND": "F",
           "COMP": "A00022",
-          "DATE1": "20261201",
-          "SEQ_NO": "2"
+          "DATE1": "20261215",
+          "SEQ_NO": "6"
         },
-        "announced_date": "2026-12-02",
-        "seq": 2,
-        "stage": "estimate",
-        "checked_at": "2026-12-12T08:24:10+08:00",
+        "announced_date": "2026-12-15",
+        "seq": 6,
+        "stage": "actual",
+        "checked_at": "2026-12-16T03:42:08+08:00",
         "record_date": "2026-12-23",
-        "cash_publish_date": "2026-12-15"
-      },
-      "amount_period": "2026-12-17"
+        "cash_publish_date": null
+      }
     },
     "00980D": {
       "code": "00980D",
@@ -810,90 +886,6 @@
         "checked_at": "2026-12-14T22:37:44+08:00",
         "record_date": "2026-12-22",
         "cash_publish_date": null
-      }
-    },
-    "00955": {
-      "code": "00955",
-      "name": "中信日本商社",
-      "ex_dividend_date": "2026-12-16",
-      "amount": 1.1,
-      "amount_source": "TPEx",
-      "tpex_evidence": {
-        "identity": {
-          "code": "00955",
-          "name": "中信日本商社",
-          "full_name": "中國信託日本ETF傘型證券投資信託基金之中國信託日本商社及批發ETF證券投資信託基金",
-          "issuer": "中信投信",
-          "listing_date": "2024-08-20",
-          "url": "https://info.tpex.org.tw/api/etfProduct?lang=zh-tw&query=00955",
-          "sha256": "f1049a7c9a774f2b1d505852aa23a990a662ae3c656e6c5adaa014442aebd815"
-        },
-        "url": "https://info.tpex.org.tw/api/etfExDiv",
-        "sha256": "ae57e5032563b29ff7c8864a89a74a8626f67bf4c0486c5f2c30dfd33d00b7fd",
-        "request_params": {
-          "stkNo": "00955",
-          "startDate": "20240820",
-          "endDate": "20261215",
-          "lang": "zh-tw"
-        },
-        "checked_at": "2026-12-15T15:08:05.907598+08:00",
-        "pay_date": "2027-01-13"
-      }
-    },
-    "009807": {
-      "code": "009807",
-      "name": "台新標普科技精選",
-      "ex_dividend_date": "2026-11-16",
-      "amount": 0.6,
-      "amount_source": "TPEx",
-      "tpex_evidence": {
-        "identity": {
-          "code": "009807",
-          "name": "台新標普科技精選",
-          "full_name": "台新全球傘型證券投資信託基金之台新標普科技精選ETF證券投資信託基金(基金之配息來源可能為收益平準金)",
-          "issuer": "台新投信",
-          "listing_date": "2025-05-28",
-          "url": "https://info.tpex.org.tw/api/etfProduct?lang=zh-tw&query=009807",
-          "sha256": "79b65b4d93a8d5f14e1e248e89e51a8ab65b14154ef4e60ce1e7c7a5afdd5e70"
-        },
-        "url": "https://info.tpex.org.tw/api/etfExDiv",
-        "sha256": "00bd953fe24e4d71f91d18e362b5fbd9fb916cf00b6226e215a19ab8e02187d9",
-        "request_params": {
-          "stkNo": "009807",
-          "startDate": "20250528",
-          "endDate": "20261113",
-          "lang": "zh-tw"
-        },
-        "checked_at": "2026-11-13T09:29:36.324118+08:00",
-        "pay_date": "2026-12-04"
-      }
-    },
-    "009823": {
-      "code": "009823",
-      "name": "群益S&P500",
-      "ex_dividend_date": "2026-11-04",
-      "amount": 0.054,
-      "amount_source": "TPEx",
-      "tpex_evidence": {
-        "identity": {
-          "code": "009823",
-          "name": "群益 S&P500",
-          "full_name": "群益標普500ETF證券投資信託基金",
-          "issuer": "群益投信",
-          "listing_date": "2026-06-25",
-          "url": "https://info.tpex.org.tw/api/etfProduct?lang=zh-tw&query=009823",
-          "sha256": "604fa1c30c680d9084121fcb9393f5196f6a2e4f3ad11c70e9d84d2920dd24cc"
-        },
-        "url": "https://info.tpex.org.tw/api/etfExDiv",
-        "sha256": "aef6884b0ddc0a8b674e7d45ba4a190e9478a68eacee5e499d769d27a4a5f043",
-        "request_params": {
-          "stkNo": "009823",
-          "startDate": "20260625",
-          "endDate": "20261103",
-          "lang": "zh-tw"
-        },
-        "checked_at": "2026-11-03T16:15:28.234442+08:00",
-        "pay_date": "2026-11-30"
       }
     }
   }

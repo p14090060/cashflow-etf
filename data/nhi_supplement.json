@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updated": "2026-12-15T10:42:21+08:00",
+  "updated": "2026-12-16T03:42:18+08:00",
   "rule": {
     "threshold_twd": 20000,
     "rate_pct": "2.11",
@@ -664,14 +664,14 @@
     },
     "00728": {
       "period": {
-        "amount": "0.77",
-        "dividend_pct": "8.95",
+        "amount": "2.706",
+        "dividend_pct": "9.83",
         "interest_pct": "0.00",
-        "ex_dividend_date": "2026-09-18",
-        "pay_date": "2026-10-15",
-        "announced_date": "2026-09-15",
-        "date1": 20260915,
-        "seq": 1,
+        "ex_dividend_date": "2026-12-18",
+        "pay_date": "2027-01-13",
+        "announced_date": "2026-12-15",
+        "date1": 20261215,
+        "seq": 2,
         "url": "https://mopsov.twse.com.tw/mops/web/ajax_t108sb19",
         "request_params": {
           "step": "2",
@@ -680,11 +680,11 @@
           "TYPEK": "pub",
           "SKIND": "F",
           "COMP": "5801",
-          "DATE1": "20260915",
-          "SEQ_NO": "1"
+          "DATE1": "20261215",
+          "SEQ_NO": "2"
         },
-        "sha256": "afd0bfdc7fab45b0d5a25911918b40188c6f8e4a5d26086dfac9bf40ca18f21b",
-        "checked_at": "2026-12-15T10:42:21+08:00"
+        "sha256": "5ce51e596a000f8fc261bf386dfaf01ad958b0daa7619cceb66bc66002226a0e",
+        "checked_at": "2026-12-16T03:42:18+08:00"
       },
       "category": "台股ETF",
       "category_source": {
@@ -1996,11 +1996,11 @@
         "amount": "0.38",
         "dividend_pct": "0.00",
         "interest_pct": "0.00",
-        "ex_dividend_date": "2026-11-18",
-        "pay_date": "2026-12-14",
-        "announced_date": "2026-11-16",
-        "date1": 20261116,
-        "seq": 3,
+        "ex_dividend_date": "2026-12-17",
+        "pay_date": "2027-01-14",
+        "announced_date": "2026-12-15",
+        "date1": 20261215,
+        "seq": 2,
         "url": "https://mopsov.twse.com.tw/mops/web/ajax_t108sb19",
         "request_params": {
           "step": "2",
@@ -2009,11 +2009,11 @@
           "TYPEK": "pub",
           "SKIND": "F",
           "COMP": "A00022",
-          "DATE1": "20261116",
-          "SEQ_NO": "3"
+          "DATE1": "20261215",
+          "SEQ_NO": "2"
         },
-        "sha256": "ef027a43e0366fdd226bf5e23f3026a21d6f3cba7e9f0176d5c0cd366760098e",
-        "checked_at": "2026-12-15T10:42:21+08:00"
+        "sha256": "05e38f5732d2f491bfa0d8f3628171fce050bb7070f384fc687feec813f5f297",
+        "checked_at": "2026-12-16T03:42:18+08:00"
       },
       "category": "台股ETF",
       "category_source": {
@@ -3472,11 +3472,11 @@
         "amount": "0.09",
         "dividend_pct": "0.00",
         "interest_pct": "100.00",
-        "ex_dividend_date": "2026-11-18",
-        "pay_date": "2026-12-14",
-        "announced_date": "2026-11-16",
-        "date1": 20261116,
-        "seq": 5,
+        "ex_dividend_date": "2026-12-17",
+        "pay_date": "2027-01-14",
+        "announced_date": "2026-12-15",
+        "date1": 20261215,
+        "seq": 6,
         "url": "https://mopsov.twse.com.tw/mops/web/ajax_t108sb19",
         "request_params": {
           "step": "2",
@@ -3485,11 +3485,11 @@
           "TYPEK": "pub",
           "SKIND": "F",
           "COMP": "A00022",
-          "DATE1": "20261116",
-          "SEQ_NO": "5"
+          "DATE1": "20261215",
+          "SEQ_NO": "6"
         },
-        "sha256": "04a1eaed10fc6fe66d9a3b574fccb46735cb30a7f0b6b8b0359287123bc2349a",
-        "checked_at": "2026-12-15T10:42:21+08:00"
+        "sha256": "e2e1349b2c4d41cf1ee2fad3b88bae468e2138b880bf07c01ce7c29e8892280e",
+        "checked_at": "2026-12-16T03:42:18+08:00"
       },
       "name": "主動復華金融債息",
       "class": "unknown"
@@ -3694,14 +3694,14 @@
     },
     "00998A": {
       "period": {
-        "amount": "0.424",
-        "dividend_pct": "18.73",
+        "amount": "0.38",
+        "dividend_pct": "70.45",
         "interest_pct": "0.00",
-        "ex_dividend_date": "2026-09-17",
-        "pay_date": "2026-10-16",
-        "announced_date": "2026-09-15",
-        "date1": 20260915,
-        "seq": 2,
+        "ex_dividend_date": "2026-12-17",
+        "pay_date": "2027-01-14",
+        "announced_date": "2026-12-15",
+        "date1": 20261215,
+        "seq": 1,
         "url": "https://mopsov.twse.com.tw/mops/web/ajax_t108sb19",
         "request_params": {
           "step": "2",
@@ -3710,11 +3710,11 @@
           "TYPEK": "pub",
           "SKIND": "F",
           "COMP": "A00022",
-          "DATE1": "20260915",
-          "SEQ_NO": "2"
+          "DATE1": "20261215",
+          "SEQ_NO": "1"
         },
-        "sha256": "2387dd2af3b73be9c31163af9e5a669a2ad3fea2e36b4ecc12422541ff2ae085",
-        "checked_at": "2026-12-15T10:42:21+08:00"
+        "sha256": "3b91757cef7e7cb825607a6b69cb006b29a261e93e780d17a189c19dc332fd32",
+        "checked_at": "2026-12-16T03:42:18+08:00"
       },
       "name": "主動復華金融股息",
       "class": "unknown"
