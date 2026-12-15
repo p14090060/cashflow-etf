@@ -2,7 +2,7 @@
 // 資料：data/nhi_supplement.json（scripts/fetch_nhi_supplement.py；最近一次實際配發的每單位金額＋股利／利息所得占比，附 MOPS 出處）
 // 計算：股利所得、利息所得各自「單次 ≥ 20,000 元」才扣 2.11%。起扣單位數＝ceil(20000 ÷ (每單位金額 × 占比))，取兩者中較早達標者；
 //       起扣張數＝ceil(單位數 ÷ 1000)；「N 張內不扣」＝起扣張數 − 1。全部用整數運算，避免浮點把剛好整除的情況多算一張。
-// 排序：完全不扣（兩項占比皆 0）在前、同群依成交量；其餘依「約多少錢以內不扣」由大到小。只排 class＝domestic（台股型）與完全不扣者；
+// 排序：不扣（台股型且兩項占比皆 0）在前、同群依成交量；其餘依「約多少錢以內不扣」由大到小。只排 class＝domestic（台股型）；
 //       海外型另列一段不給張數；無法判斷國內／海外者不列。文案只寫事實，不寫划算／建議。
 let NHI_DOC;                      // undefined＝讀取中；null＝讀不到
 let _nhiInfoOpen = false;
@@ -38,7 +38,8 @@ function nhiView(code) {
   if (ud === undefined || ui === undefined) return null;
   const mon = /^\d{4}-(\d{2})-\d{2}$/.exec(p.ex_dividend_date || '');
   const base = { cls: e.class, period: mon ? (+mon[1]) + ' 月' : '', p: p };
-  if (ud === null && ui === null) return Object.assign(base, { exempt: true });
+  // 「不扣」只給台股型：海外型／無法判斷者即使上期占比 0，也可能含大陸地區來源所得（健保視同國內），不下結論（PO 2026-12-15）
+  if (ud === null && ui === null && e.class === 'domestic') return Object.assign(base, { exempt: true });
   if (e.class !== 'domestic') return Object.assign(base, { exempt: false, lots: null });
   const units = [ud, ui].filter(x => x !== null).reduce((m, x) => x < m ? x : m);
   const lots = (units + 999n) / 1000n;
@@ -95,7 +96,7 @@ function renderNhi() {
   rowsEl.innerHTML = items.map((x, i) => row(x, i + 1)).join('');
   overseas.sort((a, b) => (b.e.cur_vol || 0) - (a.e.cur_vol || 0));
   osEl.innerHTML = overseas.length ? '<div class="nhi-os-title">海外型 ETF（不列排行）</div>'
-    + '<div class="nhi-os-note">配息中的股利多屬海外來源所得，通常不扣二代健保；實際以收益分配通知書為準。</div>'
+    + '<div class="nhi-os-note">配息中的股利多屬海外來源所得，通常不扣二代健保；若含大陸地區來源所得仍可能扣費，實際以收益分配通知書為準。</div>'
     + overseas.map(x => row(Object.assign({ os: true }, x), 0)).join('') : '';
 }
 
