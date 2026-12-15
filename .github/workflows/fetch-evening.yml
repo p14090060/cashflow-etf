@@ -18,9 +18,11 @@ name: Fetch ETF Data (20:00 FinMind Recalc)
 #   可重新同步受影響的排程）。本次修改本身即重新同步的觸發：合併後第一個工作日槽位
 #   （12-14 週一 20:00 台北）檢查 workflow 445775359 是否出現 event=schedule 的 run；
 #   若仍為 0，後備方案改由 cron-job.org 觸發 workflow_dispatch（由 owner 設定，本輪不動外部服務）。
+#
+# 2026-12-15 測試：改 cron 分鐘，看排程器是否重新接手（12:00 → 12:07 UTC＝台北 20:07）。
 on:
   schedule:
-    - cron: "0 12 * * 1-5"   # UTC 12:00 ＝ 台北 20:00，週一至週五
+    - cron: "7 12 * * 1-5"   # UTC 12:07 ＝ 台北 20:07，週一至週五
   workflow_dispatch:           # 支援手動觸發（PO 決定何時跑；施工期間不自動觸發正式 Actions）
 
 # 與 fetch.yml／dividend-update.yml 同一個佇列：重疊的觸發排隊等前一個做完（不取消進行中的 run）

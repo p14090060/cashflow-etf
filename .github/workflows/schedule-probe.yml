@@ -1,0 +1,15 @@
+name: Schedule Probe
+
+# 2026-12-15 測試探針：確認 GitHub 排程器是否接受「新加入 main 的 schedule workflow」。
+# 每 10 分鐘一次，只跑一步 echo；用來對照 fetch-evening.yml 的 cron 修改測試。
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Probe
+        run: echo probe $(date -u)
