@@ -70,6 +70,8 @@ function rankYldText(e) {
   if (freq === '不配息') return '不適用';
   const y = (typeof e.yld === 'number' && isFinite(e.yld)) ? e.yld : null;
   if (y != null && y > 0) return (e.yld_verified ? '' : '~') + y.toFixed(1) + '%';
+  // 2026-12-15：沒有 yld 時，改用同檔「配息率計算依據」（實際除息事件，yield_basis）的配息率，與 Detail 同一份資料
+  if (typeof yieldView === 'function') { const v = yieldView(e); if (v) return v.text.startsWith('~') ? v.text : '~' + v.text; }
   if (distNoDistView(e)) return '本期無';
   const ev = evalDateLabel(e);   // 已核四檔評價日（format.js）；不適用 → null
   if (ev) return ev;

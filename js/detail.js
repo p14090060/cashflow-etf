@@ -118,6 +118,14 @@ function _dvView(e, c) {
                amtNote: calEstText(c) + '，官方公告後以官方金額為準',
                calc: true, calcNote: '依預估金額試算（非官方公告金額）' };
     }
+    // 2026-12-15（PO 核准）：TWSE 金額（bulk dividendList 依除息日逐列；逐檔查詢 fetch_twse_per_etf 也只採同代號同除息日）
+    // 與 MOPS 實際配發，在資料端都已綁定同一除息日（後端 _cal_amount_official 已據此計入殖利率）→ 稱官方公告金額。
+    // 「（保留前值）」仍走下方參考金額說明（沿用前一輪結果，保守處理）。
+    if (amt != null && /^(TWSE|TWSE × FinMind 核實|TWSE（FinMind 差異 [0-9]+%）|MOPS)$/.test(String(c.amount_source || ''))) {
+      return { st: 'O1', label: '官方公告', date: offIso, past: false, amount: amt,
+               amtNote: '官方公告金額（' + (String(c.amount_source).startsWith('MOPS') ? '公開資訊觀測站' : '證交所 ETF 配息清單') + '，同一除息日）',
+               calc: true, calcNote: '依官方公告金額試算' };
+    }
     // D4：source=official 只代表除息日是官方公告；現有欄位證明不了金額是「本次」官方公告金額
     // （TWSE 逐檔查詢不綁除息日、保留前值、FinMind 只比數值），一律稱參考金額並寫出來源（說明見 render.js calAmtSrcText）
     const srcTxt = typeof calAmtSrcText === 'function' ? calAmtSrcText(c) : '金額來源：' + (c.amount_source || '未標示');
