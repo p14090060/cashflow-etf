@@ -1,125 +1,18 @@
 {
-  "updated": "2026-12-16 09:03",
+  "updated": "2026-12-16 13:16",
   "note": "加減碼以兩份公開 PCF 快照相減推估，不等同基金實際成交；各投信 PCF 公告日不同（實測落後行情 1~2 天），資料日以每檔的 data_date 為準",
   "etfs": {
-    "00400A": {
-      "name": "主動國泰動能高息",
-      "issuer": "國泰",
-      "holdings": 54,
-      "data_date": "2026-12-09",
-      "advanced": false,
-      "reason": "not_updated",
-      "fetched": false,
-      "first_seen": "2026-09-29",
-      "anomaly": null,
-      "last_change_date": "2026-12-09",
-      "flow_from": "2026-12-08",
-      "flow_to": "2026-12-09",
-      "price_date": "20261209",
-      "no_price": [],
-      "scale_pct": null,
-      "buy": 47970000.0,
-      "sell": 0,
-      "changed": 2,
-      "flow": [
-        {
-          "code": "6805",
-          "name": "富世達",
-          "delta_shares": 17000,
-          "amount": 26520000.0
-        },
-        {
-          "code": "3008",
-          "name": "大立光",
-          "delta_shares": 5000,
-          "amount": 21450000.0
-        }
-      ]
-    },
-    "00992A": {
-      "name": "主動群益科技創新",
-      "issuer": "群益",
-      "holdings": 43,
-      "data_date": "2026-12-14",
-      "advanced": false,
-      "reason": "not_updated",
-      "fetched": false,
-      "first_seen": "2026-09-29",
-      "anomaly": null,
-      "last_change_date": "2026-12-14",
-      "flow_from": "2026-12-11",
-      "flow_to": "2026-12-14",
-      "price_date": "20261214",
-      "no_price": [],
-      "scale_pct": null,
-      "buy": 0,
-      "sell": -361500000.0,
-      "changed": 2,
-      "flow": [
-        {
-          "code": "2368",
-          "name": "金像電",
-          "delta_shares": -393000,
-          "amount": -251520000.0
-        },
-        {
-          "code": "2308",
-          "name": "台達電",
-          "delta_shares": -117000,
-          "amount": -109980000.0
-        }
-      ]
-    },
-    "00405A": {
-      "name": "主動富邦台灣龍耀",
-      "issuer": "富邦",
-      "holdings": 35,
-      "data_date": "2026-12-14",
-      "advanced": false,
-      "reason": "not_updated",
-      "fetched": false,
-      "first_seen": "2026-09-29",
-      "anomaly": null,
-      "last_change_date": "2026-12-14",
-      "flow_from": "2026-12-11",
-      "flow_to": "2026-12-14",
-      "price_date": "20261214",
-      "no_price": [],
-      "scale_pct": null,
-      "buy": 179800000.0,
-      "sell": -412284000.0,
-      "changed": 3,
-      "flow": [
-        {
-          "code": "8046",
-          "name": "南電",
-          "delta_shares": -799000,
-          "amount": -412284000.0
-        },
-        {
-          "code": "2379",
-          "name": "瑞昱",
-          "delta_shares": 200000,
-          "amount": 131400000.0
-        },
-        {
-          "code": "6446",
-          "name": "藥華藥",
-          "delta_shares": 40000,
-          "amount": 48400000.0
-        }
-      ]
-    },
     "00981A": {
       "name": "主動統一台股增長",
       "issuer": "統一",
       "holdings": 50,
       "data_date": "2026-12-15",
-      "advanced": true,
-      "reason": "ok",
+      "advanced": false,
+      "reason": "not_updated",
       "fetched": true,
       "first_seen": "2026-09-28",
       "anomaly": null,
+      "last_change_date": "2026-12-15",
       "flow_from": "2026-12-14",
       "flow_to": "2026-12-15",
       "price_date": "20261215",
@@ -147,19 +40,19 @@
           "delta_shares": -513000,
           "amount": -123633000.0
         }
-      ],
-      "last_change_date": "2026-12-15"
+      ]
     },
     "00403A": {
       "name": "主動統一升級50",
       "issuer": "統一",
       "holdings": 52,
       "data_date": "2026-12-15",
-      "advanced": true,
-      "reason": "ok",
+      "advanced": false,
+      "reason": "not_updated",
       "fetched": true,
       "first_seen": "2026-09-28",
       "anomaly": null,
+      "last_change_date": "2026-12-15",
       "flow_from": "2026-12-14",
       "flow_to": "2026-12-15",
       "price_date": "20261215",
@@ -193,19 +86,19 @@
           "delta_shares": 5000,
           "amount": 7150000.0
         }
-      ],
-      "last_change_date": "2026-12-15"
+      ]
     },
     "00988A": {
       "name": "主動統一全球創新",
       "issuer": "統一",
       "holdings": 31,
       "data_date": "2026-12-14",
-      "advanced": true,
-      "reason": "ok",
+      "advanced": false,
+      "reason": "not_updated",
       "fetched": true,
       "first_seen": "2026-09-23",
       "anomaly": null,
+      "last_change_date": "2026-12-14",
       "flow_from": "2026-12-11",
       "flow_to": "2026-12-14",
       "price_date": "20261214",
@@ -257,19 +150,19 @@
           "delta_shares": -55000,
           "amount": -215875000.0
         }
-      ],
-      "last_change_date": "2026-12-14"
+      ]
     },
     "00411A": {
       "name": "主動統一前沿科技",
       "issuer": "統一",
       "holdings": 30,
       "data_date": "2026-12-14",
-      "advanced": true,
-      "reason": "ok",
+      "advanced": false,
+      "reason": "not_updated",
       "fetched": true,
       "first_seen": "2026-09-23",
       "anomaly": null,
+      "last_change_date": "2026-12-14",
       "flow_from": "2026-12-11",
       "flow_to": "2026-12-14",
       "price_date": "20261214",
@@ -291,8 +184,7 @@
           "delta_shares": -7000,
           "amount": -24150000.0
         }
-      ],
-      "last_change_date": "2026-12-14"
+      ]
     },
     "00410A": {
       "name": "主動永豐科技趨勢",
@@ -327,11 +219,12 @@
       "issuer": "凱基",
       "holdings": 50,
       "data_date": "2026-12-15",
-      "advanced": true,
-      "reason": "ok",
+      "advanced": false,
+      "reason": "not_updated",
       "fetched": true,
       "first_seen": "2026-09-30",
       "anomaly": null,
+      "last_change_date": "2026-12-15",
       "flow_from": "2026-12-14",
       "flow_to": "2026-12-15",
       "price_date": "20261215",
@@ -347,8 +240,7 @@
           "delta_shares": 20000,
           "amount": 81800000.0
         }
-      ],
-      "last_change_date": "2026-12-15"
+      ]
     },
     "00986A": {
       "name": "主動台新龍頭成長",
@@ -616,8 +508,8 @@
       "issuer": "群益",
       "holdings": 50,
       "data_date": "2026-12-15",
-      "advanced": true,
-      "reason": "ok",
+      "advanced": false,
+      "reason": "not_updated",
       "fetched": true,
       "first_seen": "2026-10-19",
       "anomaly": null,
@@ -662,11 +554,12 @@
       "issuer": "群益",
       "holdings": 56,
       "data_date": "2026-12-15",
-      "advanced": true,
-      "reason": "ok",
+      "advanced": false,
+      "reason": "not_updated",
       "fetched": true,
       "first_seen": "2026-09-29",
       "anomaly": null,
+      "last_change_date": "2026-12-15",
       "flow_from": "2026-12-14",
       "flow_to": "2026-12-15",
       "price_date": "20261215",
@@ -694,6 +587,51 @@
           "delta_shares": 145000,
           "amount": 91930000.0
         }
+      ]
+    },
+    "00992A": {
+      "name": "主動群益科技創新",
+      "issuer": "群益",
+      "holdings": 43,
+      "data_date": "2026-12-15",
+      "advanced": true,
+      "reason": "ok",
+      "fetched": true,
+      "first_seen": "2026-09-29",
+      "anomaly": null,
+      "flow_from": "2026-12-14",
+      "flow_to": "2026-12-15",
+      "price_date": "20261215",
+      "no_price": [],
+      "scale_pct": null,
+      "buy": 675840000.0,
+      "sell": -352362000.0,
+      "changed": 4,
+      "flow": [
+        {
+          "code": "3491",
+          "name": "昇達科",
+          "delta_shares": 238000,
+          "amount": 340340000.0
+        },
+        {
+          "code": "2454",
+          "name": "聯發科",
+          "delta_shares": 100000,
+          "amount": 335500000.0
+        },
+        {
+          "code": "2368",
+          "name": "金像電",
+          "delta_shares": -393000,
+          "amount": -244839000.0
+        },
+        {
+          "code": "2308",
+          "name": "台達電",
+          "delta_shares": -117000,
+          "amount": -107523000.0
+        }
       ],
       "last_change_date": "2026-12-15"
     },
@@ -702,8 +640,8 @@
       "issuer": "群益",
       "holdings": 41,
       "data_date": "2026-12-14",
-      "advanced": true,
-      "reason": "ok",
+      "advanced": false,
+      "reason": "not_updated",
       "fetched": true,
       "first_seen": "2026-09-24",
       "anomaly": null,
@@ -724,13 +662,47 @@
       "changed": 0,
       "flow": []
     },
+    "00405A": {
+      "name": "主動富邦台灣龍耀",
+      "issuer": "富邦",
+      "holdings": 35,
+      "data_date": "2026-12-15",
+      "advanced": true,
+      "reason": "ok",
+      "fetched": true,
+      "first_seen": "2026-09-29",
+      "anomaly": null,
+      "flow_from": "2026-12-14",
+      "flow_to": "2026-12-15",
+      "price_date": "20261215",
+      "no_price": [],
+      "scale_pct": null,
+      "buy": 0,
+      "sell": -478350000.0,
+      "changed": 2,
+      "flow": [
+        {
+          "code": "2368",
+          "name": "金像電",
+          "delta_shares": -450000,
+          "amount": -280350000.0
+        },
+        {
+          "code": "8996",
+          "name": "高力",
+          "delta_shares": -180000,
+          "amount": -198000000.0
+        }
+      ],
+      "last_change_date": "2026-12-15"
+    },
     "00980A": {
       "name": "主動野村臺灣優選",
       "issuer": "野村",
       "holdings": 47,
       "data_date": "2026-12-15",
-      "advanced": true,
-      "reason": "ok",
+      "advanced": false,
+      "reason": "not_updated",
       "fetched": true,
       "first_seen": "2026-09-29",
       "anomaly": null,
@@ -769,11 +741,12 @@
       "issuer": "野村",
       "holdings": 50,
       "data_date": "2026-12-15",
-      "advanced": true,
-      "reason": "ok",
+      "advanced": false,
+      "reason": "not_updated",
       "fetched": true,
       "first_seen": "2026-09-29",
       "anomaly": null,
+      "last_change_date": "2026-12-15",
       "flow_from": "2026-12-14",
       "flow_to": "2026-12-15",
       "price_date": "20261215",
@@ -831,19 +804,19 @@
           "delta_shares": 105000,
           "amount": 59220000.0
         }
-      ],
-      "last_change_date": "2026-12-15"
+      ]
     },
     "00991A": {
       "name": "主動復華未來50",
       "issuer": "復華",
       "holdings": 50,
       "data_date": "2026-12-15",
-      "advanced": true,
-      "reason": "ok",
+      "advanced": false,
+      "reason": "not_updated",
       "fetched": true,
       "first_seen": "2026-09-24",
       "anomaly": null,
+      "last_change_date": "2026-12-15",
       "flow_from": "2026-12-14",
       "flow_to": "2026-12-15",
       "price_date": "20261215",
@@ -907,75 +880,73 @@
           "delta_shares": 1000,
           "amount": 21500.0
         }
-      ],
-      "last_change_date": "2026-12-15"
+      ]
     },
     "00998A": {
       "name": "主動復華金融股息",
       "issuer": "復華",
-      "holdings": 43,
-      "data_date": "2026-12-14",
-      "advanced": false,
-      "reason": "not_updated",
+      "holdings": 44,
+      "data_date": "2026-12-15",
+      "advanced": true,
+      "reason": "ok",
       "fetched": true,
       "first_seen": "2026-10-01",
       "anomaly": null,
-      "last_change_date": "2026-12-14",
-      "flow_from": "2026-12-11",
-      "flow_to": "2026-12-14",
-      "price_date": "20261214",
+      "flow_from": "2026-12-14",
+      "flow_to": "2026-12-15",
+      "price_date": "20261215",
       "no_price": [
         {
-          "code": "ARR US",
-          "name": "亞幕住宅不動產投資信託公司",
-          "delta_shares": 150000
-        },
-        {
-          "code": "REM US",
-          "name": "iShares安碩房地產抵押貸款上",
+          "code": "NLY US",
+          "name": "安納利資本管理公司",
           "delta_shares": 110000
         },
         {
-          "code": "8331 JP",
-          "name": "千葉銀行有限公司",
-          "delta_shares": -100000
-        },
-        {
-          "code": "DBS SP",
-          "name": "星展集團控股有限公司",
-          "delta_shares": -20000
+          "code": "ABN NA",
+          "name": "荷蘭銀行公眾有限公司",
+          "delta_shares": -25000
         }
       ],
       "scale_pct": null,
       "buy": 0,
       "sell": 0,
       "changed": 0,
-      "flow": []
+      "flow": [],
+      "last_change_date": "2026-12-15"
     },
     "00409A": {
       "name": "主動復華全球50",
       "issuer": "復華",
       "holdings": 50,
-      "data_date": "2026-12-14",
-      "advanced": false,
-      "reason": "not_updated",
+      "data_date": "2026-12-15",
+      "advanced": true,
+      "reason": "ok",
       "fetched": true,
       "first_seen": "2026-09-23",
       "anomaly": null,
-      "last_change_date": "2026-12-14",
-      "flow_from": "2026-12-11",
-      "flow_to": "2026-12-14",
-      "price_date": "20261214",
+      "flow_from": "2026-12-14",
+      "flow_to": "2026-12-15",
+      "price_date": "20261215",
       "no_price": [
         {
-          "code": "U US",
-          "name": "Unity軟體公司",
-          "delta_shares": 33526
+          "code": "LYC AU",
+          "name": "萊納斯稀土有限公司",
+          "delta_shares": 200000
         },
         {
-          "code": "AVGO US",
-          "name": "博通公司",
-          "delta_shares": 11000
+          "code": "ANT US",
+          "name": "Anthropic公司",
+          "delta_shares": 20000
+        },
+        {
+          "code": "SHOP US",
+          "name": "Shopify公司",
+          "delta_shares": 19000
+        },
+        {
+          "code": "TTWO US",
+          "name": "Take-Two互動軟體公司",
+          "delta_shares": -12000
         },
         {
           "code": "LSCC US",
@@ -983,49 +954,74 @@
           "delta_shares": 10000
         },
         {
-          "code": "SPCX US",
-          "name": "太空探索科技公司",
-          "delta_shares": 9000
+          "code": "CSCO US",
+          "name": "思科",
+          "delta_shares": 10000
         },
         {
-          "code": "COHR US",
-          "name": "高意公司",
+          "code": "FTNT US",
+          "name": "防特網公司",
           "delta_shares": 6000
         },
         {
-          "code": "4004 JP",
-          "name": "Resonac控股公司",
-          "delta_shares": -2000
+          "code": "MSFT US",
+          "name": "微軟公司",
+          "delta_shares": -3150
         },
         {
-          "code": "GILD US",
-          "name": "吉利德科學公司",
+          "code": "APP US",
+          "name": "AppLovin公司",
+          "delta_shares": 3000
+        },
+        {
+          "code": "TSM US",
+          "name": "台灣積體電路製造股份有限公司",
           "delta_shares": -1000
         }
       ],
       "scale_pct": null,
       "buy": 0,
-      "sell": -100741500.0,
-      "changed": 1,
+      "sell": -408688000.0,
+      "changed": 4,
       "flow": [
         {
-          "code": "2313",
-          "name": "華通電腦",
-          "delta_shares": -549000,
-          "amount": -100741500.0
+          "code": "2383",
+          "name": "台光電子",
+          "delta_shares": -35000,
+          "amount": -124250000.0
+        },
+        {
+          "code": "8996",
+          "name": "高力熱處",
+          "delta_shares": -100000,
+          "amount": -110000000.0
+        },
+        {
+          "code": "3037",
+          "name": "欣興電子",
+          "delta_shares": -192000,
+          "amount": -108288000.0
+        },
+        {
+          "code": "3017",
+          "name": "奇鋐科技",
+          "delta_shares": -30000,
+          "amount": -66150000.0
         }
-      ]
+      ],
+      "last_change_date": "2026-12-15"
     },
     "00418A": {
       "name": "主動復華台灣新星",
       "issuer": "復華",
       "holdings": 37,
       "data_date": "2026-12-15",
-      "advanced": true,
-      "reason": "ok",
+      "advanced": false,
+      "reason": "not_updated",
       "fetched": true,
       "first_seen": "2026-11-12",
       "anomaly": null,
+      "last_change_date": "2026-12-15",
       "flow_from": "2026-12-14",
       "flow_to": "2026-12-15",
       "price_date": "20261215",
@@ -1059,19 +1055,19 @@
           "delta_shares": -62000,
           "amount": -16709000.0
         }
-      ],
-      "last_change_date": "2026-12-15"
+      ]
     },
     "00984A": {
       "name": "主動安聯台灣高息",
       "issuer": "安聯",
       "holdings": 87,
       "data_date": "2026-12-15",
-      "advanced": true,
-      "reason": "ok",
+      "advanced": false,
+      "reason": "not_updated",
       "fetched": true,
       "first_seen": "2026-09-29",
       "anomaly": null,
+      "last_change_date": "2026-12-15",
       "flow_from": "2026-12-14",
       "flow_to": "2026-12-15",
       "price_date": "20261215",
@@ -1531,16 +1527,15 @@
           "delta_shares": -1000,
           "amount": -211000.0
         }
-      ],
-      "last_change_date": "2026-12-15"
+      ]
     },
     "00993A": {
       "name": "主動安聯台灣",
       "issuer": "安聯",
       "holdings": 50,
       "data_date": "2026-12-15",
-      "advanced": true,
-      "reason": "ok",
+      "advanced": false,
+      "reason": "not_updated",
       "fetched": true,
       "first_seen": "2026-09-29",
       "anomaly": null,
@@ -1892,11 +1887,12 @@
       "issuer": "第一金",
       "holdings": 33,
       "data_date": "2026-12-15",
-      "advanced": true,
-      "reason": "ok",
+      "advanced": false,
+      "reason": "not_updated",
       "fetched": true,
       "first_seen": "2026-09-29",
       "anomaly": null,
+      "last_change_date": "2026-12-15",
       "flow_from": "2026-12-14",
       "flow_to": "2026-12-15",
       "price_date": "20261215",
@@ -1930,19 +1926,19 @@
           "delta_shares": 10000,
           "amount": 1075000.0
         }
-      ],
-      "last_change_date": "2026-12-15"
+      ]
     },
     "00408A": {
       "name": "主動第一金優股息",
       "issuer": "第一金",
       "holdings": 40,
       "data_date": "2026-12-15",
-      "advanced": true,
-      "reason": "ok",
+      "advanced": false,
+      "reason": "not_updated",
       "fetched": true,
       "first_seen": "2026-09-29",
       "anomaly": null,
+      "last_change_date": "2026-12-15",
       "flow_from": "2026-12-14",
       "flow_to": "2026-12-15",
       "price_date": "20261215",
@@ -1982,19 +1978,19 @@
           "delta_shares": -2000,
           "amount": -4080000.0
         }
-      ],
-      "last_change_date": "2026-12-15"
+      ]
     },
     "00996A": {
       "name": "主動兆豐台灣豐收",
       "issuer": "兆豐",
       "holdings": 50,
       "data_date": "2026-12-15",
-      "advanced": true,
-      "reason": "ok",
+      "advanced": false,
+      "reason": "not_updated",
       "fetched": true,
       "first_seen": "2026-10-08",
       "anomaly": null,
+      "last_change_date": "2026-12-15",
       "flow_from": "2026-12-14",
       "flow_to": "2026-12-15",
       "price_date": "20261215",
@@ -2028,8 +2024,7 @@
           "delta_shares": 42000,
           "amount": 7014000.0
         }
-      ],
-      "last_change_date": "2026-12-15"
+      ]
     },
     "00990A": {
       "name": "主動元大AI新經濟",
@@ -2113,8 +2108,8 @@
       "issuer": "摩根",
       "holdings": 55,
       "data_date": "2026-12-15",
-      "advanced": true,
-      "reason": "ok",
+      "advanced": false,
+      "reason": "not_updated",
       "fetched": true,
       "first_seen": "2026-09-29",
       "anomaly": null,
@@ -2165,8 +2160,8 @@
       "issuer": "摩根",
       "holdings": 63,
       "data_date": "2026-12-15",
-      "advanced": true,
-      "reason": "ok",
+      "advanced": false,
+      "reason": "not_updated",
       "fetched": true,
       "first_seen": "2026-09-29",
       "anomaly": null,
@@ -2261,380 +2256,129 @@
       "name": "主動摩根日本鑫收",
       "issuer": "摩根",
       "holdings": 124,
-      "data_date": "2026-12-14",
-      "advanced": false,
-      "reason": "not_updated",
+      "data_date": "2026-12-15",
+      "advanced": true,
+      "reason": "ok",
       "fetched": true,
       "first_seen": "2026-12-10",
       "anomaly": null,
-      "last_change_date": "2026-12-11",
-      "flow_from": "2026-12-10",
-      "flow_to": "2026-12-11",
-      "price_date": "20261211",
+      "flow_from": "2026-12-14",
+      "flow_to": "2026-12-15",
+      "price_date": "20261215",
       "no_price": [
         {
           "code": "8766 JP",
           "name": "TOKIO MARINE HOLDINGS INC",
-          "delta_shares": -3700
+          "delta_shares": -1900
         },
         {
           "code": "9432 JP",
           "name": "NIPPON TELEGRAPH & TELEPHONE",
-          "delta_shares": -2600
+          "delta_shares": -1300
         },
         {
           "code": "8306 JP",
           "name": "MITSUBISHI UFJ FINANCIAL GRO",
-          "delta_shares": -1400
-        },
-        {
-          "code": "9602 JP",
-          "name": "TOHO CO LTD",
-          "delta_shares": 1300
+          "delta_shares": -700
         },
         {
           "code": "7203 JP",
           "name": "TOYOTA MOTOR CORP",
-          "delta_shares": -1100
-        },
-        {
-          "code": "4612 JP",
-          "name": "NIPPON PAINT HOLDINGS CO LTD",
-          "delta_shares": 1100
-        },
-        {
-          "code": "9434 JP",
-          "name": "SOFTBANK CORP",
-          "delta_shares": -1000
+          "delta_shares": -600
         },
         {
           "code": "8316 JP",
           "name": "SUMITOMO MITSUI FINANCIAL GR",
-          "delta_shares": -900
+          "delta_shares": -500
         },
         {
-          "code": "7202 JP",
-          "name": "ISUZU MOTORS LTD",
-          "delta_shares": 800
-        },
-        {
-          "code": "1802 JP",
-          "name": "OBAYASHI CORP",
-          "delta_shares": -800
-        },
-        {
-          "code": "6758 JP",
-          "name": "SONY GROUP CORP",
-          "delta_shares": -800
+          "code": "9434 JP",
+          "name": "SOFTBANK CORP",
+          "delta_shares": -500
         },
         {
           "code": "8001 JP",
           "name": "ITOCHU CORP",
-          "delta_shares": -800
+          "delta_shares": -400
         },
         {
-          "code": "7267 JP",
-          "name": "HONDA MOTOR CO LTD",
-          "delta_shares": -600
-        },
-        {
-          "code": "6501 JP",
-          "name": "HITACHI LTD",
-          "delta_shares": -600
+          "code": "6758 JP",
+          "name": "SONY GROUP CORP",
+          "delta_shares": -400
         },
         {
           "code": "9433 JP",
           "name": "KDDI CORP",
-          "delta_shares": -500
+          "delta_shares": -300
         },
         {
-          "code": "5401 JP",
-          "name": "NIPPON STEEL CORP",
-          "delta_shares": -500
+          "code": "7267 JP",
+          "name": "HONDA MOTOR CO LTD",
+          "delta_shares": -300
         },
         {
           "code": "4689 JP",
           "name": "Z HOLDINGS CORP",
-          "delta_shares": -500
-        },
-        {
-          "code": "9984 JP",
-          "name": "SOFTBANK GROUP CORP",
-          "delta_shares": -400
-        },
-        {
-          "code": "8801 JP",
-          "name": "MITSUI FUDOSAN CO LTD",
-          "delta_shares": -400
-        },
-        {
-          "code": "5802 JP",
-          "name": "SUMITOMO ELECTRIC INDUSTRIES",
-          "delta_shares": -400
-        },
-        {
-          "code": "6752 JP",
-          "name": "PANASONIC HOLDINGS CORP",
-          "delta_shares": -400
-        },
-        {
-          "code": "7269 JP",
-          "name": "SUZUKI MOTOR CORP",
-          "delta_shares": -400
-        },
-        {
-          "code": "8411 JP",
-          "name": "MIZUHO FINANCIAL GROUP INC",
-          "delta_shares": 400
-        },
-        {
-          "code": "8604 JP",
-          "name": "NOMURA HOLDINGS INC",
           "delta_shares": -300
         },
         {
-          "code": "4755 JP",
-          "name": "Rakuten Group Inc",
-          "delta_shares": -300
-        },
-        {
-          "code": "8035 JP",
-          "name": "TOKYO ELECTRON LTD",
-          "delta_shares": -300
-        },
-        {
-          "code": "7011 JP",
-          "name": "MITSUBISHI HEAVY INDUSTRIES",
-          "delta_shares": -300
-        },
-        {
-          "code": "7182 JP",
-          "name": "JAPAN POST BANK CO LTD",
-          "delta_shares": -300
-        },
-        {
-          "code": "6503 JP",
-          "name": "MITSUBISHI ELECTRIC CORP",
+          "code": "6501 JP",
+          "name": "HITACHI LTD",
           "delta_shares": -300
         },
         {
           "code": "8058 JP",
           "name": "MITSUBISHI CORP",
-          "delta_shares": -300
+          "delta_shares": -200
         },
         {
-          "code": "4543 JP",
-          "name": "TERUMO CORP",
-          "delta_shares": -300
+          "code": "9984 JP",
+          "name": "SOFTBANK GROUP CORP",
+          "delta_shares": -200
+        },
+        {
+          "code": "5401 JP",
+          "name": "NIPPON STEEL CORP",
+          "delta_shares": -200
+        },
+        {
+          "code": "7182 JP",
+          "name": "JAPAN POST BANK CO LTD",
+          "delta_shares": -200
+        },
+        {
+          "code": "5802 JP",
+          "name": "SUMITOMO ELECTRIC INDUSTRIES",
+          "delta_shares": -200
         },
         {
           "code": "8308 JP",
           "name": "RESONA HOLDINGS INC",
-          "delta_shares": -300
+          "delta_shares": -200
+        },
+        {
+          "code": "6752 JP",
+          "name": "PANASONIC HOLDINGS CORP",
+          "delta_shares": -200
         },
         {
           "code": "8031 JP",
           "name": "MITSUI & CO LTD",
-          "delta_shares": -300
-        },
-        {
-          "code": "8053 JP",
-          "name": "SUMITOMO CORP",
-          "delta_shares": -300
-        },
-        {
-          "code": "7974 JP",
-          "name": "NINTENDO CO LTD",
-          "delta_shares": 300
-        },
-        {
-          "code": "6702 JP",
-          "name": "FUJITSU LIMITED",
           "delta_shares": -200
         },
         {
-          "code": "4063 JP",
-          "name": "SHIN-ETSU CHEMICAL CO LTD",
+          "code": "7269 JP",
+          "name": "SUZUKI MOTOR CORP",
           "delta_shares": -200
         },
         {
-          "code": "4452 JP",
-          "name": "KAO CORP",
+          "code": "8801 JP",
+          "name": "MITSUI FUDOSAN CO LTD",
           "delta_shares": -200
         },
         {
-          "code": "285A JP",
-          "name": "KIOXIA HOLDINGS CORP",
-          "delta_shares": -200
-        },
-        {
-          "code": "1605 JP",
-          "name": "INPEX CORP",
-          "delta_shares": -200
-        },
-        {
-          "code": "6326 JP",
-          "name": "KUBOTA CORP",
-          "delta_shares": -200
-        },
-        {
-          "code": "4503 JP",
-          "name": "ASTELLAS PHARMA INC",
-          "delta_shares": -200
-        },
-        {
-          "code": "2802 JP",
-          "name": "AJINOMOTO CO INC",
-          "delta_shares": -200
-        },
-        {
-          "code": "4568 JP",
-          "name": "DAIICHI SANKYO CO LTD",
-          "delta_shares": -200
-        },
-        {
-          "code": "7013 JP",
-          "name": "IHI CORP",
-          "delta_shares": -200
-        },
-        {
-          "code": "6723 JP",
-          "name": "RENESAS ELECTRONICS CORP",
-          "delta_shares": -200
-        },
-        {
-          "code": "5803 JP",
-          "name": "FUJIKURA LTD",
-          "delta_shares": -200
-        },
-        {
-          "code": "8725 JP",
-          "name": "MS&AD INSURANCE GROUP HOLDIN",
-          "delta_shares": -200
-        },
-        {
-          "code": "4901 JP",
-          "name": "FUJIFILM HOLDINGS CORP",
-          "delta_shares": -200
-        },
-        {
-          "code": "6367 JP",
-          "name": "DAIKIN INDUSTRIES LTD",
-          "delta_shares": 200
-        },
-        {
-          "code": "8697 JP",
-          "name": "JAPAN EXCHANGE GROUP INC",
-          "delta_shares": -200
-        },
-        {
-          "code": "3407 JP",
-          "name": "ASAHI KASEI CORP",
-          "delta_shares": -200
-        },
-        {
-          "code": "9022 JP",
-          "name": "CENTRAL JAPAN RAILWAY CO",
-          "delta_shares": -200
-        },
-        {
-          "code": "6098 JP",
-          "name": "RECRUIT HOLDINGS CO LTD",
-          "delta_shares": -200
-        },
-        {
-          "code": "6981 JP",
-          "name": "MURATA MANUFACTURING CO LTD",
-          "delta_shares": -200
-        },
-        {
-          "code": "8136 JP",
-          "name": "SANRIO CO LTD",
-          "delta_shares": -200
-        },
-        {
-          "code": "4502 JP",
-          "name": "TAKEDA PHARMACEUTICAL CO LTD",
-          "delta_shares": -200
-        },
-        {
-          "code": "8830 JP",
-          "name": "SUMITOMO REALTY & DEVELOPMEN",
-          "delta_shares": -200
-        },
-        {
-          "code": "5020 JP",
-          "name": "ENEOS HOLDINGS INC",
-          "delta_shares": -200
-        },
-        {
-          "code": "8750 JP",
-          "name": "DAI-ICHI LIFE HOLDINGS INC",
-          "delta_shares": -200
-        },
-        {
-          "code": "7453 JP",
-          "name": "RYOHIN KEIKAKU CO LTD",
-          "delta_shares": -100
-        },
-        {
-          "code": "7733 JP",
-          "name": "OLYMPUS CORP",
-          "delta_shares": -100
-        },
-        {
-          "code": "8331 JP",
-          "name": "CHIBA BANK LTD/THE",
-          "delta_shares": -100
-        },
-        {
-          "code": "7936 JP",
-          "name": "ASICS CORP",
-          "delta_shares": -100
-        },
-        {
-          "code": "3382 JP",
-          "name": "SEVEN & I HOLDINGS CO LTD",
-          "delta_shares": -100
-        },
-        {
-          "code": "4091 JP",
-          "name": "NIPPON SANSO HOLDINGS CORP",
-          "delta_shares": -100
-        },
-        {
-          "code": "6361 JP",
-          "name": "EBARA CORP",
-          "delta_shares": -100
-        },
-        {
-          "code": "8473 JP",
-          "name": "SBI HOLDINGS INC",
-          "delta_shares": -100
-        },
-        {
-          "code": "9020 JP",
-          "name": "EAST JAPAN RAILWAY CO",
-          "delta_shares": -100
-        },
-        {
-          "code": "9697 JP",
-          "name": "CAPCOM CO LTD",
-          "delta_shares": -100
-        },
-        {
-          "code": "5016 JP",
-          "name": "JX ADVANCED METALS CORP",
-          "delta_shares": -100
-        },
-        {
-          "code": "8591 JP",
-          "name": "ORIX CORP",
-          "delta_shares": -100
-        },
-        {
-          "code": "9104 JP",
-          "name": "MITSUI OSK LINES LTD",
+          "code": "6762 JP",
+          "name": "TDK CORP",
           "delta_shares": -100
         },
         {
@@ -2643,33 +2387,28 @@
           "delta_shares": -100
         },
         {
-          "code": "9532 JP",
-          "name": "OSAKA GAS CO LTD",
+          "code": "6503 JP",
+          "name": "MITSUBISHI ELECTRIC CORP",
           "delta_shares": -100
         },
         {
-          "code": "9502 JP",
-          "name": "CHUBU ELECTRIC POWER CO INC",
+          "code": "8053 JP",
+          "name": "SUMITOMO CORP",
           "delta_shares": -100
         },
         {
-          "code": "8002 JP",
-          "name": "MARUBENI CORP",
+          "code": "5020 JP",
+          "name": "ENEOS HOLDINGS INC",
           "delta_shares": -100
         },
         {
-          "code": "5108 JP",
-          "name": "BRIDGESTONE CORP",
+          "code": "8591 JP",
+          "name": "ORIX CORP",
           "delta_shares": -100
         },
         {
-          "code": "6971 JP",
-          "name": "KYOCERA CORP",
-          "delta_shares": -100
-        },
-        {
-          "code": "8015 JP",
-          "name": "TOYOTA TSUSHO CORP",
+          "code": "9020 JP",
+          "name": "EAST JAPAN RAILWAY CO",
           "delta_shares": -100
         },
         {
@@ -2678,58 +2417,83 @@
           "delta_shares": -100
         },
         {
-          "code": "4661 JP",
-          "name": "ORIENTAL LAND CO LTD",
+          "code": "8604 JP",
+          "name": "NOMURA HOLDINGS INC",
           "delta_shares": -100
         },
         {
-          "code": "6954 JP",
-          "name": "FANUC CORP",
+          "code": "8725 JP",
+          "name": "MS&AD INSURANCE GROUP HOLDIN",
           "delta_shares": -100
         },
         {
-          "code": "8795 JP",
-          "name": "T&D HOLDINGS INC",
+          "code": "4543 JP",
+          "name": "TERUMO CORP",
           "delta_shares": -100
         },
         {
-          "code": "4507 JP",
-          "name": "SHIONOGI & CO LTD",
+          "code": "4502 JP",
+          "name": "TAKEDA PHARMACEUTICAL CO LTD",
           "delta_shares": -100
         },
         {
-          "code": "5801 JP",
-          "name": "FURUKAWA ELECTRIC CO LTD",
+          "code": "7011 JP",
+          "name": "MITSUBISHI HEAVY INDUSTRIES",
           "delta_shares": -100
         },
         {
-          "code": "7832 JP",
-          "name": "BANDAI NAMCO HOLDINGS INC",
+          "code": "8331 JP",
+          "name": "CHIBA BANK LTD/THE",
           "delta_shares": -100
         },
         {
-          "code": "4519 JP",
-          "name": "CHUGAI PHARMACEUTICAL CO LTD",
+          "code": "4063 JP",
+          "name": "SHIN-ETSU CHEMICAL CO LTD",
           "delta_shares": -100
         },
         {
-          "code": "6861 JP",
-          "name": "KEYENCE CORP",
+          "code": "2802 JP",
+          "name": "AJINOMOTO CO INC",
           "delta_shares": -100
         },
         {
-          "code": "4684 JP",
-          "name": "OBIC CO LTD",
+          "code": "4568 JP",
+          "name": "DAIICHI SANKYO CO LTD",
           "delta_shares": -100
         },
         {
-          "code": "6701 JP",
-          "name": "NEC CORP",
+          "code": "6981 JP",
+          "name": "MURATA MANUFACTURING CO LTD",
           "delta_shares": -100
         },
         {
-          "code": "6762 JP",
-          "name": "TDK CORP",
+          "code": "3407 JP",
+          "name": "ASAHI KASEI CORP",
+          "delta_shares": -100
+        },
+        {
+          "code": "6857 JP",
+          "name": "ADVANTEST CORP",
+          "delta_shares": -100
+        },
+        {
+          "code": "8136 JP",
+          "name": "SANRIO CO LTD",
+          "delta_shares": -100
+        },
+        {
+          "code": "8411 JP",
+          "name": "MIZUHO FINANCIAL GROUP INC",
+          "delta_shares": -100
+        },
+        {
+          "code": "8750 JP",
+          "name": "DAI-ICHI LIFE HOLDINGS INC",
+          "delta_shares": -100
+        },
+        {
+          "code": "4755 JP",
+          "name": "Rakuten Group Inc",
           "delta_shares": -100
         },
         {
@@ -2738,13 +2502,123 @@
           "delta_shares": -100
         },
         {
-          "code": "6857 JP",
-          "name": "ADVANTEST CORP",
-          "delta_shares": 100
+          "code": "4452 JP",
+          "name": "KAO CORP",
+          "delta_shares": -100
         },
         {
-          "code": "1925 JP",
-          "name": "DAIWA HOUSE INDUSTRY CO LTD",
+          "code": "285A JP",
+          "name": "KIOXIA HOLDINGS CORP",
+          "delta_shares": -100
+        },
+        {
+          "code": "4901 JP",
+          "name": "FUJIFILM HOLDINGS CORP",
+          "delta_shares": -100
+        },
+        {
+          "code": "5016 JP",
+          "name": "JX ADVANCED METALS CORP",
+          "delta_shares": -100
+        },
+        {
+          "code": "6861 JP",
+          "name": "KEYENCE CORP",
+          "delta_shares": -100
+        },
+        {
+          "code": "7974 JP",
+          "name": "NINTENDO CO LTD",
+          "delta_shares": -100
+        },
+        {
+          "code": "8830 JP",
+          "name": "SUMITOMO REALTY & DEVELOPMEN",
+          "delta_shares": -100
+        },
+        {
+          "code": "6723 JP",
+          "name": "RENESAS ELECTRONICS CORP",
+          "delta_shares": -100
+        },
+        {
+          "code": "7013 JP",
+          "name": "IHI CORP",
+          "delta_shares": -100
+        },
+        {
+          "code": "9022 JP",
+          "name": "CENTRAL JAPAN RAILWAY CO",
+          "delta_shares": -100
+        },
+        {
+          "code": "7733 JP",
+          "name": "OLYMPUS CORP",
+          "delta_shares": -100
+        },
+        {
+          "code": "1605 JP",
+          "name": "INPEX CORP",
+          "delta_shares": -100
+        },
+        {
+          "code": "6326 JP",
+          "name": "KUBOTA CORP",
+          "delta_shares": -100
+        },
+        {
+          "code": "6702 JP",
+          "name": "FUJITSU LIMITED",
+          "delta_shares": -100
+        },
+        {
+          "code": "8015 JP",
+          "name": "TOYOTA TSUSHO CORP",
+          "delta_shares": -100
+        },
+        {
+          "code": "5803 JP",
+          "name": "FUJIKURA LTD",
+          "delta_shares": -100
+        },
+        {
+          "code": "7936 JP",
+          "name": "ASICS CORP",
+          "delta_shares": -100
+        },
+        {
+          "code": "8697 JP",
+          "name": "JAPAN EXCHANGE GROUP INC",
+          "delta_shares": -100
+        },
+        {
+          "code": "4503 JP",
+          "name": "ASTELLAS PHARMA INC",
+          "delta_shares": -100
+        },
+        {
+          "code": "8473 JP",
+          "name": "SBI HOLDINGS INC",
+          "delta_shares": -100
+        },
+        {
+          "code": "6098 JP",
+          "name": "RECRUIT HOLDINGS CO LTD",
+          "delta_shares": -100
+        },
+        {
+          "code": "6954 JP",
+          "name": "FANUC CORP",
+          "delta_shares": -100
+        },
+        {
+          "code": "8035 JP",
+          "name": "TOKYO ELECTRON LTD",
+          "delta_shares": -100
+        },
+        {
+          "code": "8795 JP",
+          "name": "T&D HOLDINGS INC",
           "delta_shares": -100
         }
       ],
@@ -2752,18 +2626,20 @@
       "buy": 0,
       "sell": 0,
       "changed": 0,
-      "flow": []
+      "flow": [],
+      "last_change_date": "2026-12-15"
     },
     "00422A": {
       "name": "主動摩根歐洲鑫收",
       "issuer": "摩根",
       "holdings": 210,
       "data_date": "2026-12-15",
-      "advanced": true,
-      "reason": "ok",
+      "advanced": false,
+      "reason": "not_updated",
       "fetched": true,
       "first_seen": "2026-12-10",
       "anomaly": null,
+      "last_change_date": "2026-12-15",
       "flow_from": "2026-12-14",
       "flow_to": "2026-12-15",
       "price_date": "20261215",
@@ -2793,7 +2669,142 @@
       "buy": 0,
       "sell": 0,
       "changed": 0,
-      "flow": [],
+      "flow": []
+    },
+    "00400A": {
+      "name": "主動國泰動能高息",
+      "issuer": "國泰",
+      "holdings": 53,
+      "data_date": "2026-12-15",
+      "advanced": true,
+      "reason": "ok",
+      "fetched": true,
+      "first_seen": "2026-09-29",
+      "anomaly": null,
+      "flow_from": "2026-12-09",
+      "flow_to": "2026-12-15",
+      "price_date": "20261215",
+      "no_price": [],
+      "scale_pct": null,
+      "buy": 991854100.0,
+      "sell": -2936780100.0,
+      "changed": 19,
+      "flow": [
+        {
+          "code": "2330",
+          "name": "台積電",
+          "delta_shares": -263000,
+          "amount": -526000000.0
+        },
+        {
+          "code": "2308",
+          "name": "台達電",
+          "delta_shares": -447000,
+          "amount": -410793000.0
+        },
+        {
+          "code": "6488",
+          "name": "環球晶",
+          "delta_shares": -645000,
+          "amount": -305085000.0
+        },
+        {
+          "code": "6278",
+          "name": "台表科",
+          "delta_shares": -1916000,
+          "amount": -301770000.0
+        },
+        {
+          "code": "6147",
+          "name": "頎邦",
+          "delta_shares": 2322000,
+          "amount": 277479000.0
+        },
+        {
+          "code": "2891",
+          "name": "中信金",
+          "delta_shares": -4897000,
+          "amount": -270804100.0
+        },
+        {
+          "code": "5347",
+          "name": "世界先進",
+          "delta_shares": 2284000,
+          "amount": 242104000.0
+        },
+        {
+          "code": "1303",
+          "name": "南亞",
+          "delta_shares": -1276000,
+          "amount": -237974000.0
+        },
+        {
+          "code": "6223",
+          "name": "旺矽",
+          "delta_shares": -63000,
+          "amount": -233100000.0
+        },
+        {
+          "code": "2890",
+          "name": "永豐金",
+          "delta_shares": 5484000,
+          "amount": 195504600.0
+        },
+        {
+          "code": "2360",
+          "name": "致茂",
+          "delta_shares": -200000,
+          "amount": -188200000.0
+        },
+        {
+          "code": "7769",
+          "name": "鴻  勁",
+          "delta_shares": -69000,
+          "amount": -178365000.0
+        },
+        {
+          "code": "6805",
+          "name": "富世達",
+          "delta_shares": -124000,
+          "amount": -158100000.0
+        },
+        {
+          "code": "3443",
+          "name": "創意",
+          "delta_shares": 21000,
+          "amount": 126105000.0
+        },
+        {
+          "code": "6257",
+          "name": "Sigurd Microelectronics",
+          "delta_shares": 881000,
+          "amount": 110565500.0
+        },
+        {
+          "code": "4958",
+          "name": "臻鼎-KY",
+          "delta_shares": -257000,
+          "amount": -69261500.0
+        },
+        {
+          "code": "3167",
+          "name": "大  量",
+          "delta_shares": -115000,
+          "amount": -57327500.0
+        },
+        {
+          "code": "5536",
+          "name": "聖暉*",
+          "delta_shares": 62000,
+          "amount": 39308000.0
+        },
+        {
+          "code": "5434",
+          "name": "崇越",
+          "delta_shares": 2000,
+          "amount": 788000.0
+        }
+      ],
       "last_change_date": "2026-12-15"
     },
     "00404A": {
@@ -2801,8 +2812,8 @@
       "issuer": "聯博",
       "holdings": 50,
       "data_date": "2026-12-15",
-      "advanced": true,
-      "reason": "ok",
+      "advanced": false,
+      "reason": "not_updated",
       "fetched": true,
       "first_seen": "2026-09-29",
       "anomaly": null,
@@ -2829,8 +2840,8 @@
       "issuer": "玉山",
       "holdings": 28,
       "data_date": "2026-12-15",
-      "advanced": true,
-      "reason": "ok",
+      "advanced": false,
+      "reason": "not_updated",
       "fetched": true,
       "first_seen": "2026-11-12",
       "anomaly": null,
@@ -2857,11 +2868,12 @@
       "issuer": "野村",
       "holdings": 27,
       "data_date": "2026-12-15",
-      "advanced": true,
-      "reason": "ok",
+      "advanced": false,
+      "reason": "not_updated",
       "fetched": true,
       "first_seen": "2026-11-23",
       "anomaly": null,
+      "last_change_date": "2026-12-15",
       "flow_from": "2026-12-14",
       "flow_to": "2026-12-15",
       "price_date": "20261215",
@@ -2895,16 +2907,15 @@
           "delta_shares": -1000,
           "amount": -3355000.0
         }
-      ],
-      "last_change_date": "2026-12-15"
+      ]
     },
     "00999A": {
       "name": "主動野村臺灣高息",
       "issuer": "野村",
       "holdings": 59,
       "data_date": "2026-12-15",
-      "advanced": true,
-      "reason": "ok",
+      "advanced": false,
+      "reason": "not_updated",
       "fetched": true,
       "first_seen": "2026-09-29",
       "anomaly": null,
@@ -2967,8 +2978,8 @@
       "issuer": "施羅德",
       "holdings": 34,
       "data_date": "2026-12-15",
-      "advanced": true,
-      "reason": "ok",
+      "advanced": false,
+      "reason": "not_updated",
       "fetched": true,
       "first_seen": "2026-12-02",
       "anomaly": null,
@@ -3006,68 +3017,29 @@
       "non_equity_changes": {
         "format": "non-equity-changes/v2",
         "code": "00986D",
-        "to": "2026-12-14",
+        "to": "2026-12-15",
         "source": {
-          "url": "https://www.fhtrust.com.tw/api/assetsExcel/ETF25/20261214",
-          "sha256": "155a8e2afb664c9909ceb18bc15825037c1ed02bcd2ddf4e70ad9436038e2b1a"
+          "url": "https://www.fhtrust.com.tw/api/assetsExcel/ETF25/20261215",
+          "sha256": "229134fa1f20f5fb071dc596fcdbef354f79db5a4422288de90e617eed9dd002"
         },
         "status": "compared",
-        "from": "2026-12-11",
+        "from": "2026-12-14",
         "futures": [
-          {
-            "code": "TY202703",
-            "name": "202703 美國十年期公債",
-            "before": 40,
-            "after": 30,
-            "delta": -10
-          },
           {
             "code": "US202703",
             "name": "202703 美國三十年期政府公債",
-            "before": 90,
-            "after": 80,
-            "delta": -10
+            "before": 80,
+            "after": 100,
+            "delta": 20
           }
         ],
         "bonds": [
           {
-            "code": "US29250NBZ78",
-            "name": "ENBCN 6.7 11/15/53",
-            "before": 2300000,
-            "after": 0,
-            "delta": -2300000,
-            "currency": "USD"
-          },
-          {
-            "code": "US345370CX67",
-            "name": "F 9 5/8 04/22/30",
-            "before": 3500000,
-            "after": 3900000,
-            "delta": 400000,
-            "currency": "USD"
-          },
-          {
-            "code": "US682680BN20",
-            "name": "OKE 6 5/8 09/01/53",
-            "before": 500000,
-            "after": 2800000,
-            "delta": 2300000,
-            "currency": "USD"
-          },
-          {
-            "code": "US71654QDP46",
-            "name": "PEMEX 10 02/07/33",
-            "before": 2000000,
-            "after": 2700000,
-            "delta": 700000,
-            "currency": "USD"
-          },
-          {
-            "code": "USU8035UAD47",
-            "name": "SASOL 8 3/4 04/10/33",
+            "code": "US279158AS81",
+            "name": "ECOPET 8 7/8 01/13/33",
             "before": 1200000,
-            "after": 0,
-            "delta": -1200000,
+            "after": 200000,
+            "delta": -1000000,
             "currency": "USD"
           }
         ],

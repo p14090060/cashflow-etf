@@ -1,11 +1,12 @@
 {
   "_meta": {
     "last_updated": "2026-12-16",
-    "sources": "TWSE ETFortune → TWSE per-ETF → MOPS 分配收益公告 → 第三方預估：Yahoo股市",
+    "sources": "TWSE ETFortune → TWSE per-ETF → MOPS 分配收益公告 → 第三方預估：MoneyDJ → 第三方預估：Yahoo股市",
     "source_url": "https://www.twse.com.tw/rwd/zh/ETFortune/dividendList",
     "source_urls": [
       "https://www.twse.com.tw/rwd/zh/ETFortune/dividendList",
       "https://mopsov.twse.com.tw/mops/web/t108sb30",
+      "https://www.moneydj.com/etf/x/basic/basic0005.xdjhtm?etfid=<代號>.tw",
       "https://tw.stock.yahoo.com/quote/<代號>.TW|TWO/dividend"
     ],
     "license": "TWSE／MOPS 官方資料：政府開放資料 (data.gov.tw/license)；不適用於第三方預估金額",
@@ -16,6 +17,12 @@
         "MoneyDJ"
       ],
       "used": [
+        {
+          "page": "https://www.moneydj.com/etf/x/basic/basic0005.xdjhtm?etfid=<代號>.tw",
+          "terms": "https://www.moneydj.com/z/ABMoneydj/aboutTermsService.djhtm",
+          "authorization": "未取得",
+          "source": "MoneyDJ"
+        },
         {
           "page": "https://tw.stock.yahoo.com/quote/<代號>.TW|TWO/dividend",
           "terms": "https://legal.yahoo.com/tw/zh-hant/yahoo/terms/otos/index.html",
@@ -133,8 +140,8 @@
       ]
     },
     "estimate_round": {
-      "at": "2026-12-16T09:02:58+08:00",
-      "finished_at": "2026-12-16T09:03:00+08:00",
+      "at": "2026-12-16T13:16:24+08:00",
+      "finished_at": "2026-12-16T13:16:27+08:00",
       "sources_enabled": [
         "Yahoo股市",
         "MoneyDJ"
@@ -149,7 +156,7 @@
           "ex_dividend_date": "2027-01-04",
           "results": [
             "Yahoo股市:found",
-            "MoneyDJ:absent"
+            "MoneyDJ:found"
           ]
         }
       ],
@@ -381,10 +388,10 @@
       "pay_date": "2027-01-28",
       "amount_source": "第三方預估",
       "estimate_check": {
-        "last_attempt": "2026-12-16T09:03:00+08:00",
-        "attempts": 2,
+        "last_attempt": "2026-12-16T13:16:27+08:00",
+        "attempts": 3,
         "last_result": "found",
-        "last_success": "2026-12-16T09:03:00+08:00"
+        "last_success": "2026-12-16T13:16:27+08:00"
       },
       "amount_period": "2027-01-04",
       "amount_state": "estimate",
@@ -392,15 +399,30 @@
         "code": "00406A",
         "ex_dividend_date": "2027-01-04",
         "value": 0.138,
-        "expires_at": "2026-12-19T09:02:58+08:00",
+        "expires_at": "2026-12-19T13:16:24+08:00",
         "evidence": [
+          {
+            "source": "MoneyDJ",
+            "url": "https://www.moneydj.com/etf/x/basic/basic0005.xdjhtm?etfid=00406A.tw",
+            "source_term": "配息總額",
+            "value": 0.138,
+            "checked_at": "2026-12-16T13:16:26+08:00",
+            "sha256": "130c3f83741955b403dc4b07b01b553c69833ed09083b6f22121bc3daae6b6fe",
+            "record": {
+              "code": "00406A",
+              "base_date": "2026/12/31",
+              "ex_date": "2027-01-04",
+              "currency": "台幣",
+              "amount": "0.138000"
+            }
+          },
           {
             "source": "Yahoo股市",
             "url": "https://tw.stock.yahoo.com/quote/00406A.TW/dividend",
             "source_term": "現金股利",
             "value": 0.138,
-            "checked_at": "2026-12-16T09:02:58+08:00",
-            "sha256": "55ff9941e85b8688b1382e19a7e27bceb4e2edb689504e43feb2ecbe601f3ffe",
+            "checked_at": "2026-12-16T13:16:24+08:00",
+            "sha256": "746bb82791afd6c3dafdfa44633332e82f86bec65bc929066e48a64714dd536d",
             "record": {
               "symbol": "00406A",
               "recordType": "SUB",

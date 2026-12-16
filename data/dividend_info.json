@@ -1779,8 +1779,8 @@
         "periods": [
           {
             "valuation_date": "2026-11-30",
-            "status": "estimate",
-            "reason": null,
+            "status": "unknown",
+            "reason": "correction",
             "no_pay": null,
             "estimate": {
               "stage": "estimate",
@@ -1805,7 +1805,12 @@
             },
             "actual": null,
             "conflicts": [],
-            "correction": null
+            "correction": {
+              "url": "https://www.twse.com.tw/zh/ETFortune/announcement?company=A00008&date=20261214&seq=2&fund=009803&type=distribution",
+              "sha256": "171c3e92fe58a06a3da878ddae726e7883f28f682359418170f592d7b62739e8",
+              "announced_date": "2026-12-14",
+              "subject": "更正組成占比_公告玉山臺灣市值動能50ETF證券投資信託基金(本基金之配息來源可能為收益平準金)(以下簡稱本基金)115年11月30日收益分配決定做成日每受益權單位實際配發金額。"
+            }
           }
         ],
         "unlinked": []
