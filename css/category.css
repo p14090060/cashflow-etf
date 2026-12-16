@@ -216,10 +216,12 @@ body.gs-ckm .cat-foot { display: none; }
 #toolRank { background: #1F262F; border-color: #363C46; }
 #toolDiv  { background: #2D2409; border-color: #77653E; }
 #toolFlow { background: #1C2821; border-color: #586E63; }
+#toolNhi  { background: #2A0F1F; border-color: rgba(236,72,153,.45); }   /* PO 2026-12-16：與首頁二代健保入口（.he-nhi）同色 */
 :root[data-theme="light"] #toolRank { background: #EAF2FF; border-color: #C9DDFB; }
 :root[data-theme="light"] #toolDiv  { background: #FFF0CF; border-color: #EED9A6; }
 :root[data-theme="light"] #toolFlow { background: #E5F5EB; border-color: #BFE3CC; }
-#toolRank:active, #toolDiv:active, #toolFlow:active { filter: brightness(.96); }
+:root[data-theme="light"] #toolNhi  { background: #FDECF4; border-color: #F5BAD5; }
+#toolRank:active, #toolDiv:active, #toolFlow:active, #toolNhi:active { filter: brightness(.96); }
 .tool-card .tc-ic { font-size: 28px; line-height: 1; flex-shrink: 0; width: 34px; text-align: center; }
 .tool-card .tc-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .tool-card .tc-text b { font-size: 18px; }
