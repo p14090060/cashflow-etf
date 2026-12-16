@@ -4216,26 +4216,6 @@
   },
   "calendar": [
     {
-      "iso_date": "2026-12-16",
-      "mon": "12月",
-      "day": "16",
-      "code": "00919",
-      "name": "群益台灣精選高息",
-      "amt": 1.1,
-      "soon": true,
-      "source": "yfinance"
-    },
-    {
-      "iso_date": "2026-12-16",
-      "mon": "12月",
-      "day": "16",
-      "code": "00981A",
-      "name": "統一台股增長",
-      "amt": 0.63,
-      "soon": true,
-      "source": "yfinance"
-    },
-    {
       "iso_date": "2026-12-18",
       "mon": "12月",
       "day": "18",
@@ -4312,6 +4292,26 @@
       "code": "00713",
       "name": "台灣高息低波",
       "amt": 1.25,
+      "soon": false,
+      "source": "yfinance"
+    },
+    {
+      "iso_date": "2027-03-16",
+      "mon": "3月",
+      "day": "16",
+      "code": "00919",
+      "name": "群益台灣精選高息",
+      "amt": 1.1,
+      "soon": false,
+      "source": "yfinance"
+    },
+    {
+      "iso_date": "2027-03-16",
+      "mon": "3月",
+      "day": "16",
+      "code": "00981A",
+      "name": "統一台股增長",
+      "amt": 0.63,
       "soon": false,
       "source": "yfinance"
     }
