@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updated": "2026-12-16T03:42:18+08:00",
+  "updated": "2026-12-16T19:50:17+08:00",
   "rule": {
     "threshold_twd": 20000,
     "rate_pct": "2.11",
@@ -363,7 +363,13 @@
         "checked_at": "2026-12-15T10:42:21+08:00"
       },
       "name": "元大富櫃50",
-      "class": "unknown"
+      "class": "domestic",
+      "category": "國內成分股ETF",
+      "category_source": {
+        "url": "https://info.tpex.org.tw/api/etfFilter?assetType=domestic",
+        "sha256": "416395e5654bde5efd00644d58685acc973decbc8aec8bca8b79fb945ff6cea9",
+        "checked_at": "2026-12-16T19:50:17+08:00"
+      }
     },
     "006203": {
       "period": {
@@ -984,7 +990,13 @@
         "checked_at": "2026-12-15T10:42:21+08:00"
       },
       "name": "凱基IG精選15+",
-      "class": "unknown"
+      "class": "unknown",
+      "category": "債券及固定收益ETF",
+      "category_source": {
+        "url": "https://info.tpex.org.tw/api/etfFilter?assetType=bond",
+        "sha256": "aa06d6c6596ad809f22ac207dd35c5607b3f1b437d883aaff1a526cddd3d793e",
+        "checked_at": "2026-12-16T19:50:17+08:00"
+      }
     },
     "00850": {
       "period": {
@@ -1077,7 +1089,13 @@
         "checked_at": "2026-12-15T10:42:21+08:00"
       },
       "name": "永豐美國500大",
-      "class": "unknown"
+      "class": "overseas",
+      "category": "國外成分股ETF",
+      "category_source": {
+        "url": "https://info.tpex.org.tw/api/etfFilter?assetType=foreign",
+        "sha256": "ff913bc8a49270577902e177a99f1ac90b9847a57ccef2d2d3d6d8e98c302407",
+        "checked_at": "2026-12-16T19:50:17+08:00"
+      }
     },
     "00878": {
       "period": {
@@ -1203,7 +1221,13 @@
         "checked_at": "2026-12-15T10:42:21+08:00"
       },
       "name": "永豐台灣ESG",
-      "class": "unknown"
+      "class": "domestic",
+      "category": "國內成分股ETF",
+      "category_source": {
+        "url": "https://info.tpex.org.tw/api/etfFilter?assetType=domestic",
+        "sha256": "416395e5654bde5efd00644d58685acc973decbc8aec8bca8b79fb945ff6cea9",
+        "checked_at": "2026-12-16T19:50:17+08:00"
+      }
     },
     "00891": {
       "period": {
@@ -1735,13 +1759,13 @@
     },
     "00918": {
       "period": {
-        "amount": "1.75",
+        "amount": "1.55",
         "dividend_pct": "0.00",
         "interest_pct": "0.00",
-        "ex_dividend_date": "2026-09-18",
-        "pay_date": "2026-10-15",
-        "announced_date": "2026-09-16",
-        "date1": 20260916,
+        "ex_dividend_date": "2026-12-18",
+        "pay_date": "2027-01-13",
+        "announced_date": "2026-12-16",
+        "date1": 20261216,
         "seq": 1,
         "url": "https://mopsov.twse.com.tw/mops/web/ajax_t108sb19",
         "request_params": {
@@ -1751,11 +1775,11 @@
           "TYPEK": "pub",
           "SKIND": "F",
           "COMP": "A00049",
-          "DATE1": "20260916",
+          "DATE1": "20261216",
           "SEQ_NO": "1"
         },
-        "sha256": "68196dd2868dca853491d9b19d3a7e0866141bce5f8105bf0eae27b82c48ebef",
-        "checked_at": "2026-12-15T10:42:21+08:00"
+        "sha256": "5641c67c9d70fede0f13c407e96af0041f709998c208df3f7e4d86fa11ace2d4",
+        "checked_at": "2026-12-16T19:50:17+08:00"
       },
       "category": "台股ETF",
       "category_source": {
@@ -1989,7 +2013,13 @@
         "checked_at": "2026-12-15T10:42:21+08:00"
       },
       "name": "中信上櫃ESG 30",
-      "class": "unknown"
+      "class": "domestic",
+      "category": "國內成分股ETF",
+      "category_source": {
+        "url": "https://info.tpex.org.tw/api/etfFilter?assetType=domestic",
+        "sha256": "416395e5654bde5efd00644d58685acc973decbc8aec8bca8b79fb945ff6cea9",
+        "checked_at": "2026-12-16T19:50:17+08:00"
+      }
     },
     "00929": {
       "period": {
@@ -2544,7 +2574,13 @@
         "checked_at": "2026-12-15T10:42:21+08:00"
       },
       "name": "中信日本商社",
-      "class": "unknown"
+      "class": "overseas",
+      "category": "國外成分股ETF",
+      "category_source": {
+        "url": "https://info.tpex.org.tw/api/etfFilter?assetType=foreign",
+        "sha256": "ff913bc8a49270577902e177a99f1ac90b9847a57ccef2d2d3d6d8e98c302407",
+        "checked_at": "2026-12-16T19:50:17+08:00"
+      }
     },
     "00956": {
       "period": {
@@ -3000,7 +3036,13 @@
         "checked_at": "2026-12-15T10:42:21+08:00"
       },
       "name": "台新標普500",
-      "class": "unknown"
+      "class": "overseas",
+      "category": "國外成分股ETF",
+      "category_source": {
+        "url": "https://info.tpex.org.tw/api/etfFilter?assetType=foreign",
+        "sha256": "ff913bc8a49270577902e177a99f1ac90b9847a57ccef2d2d3d6d8e98c302407",
+        "checked_at": "2026-12-16T19:50:17+08:00"
+      }
     },
     "009807": {
       "period": {
@@ -3027,7 +3069,13 @@
         "checked_at": "2026-12-15T10:42:21+08:00"
       },
       "name": "台新標普科技精選",
-      "class": "unknown"
+      "class": "overseas",
+      "category": "國外成分股ETF",
+      "category_source": {
+        "url": "https://info.tpex.org.tw/api/etfFilter?assetType=foreign",
+        "sha256": "ff913bc8a49270577902e177a99f1ac90b9847a57ccef2d2d3d6d8e98c302407",
+        "checked_at": "2026-12-16T19:50:17+08:00"
+      }
     },
     "009808": {
       "period": {
@@ -3153,7 +3201,13 @@
         "checked_at": "2026-12-15T10:42:21+08:00"
       },
       "name": "主動聯博投等入息",
-      "class": "unknown"
+      "class": "unknown",
+      "category": "債券及固定收益ETF",
+      "category_source": {
+        "url": "https://info.tpex.org.tw/api/etfFilter?assetType=bond",
+        "sha256": "aa06d6c6596ad809f22ac207dd35c5607b3f1b437d883aaff1a526cddd3d793e",
+        "checked_at": "2026-12-16T19:50:17+08:00"
+      }
     },
     "009814": {
       "period": {
@@ -3180,7 +3234,13 @@
         "checked_at": "2026-12-15T10:42:21+08:00"
       },
       "name": "富邦標普500",
-      "class": "unknown"
+      "class": "overseas",
+      "category": "國外成分股ETF",
+      "category_source": {
+        "url": "https://info.tpex.org.tw/api/etfFilter?assetType=foreign",
+        "sha256": "ff913bc8a49270577902e177a99f1ac90b9847a57ccef2d2d3d6d8e98c302407",
+        "checked_at": "2026-12-16T19:50:17+08:00"
+      }
     },
     "00981A": {
       "period": {
@@ -3240,7 +3300,13 @@
         "checked_at": "2026-12-15T10:42:21+08:00"
       },
       "name": "群益S&P500",
-      "class": "unknown"
+      "class": "overseas",
+      "category": "國外成分股ETF",
+      "category_source": {
+        "url": "https://info.tpex.org.tw/api/etfFilter?assetType=foreign",
+        "sha256": "ff913bc8a49270577902e177a99f1ac90b9847a57ccef2d2d3d6d8e98c302407",
+        "checked_at": "2026-12-16T19:50:17+08:00"
+      }
     },
     "00982A": {
       "period": {
@@ -3465,7 +3531,13 @@
         "checked_at": "2026-12-15T10:42:21+08:00"
       },
       "name": "主動貝萊德優投等",
-      "class": "unknown"
+      "class": "unknown",
+      "category": "債券及固定收益ETF",
+      "category_source": {
+        "url": "https://info.tpex.org.tw/api/etfFilter?assetType=bond",
+        "sha256": "aa06d6c6596ad809f22ac207dd35c5607b3f1b437d883aaff1a526cddd3d793e",
+        "checked_at": "2026-12-16T19:50:17+08:00"
+      }
     },
     "00986D": {
       "period": {
@@ -3492,7 +3564,13 @@
         "checked_at": "2026-12-16T03:42:18+08:00"
       },
       "name": "主動復華金融債息",
-      "class": "unknown"
+      "class": "unknown",
+      "category": "債券及固定收益ETF",
+      "category_source": {
+        "url": "https://info.tpex.org.tw/api/etfFilter?assetType=bond",
+        "sha256": "aa06d6c6596ad809f22ac207dd35c5607b3f1b437d883aaff1a526cddd3d793e",
+        "checked_at": "2026-12-16T19:50:17+08:00"
+      }
     },
     "00991A": {
       "period": {
@@ -3717,7 +3795,13 @@
         "checked_at": "2026-12-16T03:42:18+08:00"
       },
       "name": "主動復華金融股息",
-      "class": "unknown"
+      "class": "overseas",
+      "category": "國外成分股ETF",
+      "category_source": {
+        "url": "https://info.tpex.org.tw/api/etfFilter?assetType=foreign",
+        "sha256": "ff913bc8a49270577902e177a99f1ac90b9847a57ccef2d2d3d6d8e98c302407",
+        "checked_at": "2026-12-16T19:50:17+08:00"
+      }
     },
     "00999A": {
       "period": {
