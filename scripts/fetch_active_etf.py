@@ -32,6 +32,7 @@ import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import cathay_xlsx  # 00400A：國泰 API 403 時讀 PO 下載的官網 Excel（data/manual_pcf）
 import mega_feed   # 00996A 交接檔 contract／驗證／交易日（只讀，不寫正式資料）
 from json_safe import DataInvalid, NON_EQUITY_FORMAT, NON_EQUITY_FUNDS, NON_EQUITY_SECTIONS, check_non_equity_status
 from json_safe import NE_POSITIONS_FORMAT, NE_CHANGES_FORMAT, NE_QTY, check_non_equity_positions, check_non_equity_changes
@@ -2038,6 +2039,28 @@ def parse_jpm_strict(ticker, raw, today=None):
 # ══════════════════════════════════════════════════════════════
 CATHAY_API   = "https://cwapi.cathaysite.com.tw/api/"
 CATHAY_FUNDS = {"00400A": ("EA", "主動國泰動能高息")}
+# 2026-12-11 起 cwapi 對 Actions／雲端一律 Akamai 403（真實瀏覽器從雲端開官網也被擋，不繞過）。
+# 備援：PO 從官網下載的「基金持股權重」Excel 放 data/manual_pcf/<代號>_<YYYY-MM-DD>.xlsx。
+# 只在 API 失敗時讀，且只採資料日晚於目前快照的檔——沒有新檔就照舊 fetched=false，告警不被蓋掉。
+CATHAY_MANUAL_DIR = ROOT / "data" / "manual_pcf"
+
+
+def _cathay_manual(ticker, name):
+    try:
+        cur = (((load_json(SNAPSHOT) or {}).get("etfs") or {}).get(ticker) or {}).get("data_date")
+        rec = cathay_xlsx.latest_newer(str(CATHAY_MANUAL_DIR), ticker, cur)
+    except Exception as e:                       # 備援本身壞掉不能拖垮其他投信
+        print(f"[國泰-Excel] {ticker} 備援讀取失敗：{type(e).__name__}: {e}")
+        return None
+    if rec is None:
+        print(f"[國泰-Excel] {ticker} 沒有資料日晚於 {cur} 的官網 Excel，不採用")
+        return None
+    holdings = _Holdings()
+    for c, h in rec["holdings"].items():
+        holdings[c] = h
+    print(f"[國泰-Excel] {ticker} {name}：{len(holdings)} 檔，資料日 {rec['data_date']}"
+          f"（官網 Excel，sha256 {rec['sha256'][:12]}…）")
+    return {"name": name, "issuer": "國泰", "data_date": rec["data_date"], "holdings": holdings}
 
 
 def _cathay_get(path, **params):
@@ -2067,6 +2090,10 @@ def fetch_cathay(date_obj, specific=False):
                                SearchDate=data_date).get("result") or []
         except Exception as e:
             print(f"[國泰] {ticker} 失敗: {e}")
+            if not specific:
+                got = _cathay_manual(ticker, name)
+                if got:
+                    out[ticker] = got
             continue
 
         holdings = _Holdings()
