@@ -45,7 +45,7 @@
       "report_month": "202611",
       "report_updated": "2026-12-14",
       "codes": 354,
-      "verified": 31,
+      "verified": 33,
       "absent": 0,
       "conflict": 0,
       "mismatch": []
@@ -140,17 +140,33 @@
       ]
     },
     "estimate_round": {
-      "at": "2026-12-16T13:16:24+08:00",
-      "finished_at": "2026-12-16T13:16:27+08:00",
+      "at": "2026-12-16T15:03:06+08:00",
+      "finished_at": "2026-12-16T15:03:15+08:00",
       "sources_enabled": [
         "Yahoo股市",
         "MoneyDJ"
       ],
       "budget": 20,
-      "requests": 2,
+      "requests": 6,
       "per_call_limit_note": "上限為每次 writer 呼叫；workflow 重來時每次各自計算",
-      "queue": 1,
+      "queue": 3,
       "attempted": [
+        {
+          "code": "00939",
+          "ex_dividend_date": "2027-01-04",
+          "results": [
+            "Yahoo股市:absent",
+            "MoneyDJ:absent"
+          ]
+        },
+        {
+          "code": "00984D",
+          "ex_dividend_date": "2027-01-04",
+          "results": [
+            "Yahoo股市:absent",
+            "MoneyDJ:absent"
+          ]
+        },
         {
           "code": "00406A",
           "ex_dividend_date": "2027-01-04",
@@ -310,7 +326,6 @@
         "00935",
         "00936",
         "00938",
-        "00939",
         "00940",
         "00941",
         "00946",
@@ -357,7 +372,6 @@
         "009835",
         "00983A",
         "00984A",
-        "00984D",
         "00985A",
         "00986A",
         "00987A",
@@ -388,10 +402,10 @@
       "pay_date": "2027-01-28",
       "amount_source": "第三方預估",
       "estimate_check": {
-        "last_attempt": "2026-12-16T13:16:27+08:00",
-        "attempts": 3,
+        "last_attempt": "2026-12-16T15:03:15+08:00",
+        "attempts": 4,
         "last_result": "found",
-        "last_success": "2026-12-16T13:16:27+08:00"
+        "last_success": "2026-12-16T15:03:15+08:00"
       },
       "amount_period": "2027-01-04",
       "amount_state": "estimate",
@@ -399,14 +413,14 @@
         "code": "00406A",
         "ex_dividend_date": "2027-01-04",
         "value": 0.138,
-        "expires_at": "2026-12-19T13:16:24+08:00",
+        "expires_at": "2026-12-19T15:03:13+08:00",
         "evidence": [
           {
             "source": "MoneyDJ",
             "url": "https://www.moneydj.com/etf/x/basic/basic0005.xdjhtm?etfid=00406A.tw",
             "source_term": "配息總額",
             "value": 0.138,
-            "checked_at": "2026-12-16T13:16:26+08:00",
+            "checked_at": "2026-12-16T15:03:15+08:00",
             "sha256": "130c3f83741955b403dc4b07b01b553c69833ed09083b6f22121bc3daae6b6fe",
             "record": {
               "code": "00406A",
@@ -421,8 +435,8 @@
             "url": "https://tw.stock.yahoo.com/quote/00406A.TW/dividend",
             "source_term": "現金股利",
             "value": 0.138,
-            "checked_at": "2026-12-16T13:16:24+08:00",
-            "sha256": "746bb82791afd6c3dafdfa44633332e82f86bec65bc929066e48a64714dd536d",
+            "checked_at": "2026-12-16T15:03:13+08:00",
+            "sha256": "78109c1c36af3458725ac5ec1fe72b85bd419d223ceb0c9d334c6d26f6278dc3",
             "record": {
               "symbol": "00406A",
               "recordType": "SUB",
@@ -432,6 +446,34 @@
             }
           }
         ]
+      }
+    },
+    "00939": {
+      "code": "00939",
+      "name": "統一台灣高息動能",
+      "ex_dividend_date": "2027-01-04",
+      "amount": null,
+      "record_date": "2027-01-10",
+      "pay_date": "2027-01-26",
+      "amount_source": null,
+      "estimate_check": {
+        "last_attempt": "2026-12-16T15:03:08+08:00",
+        "attempts": 1,
+        "last_result": "absent"
+      }
+    },
+    "00984D": {
+      "code": "00984D",
+      "name": "主動聯博全球非投",
+      "ex_dividend_date": "2027-01-04",
+      "amount": null,
+      "record_date": "2027-01-10",
+      "pay_date": "2027-01-26",
+      "amount_source": null,
+      "estimate_check": {
+        "last_attempt": "2026-12-16T15:03:12+08:00",
+        "attempts": 1,
+        "last_result": "absent"
       }
     },
     "00907": {
