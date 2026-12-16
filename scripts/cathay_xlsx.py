@@ -53,7 +53,7 @@ def _rows(raw):
 
 
 def _money(s):
-    m = re.fullmatch(r"(?:NT\$|\(TWD\) \$ ?)(-?[0-9,]+)", s.replace(" ", " ").strip())
+    m = re.fullmatch(r"(?:NT\$|\(TWD\) \$ ?)(-?[0-9,]+)", s.replace("\u00a0", " ").strip())
     if not m:
         raise ValueError("金額格式不符：%r" % s)
     return int(m.group(1).replace(",", ""))
@@ -89,7 +89,9 @@ def parse(raw, code):
             raise ValueError("股數或權重格式不符：%r" % (r,))
         if shares <= 0 or not (0 <= w <= 100):
             raise ValueError("股數或權重超出範圍：%r" % (r,))
-        holdings[c] = {"name": re.sub(r"\s+", "", r[1]), "shares": shares}
+        # 中文名中間的排版空白（「信  驊」）去掉；英文名（「Lotes Co Ltd」）保留單一空白
+        name = re.sub(r"(?<=[^\x00-\x7f])\s+(?=[^\x00-\x7f])", "", r[1])
+        holdings[c] = {"name": re.sub(r"\s+", " ", name).strip(), "shares": shares}
         wsum += w
     if not holdings:
         raise ValueError("沒有股票持股")

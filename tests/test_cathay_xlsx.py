@@ -47,6 +47,9 @@ def test_parse_real():
     assert r["holdings"]["2330"] == {"name": "台積電", "shares": 1378000}
     assert r["holdings"]["5274"] == {"name": "信驊", "shares": 76400}        # 名稱中間空白去掉
     assert r["holdings"]["2313"]["shares"] == 1107336                         # 非整張持股照原值
+    assert r["holdings"]["3533"]["name"] == "Lotes Co Ltd"                     # 英文名保留空白
+    assert r["holdings"]["6257"]["name"] == "Sigurd Microelectronics"
+    assert r["holdings"]["3665"]["name"] == "貿聯-KY"
     assert r["nav_twd"] == 25455408407 and r["stock_twd"] == 22815093912
 
 
