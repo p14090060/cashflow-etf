@@ -72,7 +72,87 @@ def test_classify():
     assert ns.classify("00409A", "主動復華全球50", "主動式ETF", ["2330", "NVDA US"]) == "unknown"
     assert ns.classify("00981A", "統一台股增長", "主動式ETF", ["2330", "NVDA US"]) == "unknown"
     assert ns.classify("00999A", "x", "主動式ETF", []) == "unknown"
-    assert ns.classify("00928", "中信上櫃ESG 30", None, None) == "unknown"               # 上櫃無類別來源
+    assert ns.classify("00928", "中信上櫃ESG 30", None, None) == "unknown"               # 上櫃類別尚未取得
+    # 上櫃（櫃買 etfFilter 資產類別）
+    assert ns.classify("00888", "永豐台灣ESG", "國內成分股ETF", None) == "domestic"
+    assert ns.classify("00858", "永豐美國500大", "國外成分股ETF", None) == "overseas"
+    assert ns.classify("00887", "永豐中國科技50大", "國外成分股ETF", None) == "unknown"  # 大陸來源視為國內
+    assert ns.classify("00998A", "主動復華金融股息", "國外成分股ETF", ["JPM US", "BARC LN"]) == "overseas"
+    assert ns.classify("00411A", "主動統一前沿科技", "國外成分股ETF", ["NVDA US", "2330"]) == "unknown"  # 混合持股
+    assert ns.classify("00999A", "x", "國內成分股ETF", ["2330", "NVDA US"]) == "unknown"
+    assert ns.classify("00985D", "主動貝萊德優投等", "債券及固定收益ETF", None) == "unknown"
+    assert ns.classify("00980T", "平衡凱基美國TOP", "多資產ETF", None) == "unknown"
+
+
+def _tpex(key):
+    return next(F.glob("tpex_etfFilter_%s_*.json" % key)).read_bytes()
+
+
+def test_parse_tpex_filter_real():
+    assert ns.parse_tpex_filter(_tpex("domestic")) == {"006201", "00888", "00928"}
+    fo = ns.parse_tpex_filter(_tpex("foreign"))
+    assert {"00858", "00955", "009806", "00998A"} <= fo and "00888" not in fo
+    assert "00985D" in ns.parse_tpex_filter(_tpex("bond"))
+    # 四類互不重疊（同時在兩類的代號 run_round 會拒分類，這裡確認原件本身沒有）
+    sets = [ns.parse_tpex_filter(_tpex(k)) for k in ns.TPEX_ASSET_TYPES]
+    assert sum(map(len, sets)) == len(set().union(*sets))
+    with pytest.raises(ValueError):
+        ns.parse_tpex_filter(b'{"status":"fail","data":[]}')
+    with pytest.raises(ValueError):
+        ns.parse_tpex_filter(b'{"status":"success","data":[{"stockNo":"<b>"}]}')
+
+
+def _otc_round(prev, post_tpex):
+    """上櫃 3 檔（國內、國外、債券）＋1 檔不在任何類別；清單只回 otc。"""
+    seed = sorted(F.glob("detail_*.html"))
+    f = seed[0]
+    _, d1, sq = f.stem.split("_")[1:]
+    codes = ["00888", "00858", "00985D", "00999X"]
+    rows = [{"code": c, "announced": "%s-%s-%s" % (d1[:4], d1[4:6], d1[6:]), "subject": "…實際配發金額。",
+             "date1": d1, "seq_no": sq, "seq": int(sq), "action": "https://mopsov.twse.com.tw/mops/web/ajax_t108sb19",
+             "comp": "A00001", "typek": "pub", "skind": "F"} for c in codes]
+    orig_list, orig_actual = ns.md.parse_list, ns.parse_actual
+    ns.md.parse_list = lambda doc_, stats=None: rows if "otc" in doc_ else []
+    real = ns.parse_actual(f.read_text(encoding="utf-8"), f.stem.split("_")[1])
+    ns.parse_actual = lambda doc_, code: dict(real)
+    try:
+        def post(url, params):
+            return params["TYPEK"].encode() if url == ns.md.LIST_AJAX else b"x"
+        return ns.run_round(prev, {c: c for c in codes}, {}, datetime.date(2026, 12, 15), post=post,
+                            get_page=lambda u: (_ for _ in ()).throw(AssertionError("上櫃不應查 etfInfo")),
+                            post_tpex=post_tpex, detail_limit=10)
+    finally:
+        ns.md.parse_list, ns.parse_actual = orig_list, orig_actual
+
+
+def test_run_round_otc_category_from_tpex():
+    calls = []
+
+    def post_tpex(url, params):
+        calls.append(params["assetType"])
+        return _tpex(params["assetType"])
+    d, log = _otc_round(None, post_tpex)
+    assert calls == list(ns.TPEX_ASSET_TYPES)                                  # 每類恰一次
+    e = d["etfs"]
+    assert (e["00888"]["category"], e["00888"]["class"]) == ("國內成分股ETF", "domestic")
+    assert (e["00858"]["category"], e["00858"]["class"]) == ("國外成分股ETF", "overseas")
+    assert (e["00985D"]["category"], e["00985D"]["class"]) == ("債券及固定收益ETF", "unknown")
+    assert "category" not in e["00999X"] and e["00999X"]["class"] == "unknown"  # 不在任何類別 → 不分類
+    assert e["00888"]["category_source"]["url"].endswith("etfFilter?assetType=domestic")
+    json_safe.validate_nhi_supplement(d)
+    calls.clear()
+    d2, _ = _otc_round(d, post_tpex)                                           # 仍有 00999X 沒類別 → 再查一輪
+    assert d2["etfs"]["00888"]["category_source"] == e["00888"]["category_source"]   # 已有類別不覆寫
+
+
+def test_run_round_otc_one_type_fails_adopts_none():
+    def post_tpex(url, params):
+        if params["assetType"] == "bond":
+            raise OSError("offline")
+        return _tpex(params["assetType"])
+    d, log = _otc_round(None, post_tpex)
+    assert all("category" not in v and v["class"] == "unknown" for v in d["etfs"].values())
+    assert any("error" in x for x in log["tpex"])
 
 
 def _good_doc():
@@ -100,6 +180,8 @@ def test_validator_accepts_good():
     lambda d: d["etfs"]["0056"].__setitem__("class", "maybe"),
     lambda d: d["etfs"]["0056"].__setitem__("safe_lots", 63),                       # 不得存推算結果
     lambda d: d["etfs"]["0056"].pop("category"),                                    # 有結論卻沒類別出處
+    lambda d: d["etfs"]["0056"]["category_source"].update(url="https://info.tpex.org.tw/api/etfFilter?assetType=foreign"),  # 類別與櫃買查詢不符
+    lambda d: d["etfs"]["0056"]["category_source"].update(url="https://info.tpex.org.tw/api/etfFilter?assetType=x"),
     lambda d: d["rule"].__setitem__("rate_pct", "2.0"),
     lambda d: d["etfs"]["0056"]["period"].__setitem__("pay_date", "2026-01-01"),
 ])

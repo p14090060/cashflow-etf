@@ -1395,7 +1395,12 @@ def validate_nhi_supplement(obj):
         if "category" in e:
             cs = e.get("category_source")
             if not isinstance(e["category"], str) or not isinstance(cs, dict) or set(cs) != {"url", "sha256", "checked_at"} \
-                    or cs["url"] != "https://www.twse.com.tw/zh/ETFortune/etfInfo/" + code or not _re.fullmatch(r"[0-9a-f]{64}", str(cs["sha256"])):
+                    or not _re.fullmatch(r"[0-9a-f]{64}", str(cs["sha256"])):
+                raise DataInvalid(f"{ww} 證券類別出處不符")
+            # 上市：證交所 etfInfo 單檔頁；上櫃：櫃買 etfFilter 依資產類別查詢，類別須與查詢參數一致
+            tpex = {"https://info.tpex.org.tw/api/etfFilter?assetType=" + k: v for k, v in (
+                ("domestic", "國內成分股ETF"), ("foreign", "國外成分股ETF"), ("bond", "債券及固定收益ETF"), ("multi", "多資產ETF"))}
+            if cs["url"] != "https://www.twse.com.tw/zh/ETFortune/etfInfo/" + code and tpex.get(cs["url"]) != e["category"]:
                 raise DataInvalid(f"{ww} 證券類別出處不符")
         p = e["period"]
         keys = {"amount", "dividend_pct", "interest_pct", "ex_dividend_date", "pay_date", "announced_date", "date1", "seq",

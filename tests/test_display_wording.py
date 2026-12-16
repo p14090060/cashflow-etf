@@ -53,7 +53,8 @@ def test_nhi_search_reasons():
     """二代健保搜尋：搜得到但沒有結果者一律說明原因（PO 2026-12-16）。"""
     src = (ROOT / "js/nhi.js").read_text(encoding="utf-8")
     p = {"amount": "0.5", "dividend_pct": "80.00", "interest_pct": "0.00", "ex_dividend_date": "2026-11-18"}
-    doc = {"schema": 1, "etfs": {"U1": {"class": "unknown", "period": p}, "D1": {"class": "domestic", "period": p},
+    doc = {"schema": 1, "etfs": {"U1": {"class": "unknown", "period": p},
+                                 "U2": {"class": "unknown", "period": p, "category": "債券及固定收益ETF"}, "D1": {"class": "domestic", "period": p},
                                  "B1": {"class": "domestic", "period": dict(p, amount="x")}}}
     etfs = [
         {"code": "N1", "div_frequency": "不配息", "price": 10},
@@ -62,6 +63,7 @@ def test_nhi_search_reasons():
         {"code": "U1", "div_frequency": "季配", "price": 10, "otc": True},
         {"code": "U1", "div_frequency": "季配", "price": 10},
         {"code": "D1", "div_frequency": "季配", "price": 0},
+        {"code": "U2", "div_frequency": "月配", "price": 10, "otc": True},
     ]
     js = ("var document={getElementById:()=>null};var fetch=()=>Promise.reject(new Error('x'));\n" + src
           + "\nNHI_DOC=%s;console.log(JSON.stringify({r:%s.map(nhiReason),"
@@ -72,7 +74,8 @@ def test_nhi_search_reasons():
     r = out["r"]
     assert r[0].startswith("此檔不配息")
     assert r[1].startswith("尚無配息組成資料") and r[2].startswith("尚無配息組成資料")
-    assert r[3] == "無法判斷配息來自國內或海外，暫無法估算（上櫃 ETF 目前缺少分類來源）"
+    assert r[3] == "無法判斷配息來自國內或海外，暫無法估算（上櫃 ETF 尚未取得分類）"
     assert r[4] == "無法判斷配息來自國內或海外，暫無法估算"
     assert r[5].startswith("目前沒有參考價格")
+    assert r[6] == "無法判斷配息來自國內或海外，暫無法估算（櫃買分類：債券及固定收益ETF）"
     assert out["m"] == [3, 2, 1, 0, 1]

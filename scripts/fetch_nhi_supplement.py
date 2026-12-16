@@ -2,8 +2,8 @@
 """每日更新 data/nhi_supplement.json（二代健保：最近一次實際配發的股利／利息所得占比）。
 
 用法：
-  python scripts/fetch_nhi_supplement.py                 # 正式：讀一輪（清單 2 次、詳頁 ≤4、商品頁 ≤4），失敗不重試
-  python scripts/fetch_nhi_supplement.py --seed <目錄>   # 離線初始化：只用目錄內已存的 MOPS／etfInfo 原件，不發任何請求
+  python scripts/fetch_nhi_supplement.py                 # 正式：讀一輪（清單 2 次、詳頁 ≤4、商品頁 ≤4、櫃買類別 0 或 4 次），失敗不重試
+  python scripts/fetch_nhi_supplement.py --seed <目錄>   # 離線初始化：只用目錄內已存的 MOPS／etfInfo／櫃買原件，不發任何請求
 
 資料池＝data/_base.json 的代號與名稱；主動式持股＝data/_active_snapshot.json。
 寫入用 json_safe.atomic_write_json＋validate_nhi_supplement；失敗原檔保留、exit 1。
@@ -33,7 +33,8 @@ def _load(p):
 
 
 def seed_getters(d):
-    """離線原件：list_<typek>_1y.html、detail_<code>_<date1>_<seq>.html、etfinfo_<code>.html。缺件 → 拋錯（該檔不採用）。"""
+    """離線原件：list_<typek>_1y.html、detail_<code>_<date1>_<seq>.html、etfinfo_<code>.html、
+    tpex_etfFilter_<assetType>_*.json（櫃買資產類別，每類恰一份）。缺件 → 拋錯（該檔不採用）。"""
     d = Path(d)
 
     def post(url, params):
@@ -47,7 +48,13 @@ def seed_getters(d):
 
     def get_page(url):
         return (d / ("etfinfo_%s.html" % url.rsplit("/", 1)[-1])).read_bytes()
-    return post, get_page
+
+    def post_tpex(url, params):
+        hits = sorted(d.glob("tpex_etfFilter_%s_*.json" % params["assetType"]))
+        if len(hits) != 1:
+            raise FileNotFoundError("沒有唯一對應的已存櫃買原件")
+        return hits[0].read_bytes()
+    return post, get_page, post_tpex
 
 
 def main(argv):
@@ -59,8 +66,8 @@ def main(argv):
     now = datetime.datetime.now(TZ)
     kw = {}
     if len(argv) >= 2 and argv[0] == "--seed":
-        post, get_page = seed_getters(argv[1])
-        kw = {"post": post, "get_page": get_page, "detail_limit": 10 ** 6, "info_limit": 10 ** 6}
+        post, get_page, post_tpex = seed_getters(argv[1])
+        kw = {"post": post, "get_page": get_page, "post_tpex": post_tpex, "detail_limit": 10 ** 6, "info_limit": 10 ** 6}
     doc, log = ns.run_round(prev, pool, holdings, now.date(), now=now, **kw)
     for k, v in log.items():
         bad = [x for x in v if "error" in x]

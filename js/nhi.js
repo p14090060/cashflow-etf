@@ -47,7 +47,9 @@ function nhiReason(e) {
   if (e.div_frequency === '不配息') return '此檔不配息，不會因配息被扣二代健保';
   const d = NHI_DOC && NHI_DOC.etfs[e.code];
   if (!d || !d.period || !nhiView(e.code)) return '尚無配息組成資料（尚未配息，或還沒取得投信公告），暫無法估算';
-  if (d.class === 'unknown') return '無法判斷配息來自國內或海外，暫無法估算' + (e.otc ? '（上櫃 ETF 目前缺少分類來源）' : '');
+  // 上櫃：有櫃買資產類別（債券、多資產、混合持股等）照實列出；還沒取得類別才說缺來源
+  if (d.class === 'unknown') return '無法判斷配息來自國內或海外，暫無法估算'
+    + (!e.otc ? '' : d.category ? '（櫃買分類：' + d.category + '）' : '（上櫃 ETF 尚未取得分類）');
   if (!(e.price > 0)) return '目前沒有參考價格，暫無法換算張數';
   return '暫無法估算';
 }
