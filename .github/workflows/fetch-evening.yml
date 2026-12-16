@@ -13,8 +13,12 @@ name: Fetch ETF Data (20:00 FinMind Recalc)
 # 歷史紀錄：2026-12-12 診斷排程器從未建立 run（workflow 445775359，total_count=0），
 #   2026-12-15 測試探針 schedule-probe.yml（每 10 分鐘一次）30 分鐘內仍 0 run，
 #   確認 GitHub 排程器不吃這支新 workflow；同日移除原生 schedule 與測試探針。
+# 2026-12-16 測試：確認是不是「最後改這支 workflow 的帳號被停用」導致 schedule 不被建立；
+#   由 p14090060 合併此 PR（不要用已停用的 vip690803-creator 合併）。
 on:
   workflow_dispatch:           # 支援手動觸發（PO 決定何時跑；施工期間不自動觸發正式 Actions）
+  schedule:
+    - cron: "0 12 * * 1-5"   # UTC 12:00 ＝ 台北 20:00，週一至週五（2026-12-16 再測：由 enabled 帳號合併看排程器是否接手）
 
 # 與 fetch.yml／dividend-update.yml 同一個佇列：重疊的觸發排隊等前一個做完（不取消進行中的 run）
 concurrency:
