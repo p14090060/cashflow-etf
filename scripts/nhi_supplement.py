@@ -10,17 +10,21 @@
   只採主旨含「配發金額」的實際配發公告；評價結果（預估金額）不採。
   每單位金額須同時對上「每壹仟個受益權單位分配現金收益新台幣 X 元」÷1000，兩者不符就拒用。
   占比取公告「預估收益分配組成占比」的 (1)股利所得、(2)利息所得；投信於實際配發公告中揭露的仍標「預估」，前端照實標示。
-- 證交所 ETFortune etfInfo「證券類別」（台股ETF／國外股票ETF／主動式ETF…）；上櫃 ETF 目前沒有對應來源 → 不分類。
+- 證交所 ETFortune etfInfo「證券類別」（台股ETF／國外股票ETF／主動式ETF…）：上市 ETF。
+- 櫃買中心 ETF 篩選器 info.tpex.org.tw/api/etfFilter「資產類別」（國內成分股ETF／國外成分股ETF／債券及固定收益ETF／多資產ETF）：上櫃 ETF。
 
 國內／海外判定（健保署：補充保費只計中華民國來源所得；大陸地區來源視為中華民國來源）：
-- domestic：證券類別＝台股ETF 且名稱不含跨境字樣；或 主動式ETF 且最新 PCF 持股代碼全為台股格式、名稱不含跨境字樣
-- overseas：證券類別＝國外股票ETF 且名稱不含中國／大陸／港等字樣
-- unknown：其餘（含上櫃、債券、多資產、中國相關、名稱跨境）→ 前端不給結論
+- domestic：證券類別＝台股ETF 且名稱不含跨境字樣；或 主動式ETF 且最新 PCF 持股代碼全為台股格式、名稱不含跨境字樣；
+  上櫃 國內成分股ETF 比照台股ETF（有 PCF 持股時另需全為台股格式）
+- overseas：證券類別＝國外股票ETF 且名稱不含中國／大陸／港等字樣；
+  上櫃 國外成分股ETF 比照國外股票ETF（有 PCF 持股時另需沒有任何台股格式代碼，混合持股不下結論）
+- unknown：其餘（含債券、多資產、中國相關、名稱跨境、混合持股）→ 前端不給結論
 """
 import datetime
 import hashlib
 import html as _html
 import re
+import urllib.parse
 import urllib.request
 
 import mops_distribution as md
@@ -30,6 +34,9 @@ LIST_DATE_TYPE = "7"                # MOPS 清單表單「最近1年」
 DETAIL_LIMIT = 4                    # 每輪詳頁上限（與 MOPS 既有上限同級）
 INFO_LIMIT = 4                      # 每輪 etfInfo 上限
 INFO_URL = "https://www.twse.com.tw/zh/ETFortune/etfInfo/"
+TPEX_FILTER = "https://info.tpex.org.tw/api/etfFilter"
+TPEX_ASSET_TYPES = {"domestic": "國內成分股ETF", "foreign": "國外成分股ETF",
+                    "bond": "債券及固定收益ETF", "multi": "多資產ETF"}
 CLASSES = ("domestic", "overseas", "unknown")
 CROSS_BORDER = re.compile(r"韓|日本|日經|美國|美股|全球|亞|歐|越南|印度|中國|陸|滬|深|港|香港|新興|北美|國際|海外|費城|S&P|標普|道瓊|NASDAQ|那斯達克")
 CHINA = re.compile(r"中國|大陸|陸股|滬|深|港|香港|大中華|A股|中概|亞")   # 亞太／亞洲等可能含陸港股 → 不判海外
@@ -110,8 +117,44 @@ def parse_category(doc, code):
     return m.group(3)
 
 
+def parse_tpex_filter(raw):
+    """櫃買 etfFilter 回應 → 代號集合；status 不是 success 或格式不符 → ValueError。"""
+    import json
+    d = json.loads(raw.decode("utf-8", errors="strict"))
+    if not isinstance(d, dict) or d.get("status") != "success" or not isinstance(d.get("data"), list):
+        raise ValueError("櫃買 etfFilter 回應不是 success")
+    codes = set()
+    for r in d["data"]:
+        c = r.get("stockNo") if isinstance(r, dict) else None
+        if not isinstance(c, str) or not re.fullmatch(r"0[0-9]{3,5}[A-Z]?", c):
+            raise ValueError("櫃買 etfFilter 代號格式不符")
+        codes.add(c)
+    return codes
+
+
+def _post_tpex(url, params):
+    body = urllib.parse.urlencode(params).encode()
+    req = urllib.request.Request(url + "?" + urllib.parse.urlencode(params), data=body, method="POST",
+                                 headers={"User-Agent": "Mozilla/5.0", "X-Requested-With": "XMLHttpRequest"})
+    with urllib.request.urlopen(req, timeout=30) as r:
+        if r.status != 200:
+            raise ValueError("HTTP %s" % r.status)
+        raw = r.read(md.BODY_MAX + 1)
+    if len(raw) > md.BODY_MAX:
+        raise ValueError("回應過大")
+    return raw
+
+
 def classify(code, name, category, holdings):
     name = name or ""
+    if category == "國內成分股ETF":
+        if CROSS_BORDER.search(name) or (holdings and not all(_TW_CODE.fullmatch(str(c)) for c in holdings)):
+            return "unknown"
+        return "domestic"
+    if category == "國外成分股ETF":
+        if CHINA.search(name) or (holdings and any(_TW_CODE.fullmatch(str(c)) for c in holdings)):
+            return "unknown"
+        return "overseas"
     if category == "台股ETF":
         return "unknown" if CROSS_BORDER.search(name) else "domestic"
     if category == "主動式ETF":
@@ -134,15 +177,17 @@ def _get_page(url):
     return raw
 
 
-def run_round(prev, pool, holdings, today, post=None, get_page=None, detail_limit=DETAIL_LIMIT, info_limit=INFO_LIMIT, now=None):
+def run_round(prev, pool, holdings, today, post=None, get_page=None, detail_limit=DETAIL_LIMIT, info_limit=INFO_LIMIT, now=None,
+              post_tpex=None):
     """讀一輪並回傳新文件。prev＝上一版 data/nhi_supplement.json（或 None）；pool＝{代號: 名稱}（資料池）；
     holdings＝{代號: [持股代碼…]}（主動式最新 PCF）。失敗的請求不推進該檔狀態、不重試。"""
     post = post or md._post
     get_page = get_page or _get_page
+    post_tpex = post_tpex or _post_tpex
     now = now or datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=8)))
     prev = prev if isinstance(prev, dict) and prev.get("schema") == SCHEMA else {"schema": SCHEMA, "etfs": {}}
     etfs = {c: dict(v) for c, v in (prev.get("etfs") or {}).items() if c in pool}
-    log = {"list": [], "detail": [], "info": []}
+    log = {"list": [], "detail": [], "info": [], "tpex": []}
     rows = []
     for typek in ("sii", "otc"):
         try:
@@ -198,6 +243,32 @@ def run_round(prev, pool, holdings, today, post=None, get_page=None, detail_limi
         etfs[code]["category_source"] = {"url": url, "sha256": hashlib.sha256(raw).hexdigest(),
                                          "checked_at": now.isoformat(timespec="seconds")}
         log["info"].append({"code": code, "ok": True})
+    # 上櫃：櫃買 ETF 篩選器按資產類別各查一次（只在有上櫃 ETF 尚無類別時；4 次 POST）。
+    # 任一類別查詢失敗 → 本輪全部不採用（少一類會把該類的 ETF 誤看成「不在任何類別」）。
+    need_otc = [c for c in sorted(etfs) if "category" not in etfs[c] and c in latest and latest[c][1].get("_list") == "otc"]
+    if need_otc:
+        found = {}
+        try:
+            for key, label in TPEX_ASSET_TYPES.items():
+                params = {"assetType": key}
+                raw = post_tpex(TPEX_FILTER, params)
+                url = TPEX_FILTER + "?" + urllib.parse.urlencode(params)
+                sha = hashlib.sha256(raw).hexdigest()
+                for c in parse_tpex_filter(raw):
+                    found.setdefault(c, []).append((label, url, sha))
+                log["tpex"].append({"assetType": key, "sha256": sha})
+        except Exception as ex:
+            log["tpex"].append({"error": "%s: %s" % (type(ex).__name__, str(ex)[:80])})
+            found = None
+        for code in need_otc if found is not None else []:
+            hits = found.get(code) or []
+            if len(hits) != 1:                      # 不在任何類別或同時在兩類 → 不分類
+                log["tpex"].append({"code": code, "error": "類別數 %d" % len(hits)})
+                continue
+            label, url, sha = hits[0]
+            etfs[code]["category"] = label
+            etfs[code]["category_source"] = {"url": url, "sha256": sha, "checked_at": now.isoformat(timespec="seconds")}
+            log["tpex"].append({"code": code, "ok": True})
     out = {}
     for code, ent in sorted(etfs.items()):
         if "period" not in ent:
