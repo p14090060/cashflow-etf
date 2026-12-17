@@ -2311,6 +2311,10 @@ for code, name in ALL_ETFS:
             # FinMind 橋接沒有 Stock Splits 欄位：由快取的 raw／adj 跳變偵測拆分日（觀測語意同 Yahoo，
             # 供 yield_comparison 單位變更核對；偵測不到＝空清單，代號不在快取＝None）
             _HIST_SPLITS[code] = _FM.observed_split_dates(code)
+        elif hist.attrs.get("twse_history"):
+            # 官方重建歷史沒有 Stock Splits 欄；無拆分路徑已核分割表「查無資料」→ []，含拆分 → None（2026-12-17 00972）
+            import twse_history as _twse_hist
+            _HIST_SPLITS[code] = _twse_hist.observed_split_dates(hist)
         else:
             _HIST_SPLITS[code] = ([d.date() for d, r in hist["Stock Splits"].items() if r and r != 1]
                                   if "Stock Splits" in hist.columns else None)

@@ -418,6 +418,19 @@ def build_history(months, profile, dividends, code, name, today, official_day, o
     return hist
 
 
+def observed_split_dates(hist):
+    """官方重建歷史的拆分觀測，語意同 Yahoo「Stock Splits」欄（供殖利率單位變更核對）。
+
+    官方 DataFrame 沒有 Stock Splits 欄；build_history 在無拆分路徑已以 verify_no_splits
+    核過商品頁分割表「查無資料」（HIST_CHECK 記為「無分割證據已核對」），此時回 []。
+    含已核拆分（attrs 有 split）或不是官方重建 → None（無法確認，維持原本保守行為）。
+    """
+    proof = getattr(hist, "attrs", {}).get("twse_history")
+    if not isinstance(proof, dict) or "split" in proof:
+        return None
+    return []
+
+
 def month_starts(start, end):
     out = []; d = start.replace(day=1)
     while d <= end:
