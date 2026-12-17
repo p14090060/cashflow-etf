@@ -440,16 +440,12 @@ def check_source_conflicts(base, state, today):
                      % (c["code"], c.get("name", ""), c.get("chosen"), c.get("chosen_source"),
                         c.get("other"), c.get("other_source")))
         sigs[c["code"]] = sig
+    # 規模兩來源差異：網站固定採 MIS、不會被覆蓋，PO 2026-12-14 決定只記 log、不發 TG
     for c in (src.get("aum_conflicts") or [])[:10]:
         if not isinstance(c, dict) or not isinstance(c.get("code"), str):
             continue
-        sig = _conflict_sig(today, c)
-        if seen.get(c["code"]) == sig:
-            continue
-        lines.append("• 規模 %s：MIS %.1f 億 vs 兆豐 emega %.1f 億（差 %.2f%%）→ 保留 MIS、未覆蓋"
-                     % (c["code"], c.get("mis_scale", 0) / 1e8, c.get("emega_scale", 0) / 1e8,
-                        c.get("diff_pct", 0)))
-        sigs[c["code"]] = sig
+        print("[AUM-CONFLICT] 規模 %s：MIS %.1f 億 vs 兆豐 emega %.1f 億（差 %.2f%%）→ 保留 MIS、未覆蓋（只記 log）"
+              % (c["code"], c.get("mis_scale", 0) / 1e8, c.get("emega_scale", 0) / 1e8, c.get("diff_pct", 0)))
     return lines, sigs
 
 
