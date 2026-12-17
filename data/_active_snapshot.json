@@ -1,5 +1,5 @@
 {
-  "fetched": "2026-12-17 09:42",
+  "fetched": "2026-12-17 10:48",
   "etfs": {
     "00981A": {
       "name": "主動統一台股增長",
@@ -5674,15 +5674,11 @@
     "00998A": {
       "name": "主動復華金融股息",
       "issuer": "復華",
-      "data_date": "2026-12-15",
+      "data_date": "2026-12-16",
       "holdings": {
         "UCG IM": {
           "name": "裕信銀行",
           "shares": 180000
-        },
-        "ARR US": {
-          "name": "亞幕住宅不動產投資信託公司",
-          "shares": 750000
         },
         "BAMI IM": {
           "name": "BPM銀行股份公司",
@@ -5692,9 +5688,9 @@
           "name": "聯合聖保羅銀行",
           "shares": 1450000
         },
-        "ALPHA GA": {
-          "name": "Alpha Bank SA",
-          "shares": 1940000
+        "ARR US": {
+          "name": "亞幕住宅不動產投資信託公司",
+          "shares": 750000
         },
         "ADM LN": {
           "name": "Admiral集團公開有限公司",
@@ -5720,9 +5716,9 @@
           "name": "荷蘭保險公司",
           "shares": 680000
         },
-        "ETE GA": {
-          "name": "希臘國家銀行",
-          "shares": 310000
+        "TPEIR GA": {
+          "name": "Piraeus Bank SA",
+          "shares": 550000
         },
         "ENX FP": {
           "name": "泛歐交易所",
@@ -5740,9 +5736,17 @@
           "name": "威士卡",
           "shares": 10000
         },
-        "TPEIR GA": {
-          "name": "Piraeus Bank SA",
-          "shares": 350000
+        "ALPHA GA": {
+          "name": "Alpha Bank SA",
+          "shares": 1000000
+        },
+        "ETE GA": {
+          "name": "希臘國家銀行",
+          "shares": 240000
+        },
+        "HSX LN": {
+          "name": "Hiscox有限公司",
+          "shares": 150000
         },
         "ICE US": {
           "name": "洲際交易所",
@@ -5752,33 +5756,25 @@
           "name": "MS&AD保險集團控股公司",
           "shares": 100000
         },
-        "8411 JP": {
-          "name": "瑞穗金融集團",
-          "shares": 70000
-        },
-        "ABN NA": {
-          "name": "荷蘭銀行公眾有限公司",
-          "shares": 75000
+        "EQH US": {
+          "name": "公平控股公司",
+          "shares": 60000
         },
         "TRV US": {
           "name": "旅行者保險公司",
           "shares": 7600
         },
-        "STAN LN": {
-          "name": "渣打集團有限公司",
-          "shares": 120000
-        },
         "8766 JP": {
           "name": "東京海上控股",
           "shares": 840000
         },
-        "EQH US": {
-          "name": "公平控股公司",
-          "shares": 60000
-        },
         "VCTR US": {
           "name": "Victory Capital Holdings Inc",
           "shares": 25000
+        },
+        "STAN LN": {
+          "name": "渣打集團有限公司",
+          "shares": 120000
         },
         "ALV GY": {
           "name": "安聯集團",
@@ -5796,6 +5792,10 @@
           "name": "損保控股公司",
           "shares": 52000
         },
+        "8411 JP": {
+          "name": "瑞穗金融集團",
+          "shares": 50000
+        },
         "SDLF LN": {
           "name": "標準人壽公開有限公司",
           "shares": 200000
@@ -5804,45 +5804,45 @@
           "name": "Unipol保險股份公司",
           "shares": 70160
         },
-        "HSX LN": {
-          "name": "Hiscox有限公司",
-          "shares": 77000
-        },
-        "CBOE US": {
-          "name": "芝加哥選擇權交易所全球市場公",
-          "shares": 5200
+        "ABN NA": {
+          "name": "荷蘭銀行公眾有限公司",
+          "shares": 50000
         },
         "8309 JP": {
           "name": "三井住友信託集團公司",
           "shares": 200000
         },
-        "NLY US": {
-          "name": "安納利資本管理公司",
-          "shares": 110000
+        "BNY US": {
+          "name": "紐約梅隆銀行",
+          "shares": 14000
         },
-        "CS FP": {
-          "name": "安盛有限責任公司",
-          "shares": 38000
+        "CBOE US": {
+          "name": "芝加哥選擇權交易所全球市場公",
+          "shares": 5200
         },
         "G IM": {
           "name": "忠意保險股份公司",
           "shares": 40000
         },
-        "BNY US": {
-          "name": "紐約梅隆銀行",
-          "shares": 14000
+        "CS FP": {
+          "name": "安盛有限責任公司",
+          "shares": 38000
+        },
+        "NLY US": {
+          "name": "安納利資本管理公司",
+          "shares": 110000
         },
         "GLE FP": {
           "name": "法國興業銀行股份有限公司",
           "shares": 26000
         },
+        "LRE LN": {
+          "name": "Lancashire Holdings Ltd",
+          "shares": 200000
+        },
         "8750 JP": {
           "name": "第一生命集團公司",
           "shares": 130000
-        },
-        "LRE LN": {
-          "name": "Lancashire Holdings Ltd",
-          "shares": 100000
         },
         "CHYM US": {
           "name": "Chime Financial Inc",
@@ -5857,7 +5857,7 @@
     "00409A": {
       "name": "主動復華全球50",
       "issuer": "復華",
-      "data_date": "2026-12-15",
+      "data_date": "2026-12-16",
       "holdings": {
         "SPCX US": {
           "name": "太空探索科技公司",
@@ -5869,7 +5869,7 @@
         },
         "ANT US": {
           "name": "Anthropic公司",
-          "shares": 119000
+          "shares": 139000
         },
         "NET US": {
           "name": "Cloudflare公司",
@@ -5899,17 +5899,29 @@
           "name": "Meta平台公司",
           "shares": 13500
         },
-        "FROG US": {
-          "name": "JFrog有限公司",
-          "shares": 68500
-        },
         "2383": {
           "name": "台光電子",
           "shares": 68000
         },
+        "FROG US": {
+          "name": "JFrog有限公司",
+          "shares": 68500
+        },
         "BE US": {
           "name": "布魯姆能源公司",
           "shares": 38000
+        },
+        "LSCC US": {
+          "name": "萊迪斯半導體公司",
+          "shares": 42000
+        },
+        "2345": {
+          "name": "智邦科技",
+          "shares": 138000
+        },
+        "3653": {
+          "name": "健策精密",
+          "shares": 46000
         },
         "LLY US": {
           "name": "禮來公司",
@@ -5919,29 +5931,17 @@
           "name": "Regeneron Pharmaceuticals In",
           "shares": 6200
         },
-        "GOOGL US": {
-          "name": "Alphabet公司",
-          "shares": 23000
-        },
-        "MRNA US": {
-          "name": "莫德納公司",
-          "shares": 27300
+        "3017": {
+          "name": "奇鋐科技",
+          "shares": 84000
         },
         "CSCO US": {
           "name": "思科",
           "shares": 49000
         },
-        "3017": {
-          "name": "奇鋐科技",
-          "shares": 84000
-        },
-        "3653": {
-          "name": "健策精密",
-          "shares": 37000
-        },
-        "2345": {
-          "name": "智邦科技",
-          "shares": 111000
+        "AVGO US": {
+          "name": "博通公司",
+          "shares": 16000
         },
         "AMZN US": {
           "name": "亞馬遜公司",
@@ -5951,69 +5951,69 @@
           "name": "防特網公司",
           "shares": 28000
         },
-        "LSCC US": {
-          "name": "萊迪斯半導體公司",
-          "shares": 29000
+        "GOOGL US": {
+          "name": "Alphabet公司",
+          "shares": 18000
+        },
+        "SHOP US": {
+          "name": "Shopify公司",
+          "shares": 28000
         },
         "RBRK US": {
           "name": "Rubrik公司",
           "shares": 40000
         },
+        "MRNA US": {
+          "name": "莫德納公司",
+          "shares": 20000
+        },
         "ZS US": {
           "name": "Zscaler公司",
           "shares": 15000
-        },
-        "AVGO US": {
-          "name": "博通公司",
-          "shares": 11000
         },
         "OKTA US": {
           "name": "Okta公司",
           "shares": 18000
         },
-        "SHOP US": {
-          "name": "Shopify公司",
-          "shares": 19000
-        },
         "NTRA US": {
           "name": "那提拉公司",
           "shares": 10000
-        },
-        "SNOW US": {
-          "name": "Snowflake公司",
-          "shares": 10500
         },
         "SEI US": {
           "name": "索拉羅斯能源基礎設施公司",
           "shares": 47000
         },
-        "TTWO US": {
-          "name": "Take-Two互動軟體公司",
-          "shares": 12000
+        "SNOW US": {
+          "name": "Snowflake公司",
+          "shares": 10500
+        },
+        "ESLT US": {
+          "name": "埃爾比系統公司",
+          "shares": 3000
         },
         "LYC AU": {
           "name": "萊納斯稀土有限公司",
           "shares": 200000
         },
-        "MSFT US": {
-          "name": "微軟公司",
-          "shares": 4000
-        },
         "AMD US": {
           "name": "超微半導體公司",
+          "shares": 4000
+        },
+        "MSFT US": {
+          "name": "微軟公司",
           "shares": 4000
         },
         "U US": {
           "name": "Unity軟體公司",
           "shares": 33526
         },
-        "IBM US": {
-          "name": "國際商業機器公司",
-          "shares": 5000
-        },
         "APP US": {
           "name": "AppLovin公司",
           "shares": 3000
+        },
+        "IBM US": {
+          "name": "國際商業機器公司",
+          "shares": 5000
         },
         "SN US": {
           "name": "SharkNinja公司",
@@ -6027,17 +6027,13 @@
           "name": "聲破天科技有限責任公司",
           "shares": 1500
         },
-        "ESLT US": {
-          "name": "埃爾比系統公司",
-          "shares": 1000
+        "NEE US": {
+          "name": "新紀元能源公司",
+          "shares": 10000
         },
         "WPM US": {
           "name": "惠頓貴金屬公司",
           "shares": 6000
-        },
-        "NEE US": {
-          "name": "新紀元能源公司",
-          "shares": 10000
         },
         "DASH US": {
           "name": "DoorDash公司",
@@ -6049,6 +6045,10 @@
         },
         "AAPL US": {
           "name": "蘋果公司",
+          "shares": 1000
+        },
+        "TTWO US": {
+          "name": "Take-Two互動軟體公司",
           "shares": 1000
         },
         "MRK US": {
@@ -6281,16 +6281,16 @@
       "non_equity_positions": {
         "format": "non-equity-positions/v2",
         "code": "00986D",
-        "as_of": "2026-12-15",
+        "as_of": "2026-12-16",
         "source": {
-          "url": "https://www.fhtrust.com.tw/api/assetsExcel/ETF25/20261215",
-          "sha256": "229134fa1f20f5fb071dc596fcdbef354f79db5a4422288de90e617eed9dd002"
+          "url": "https://www.fhtrust.com.tw/api/assetsExcel/ETF25/20261216",
+          "sha256": "950840a87a971b257bf28c66678c689dde93df683654a5951c08f1fff4acd52a"
         },
         "futures": [
           {
             "code": "US202703",
             "name": "202703 美國三十年期政府公債",
-            "contracts": 100
+            "contracts": 120
           },
           {
             "code": "TY202703",
@@ -6300,14 +6300,14 @@
         ],
         "bonds": [
           {
-            "code": "US59023VAA89",
-            "name": "BAC 7 3/4 05/14/38",
+            "code": "US06423AAJ25",
+            "name": "JPM 8 3/4 09/01/30",
             "currency": "USD",
             "face": 3900000
           },
           {
-            "code": "US06423AAJ25",
-            "name": "JPM 8 3/4 09/01/30",
+            "code": "US59023VAA89",
+            "name": "BAC 7 3/4 05/14/38",
             "currency": "USD",
             "face": 3900000
           },
@@ -6340,12 +6340,6 @@
             "name": "ISPIM 7.8 11/28/53",
             "currency": "USD",
             "face": 2900000
-          },
-          {
-            "code": "US054989AD07",
-            "name": "BATSLN 7.081 08/02/53",
-            "currency": "USD",
-            "face": 3000000
           },
           {
             "code": "US404280DT33",
@@ -8180,6 +8174,10 @@
           "name": "ENDESA SA",
           "shares": 695
         },
+        "NOS PTZON0AM0006": {
+          "name": "NOS SGPS",
+          "shares": 4910
+        },
         "SECUB SE0000163594": {
           "name": "SECURITAS AB-B SHS",
           "shares": 2100
@@ -8187,10 +8185,6 @@
         "TRYG DK0060636678": {
           "name": "TRYG A/S",
           "shares": 1314
-        },
-        "NOS PTZON0AM0006": {
-          "name": "NOS SGPS",
-          "shares": 4910
         },
         "LOG ES0105027009": {
           "name": "CIA DE DISTRIBUCION INTEGRAL",
@@ -8344,13 +8338,13 @@
           "name": "DWS GROUP GMBH & CO KGAA",
           "shares": 377
         },
-        "CFR CH0210483332": {
-          "name": "CIE FINANCIERE RICHEMO-A REG",
-          "shares": 137
-        },
         "NEXI IT0005366767": {
           "name": "NEXI SPA",
           "shares": 5754
+        },
+        "CFR CH0210483332": {
+          "name": "CIE FINANCIERE RICHEMO-A REG",
+          "shares": 137
         },
         "FBK IT0000072170": {
           "name": "FINECOBANK SPA",
@@ -8572,13 +8566,13 @@
           "name": "ARKEMA",
           "shares": 262
         },
-        "DOFG NO0012851874": {
-          "name": "DOF GROUP ASA",
-          "shares": 1089
-        },
         "AYV FR0013258662": {
           "name": "ALD SA",
           "shares": 1434
+        },
+        "DOFG NO0012851874": {
+          "name": "DOF GROUP ASA",
+          "shares": 1089
         },
         "VLK NL0000302636": {
           "name": "VAN LANSCHOT KEMPEN NV",
