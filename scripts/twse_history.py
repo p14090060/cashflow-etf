@@ -217,9 +217,28 @@ def verify_split_profile(raw, code, name, event):
         raise Unusable("已核事件與代號不符")
     pinned_event(event, code)
     splits, payments = _profile_tables(raw, code, name)
-    if splits != [["查無資料"]]:
+    if splits != [["查無資料"]] and not _split_rows_match(splits, event):
         raise Unusable("商品頁分割表有內容，無法與已核事件比對；不重建")
     return payments
+
+
+def _split_rows_match(rows, event):
+    """分割表恰好一列，且逐欄等於已核事件：停止買賣日＝halt_from、種類「分割」、恢復買賣日＝resume、比率＝ratio。
+    （2026-12-17 0053：復牌後官方商品頁列出 [2026/12/02, 分割, 2026/12/08, 8.00000000]，原本一律拒用 → 指標全空）
+    多列、反分割、日期或比率任一不符、格式不認得 → False（照舊拒用）。"""
+    from decimal import Decimal, InvalidOperation
+    if not isinstance(rows, list) or len(rows) != 1 or not isinstance(rows[0], list) or len(rows[0]) != 4:
+        return False
+    halt_s, kind, resume_s, ratio_s = rows[0]
+    if kind != "分割":
+        return False
+    try:
+        halt = dt.datetime.strptime(halt_s, "%Y/%m/%d").date()
+        resume = dt.datetime.strptime(resume_s, "%Y/%m/%d").date()
+        ratio = Decimal(ratio_s)
+    except (TypeError, ValueError, InvalidOperation):
+        return False
+    return halt == event["halt_from"] and resume == event["resume"] and ratio == Decimal(event["ratio"])
 
 
 def split_normalize(win, skipped, event, official_day):
