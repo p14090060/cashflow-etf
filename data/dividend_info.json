@@ -3640,6 +3640,18 @@
             "status": "received"
           }
         ]
+      },
+      "distribution_status": {
+        "status": "no_distribution_this_period",
+        "code": "00415A",
+        "valuation_date": "2026-12-17",
+        "announced_date": "2026-12-17",
+        "valid_until": "2027-03-16",
+        "source": {
+          "name": "TWSE ETFortune 官方收益分配決議",
+          "url": "https://www.twse.com.tw/zh/ETFortune/announcement?company=A00016&date=20261217&seq=1&fund=00415A&type=distribution",
+          "sha256": "21c95c326096c054777554bdae26f55e078b4bf9795db5dc40323e64fee5a4a6"
+        }
       }
     },
     "009831": {
