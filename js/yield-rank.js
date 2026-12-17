@@ -56,6 +56,14 @@ function yieldView(e) {
   return { rate: b.rate, text: (est ? '~' : '') + b.rate.toFixed(1) + '%', est: est, label: est ? '年化估算' : '近12月', basis: b };
 }
 function _yieldAmt(v) { return String(Number(Number(v).toFixed(6))); }
+// 2026-12-17 PO：改制前的配息加註舊頻率（例 009804 半年配→季配，前面兩次標「（半年配）」）。
+// 資料只讀 market.json 的 div_prior_freq（frequency_policy.prior_frequency 產生）；欄位缺／壞 → 不加註。
+function priorFreqTag(e, exDate) {
+  const p = e && e.div_prior_freq;
+  if (!p || typeof p !== 'object' || typeof p.frequency !== 'string' || !p.frequency
+      || typeof p.last_ex_date !== 'string' || typeof exDate !== 'string') return '';
+  return exDate <= p.last_ex_date ? '（' + p.frequency + '）' : '';
+}
 
 // Detail「配息」分頁的計算依據；期數、每期金額／日期、來源與算式只放這裡，主卡片不顯示
 function yieldBasisHtml(e) {
@@ -65,7 +73,7 @@ function yieldBasisHtml(e) {
   const formula = v.est
     ? b.events.length + ' 期平均 × ' + b.periods_per_year + ' 次／年 = ' + annual + ' 元；' + annual + ' ÷ ' + b.price + ' × 100 = ' + b.rate.toFixed(1) + '%'
     : '近12月已除息合計 ' + annual + ' 元；' + annual + ' ÷ ' + b.price + ' × 100 = ' + b.rate.toFixed(1) + '%';
-  const items = b.events.map(x => '<li>' + esc(x.ex_date) + ' 除息：每單位 ' + esc(_yieldAmt(x.amount)) + ' 元'
+  const items = b.events.map(x => '<li>' + esc(x.ex_date) + ' 除息：每單位 ' + esc(_yieldAmt(x.amount)) + ' 元' + esc(priorFreqTag(e, x.ex_date))
     + (x.raw_amount ? '（原公告 ' + esc(x.raw_amount) + ' 元，依單位變更換算）' : '')
     + '<br>' + esc(x.source) + '｜發放日 ' + esc(x.pay_date) + (x.future ? '（尚未除息）' : '') + '</li>').join('');
   const hasFuture = b.events.some(x => x.future);

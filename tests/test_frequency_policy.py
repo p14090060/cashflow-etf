@@ -13,7 +13,8 @@ import frequency_policy as fp  # noqa: E402
 class ManualTableTest(unittest.TestCase):
     def test_owner_verified_codes(self):
         self.assertEqual(set(fp.MANUAL_CONFIRMED),
-                         {"009814", "00986D", "009813", "0057", "00660", "0053", "00985A"})
+                         {"009814", "00986D", "009813", "0057", "00660", "0053", "00985A",
+                          "009804"})   # 009804：PO 2026-12-17 定案半年配→季配
         for code, row in fp.MANUAL_CONFIRMED.items():
             self.assertIn(row["frequency"], fp.FREQ_VALUES)
             # 每一檔都要有來源與查證日，不能只是填一個頻率

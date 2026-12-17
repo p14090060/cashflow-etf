@@ -41,7 +41,7 @@ def _events(events):
     return out
 
 
-def compute(events, price, frequency, as_of, verified=(), records=(), observed=None):
+def compute(events, price, frequency, as_of, verified=(), records=(), observed=None, prior=None):
     """回傳 dict：trailing_rate／trailing_cash／annualized_rate／latest_amount／latest_ex_date／
     periods_per_year／unit_changes／unknown_reason。
 
@@ -85,6 +85,12 @@ def compute(events, price, frequency, as_of, verified=(), records=(), observed=N
     past = [e for e in adjusted if floor <= e["ex_date"] <= as_of.isoformat()]
     if past:
         latest = past[-1]
+        # 改制（prior＝{"frequency","last_ex_date"}，例 009804 半年配→季配）：最新一次仍是舊制那期 → 用舊頻率年化，
+        # 不拿半年配金額×4。新制第一次配息後自動改用新頻率。
+        if (isinstance(prior, dict) and FREQ_PER_YEAR.get(prior.get("frequency"))
+                and isinstance(prior.get("last_ex_date"), str) and latest["ex_date"] <= prior["last_ex_date"]
+                and per and frequency not in (None, "", "不明", "待確認", "不配息")):
+            per = FREQ_PER_YEAR[prior["frequency"]]
         out["latest_amount"] = round(float(latest["amount"]), 6)
         out["latest_ex_date"] = latest["ex_date"]
         out["periods_per_year"] = per

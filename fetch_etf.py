@@ -253,7 +253,7 @@ DIV_FREQ = {
     "0055":"年配",  "006201":"年配", "00646":"不配息",
     "00402A":"年配",
     "00909":"年配", "00951":"年配",  "00971":"年配",
-    "009804":"半年配","009811":"半年配","00984D":"月配", "00980A":"季配",
+    "009804":"季配",  "009811":"半年配","00984D":"月配", "00980A":"季配",
     # ── 2026-09-27 補上櫃後新進池子的，全部雙源查證（自動推論都推錯）──
     "00985D":"月配",   # 貝萊德官網「每月配息，每月最後一個日曆日為收益評價日」；
                        # 鉅亨「每次 0.061、年化 7.14%」反推 0.061/10.25≈0.595%×12 吻合。
@@ -2449,19 +2449,20 @@ for code, name in ALL_ETFS:
         # ── 殖利率自算（第 3 批）：近一年＝過去 12 個月實際配息÷現價（FinMind 除權息整表；ETFortune 備援）；
         #    年化＝最新一次實際配息×官方頻率÷現價（未滿一年照樣算，不因上市未滿一年留空）。──
         _split_obs = _HIST_SPLITS.get(code)
+        _prior_freq = _freq_policy.prior_frequency(code)   # 改制前頻率（例 009804 半年配→季配）；舊制那期照舊頻率年化
         _calc = None
         if _FMDIV is not None and _FMDIV.coverage_ok(_TODAY_TW):
             _events_fm = _FMDIV.events(code)
             if _events_fm:
                 _calc = _yld_calc.compute(_events_fm, price, div_freq, _TODAY_TW,
                                           verified=_yield_cmp.VERIFIED_UNIT_CHANGES.get(code, ()),
-                                          records=SPLIT_RECORDS.get(code, ()), observed=_split_obs)
+                                          records=SPLIT_RECORDS.get(code, ()), observed=_split_obs, prior=_prior_freq)
         _calc_src = "finmind" if _calc and _calc["trailing_rate"] is not None else None
         if _calc is None or _calc["trailing_rate"] is None:
             _ev_etf = list((_YIELD_EVENTS.get(code) or {}).values())
             _calc2 = _yld_calc.compute(_ev_etf, price, div_freq, _TODAY_TW,
                                        verified=_yield_cmp.VERIFIED_UNIT_CHANGES.get(code, ()),
-                                       records=SPLIT_RECORDS.get(code, ()), observed=_split_obs)
+                                       records=SPLIT_RECORDS.get(code, ()), observed=_split_obs, prior=_prior_freq)
             if _calc2:
                 if _calc is None:
                     _calc = _calc2
@@ -2510,6 +2511,8 @@ for code, name in ALL_ETFS:
             # 第 3 批：殖利率自算——yld＝年化（最新一次×官方頻率÷現價）；yld_trailing＝近一年實際配息÷現價
             # （兩者都是自算；來源 finmind＝FinMind 除權息整表、etfortune＝TWSE/TPEx 整批清單備援）
             "yld_trailing": safe(yld_trailing, default=None), "yld_source": _calc_src,
+            # 改制前頻率：前端在該日（含）以前的配息事件加註（例「（半年配）」）；沒有改制的檔不帶此欄
+            **({"div_prior_freq": _prior_freq} if _prior_freq else {}),
             **_high_yield_fields(code, safe(price), div_freq, safe(yld), yld_verified),
             "est": div_est, "div_next": div_next,
             "signal": signal, "maD": safe(maD),

@@ -194,7 +194,7 @@ function calPrev(c) {
     const evs = v.basis.events.filter(x => x && !x.future && typeof x.ex_date === 'string' && x.ex_date < cut && Number(x.amount) > 0)
       .sort((a, b) => a.ex_date < b.ex_date ? -1 : 1);
     const p = evs.pop();
-    return p ? { amount: Number(p.amount), ex_date: p.ex_date } : null;
+    return p ? { amount: Number(p.amount), ex_date: p.ex_date, tag: typeof priorFreqTag === 'function' ? priorFreqTag(e, p.ex_date) : '' } : null;
   } catch (_) { return null; }
 }
 function calFreq(code) {
@@ -369,7 +369,7 @@ function renderAll(etfs, cal, updatedAt, market, isClosed, isHoliday, meta) {
         <div class="cal-lastbuy">${lb}</div>
         <div class="cal-r">${amtHtml}</div>
         <div class="cal-srcrow">${srcHtml}<div class="cal-ulbl">${c.amt != null ? '每單位' : ''}</div></div>
-        ${(p => p ? `<div class="cal-prev">前次配息 ${p.amount.toFixed(3)} 元</div>` : '')(calPrev(c))}
+        ${(p => p ? `<div class="cal-prev">前次配息 ${p.amount.toFixed(3)} 元${p.tag || ''}</div>` : '')(calPrev(c))}
         <div></div>
         <div class="cal-pillcell">${pill}</div>
       </div>
