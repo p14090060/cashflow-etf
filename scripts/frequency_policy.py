@@ -104,6 +104,19 @@ MANUAL_CONFIRMED = {
         "checked_at": "2026-12-12",
         "last_distribution": {"ex_date": "2026-10-19", "pay_date": "2026-11-13", "amount": 2.15},
     },
+    # 2026-12-17 PO 定案「既然公告了就改季配，前面兩次配息加註（半年配）」。
+    # 實際除息 2025-07-16、2026-04-20、2026-07-16 都是半年配；新制季配月份尚未公告（不猜）。
+    # prior_frequency：最後一次半年配（含）以前的配息照半年配年化（×2），不拿半年配金額×4。
+    "009804": {
+        "frequency": "季配",
+        "issuer": "聯邦投信",
+        "source": "SITCA ETF 基本資料月報（202611）「季配」＋聯邦投信 2026-12 公告由半年配改為季配息（自由時報、聯合報 2026-12-02 報導）",
+        "url": "https://www.sitca.org.tw/ROC/SITCA_ETF/etf_statement2.aspx?txtR1=0&txtYM=202611",
+        "extra_urls": ["https://ec.ltn.com.tw/article/breakingnews/5660745",
+                       "https://www.twse.com.tw/zh/ETFortune/etfInfo/009804"],
+        "checked_at": "2026-12-17",
+        "prior_frequency": {"frequency": "半年配", "last_ex_date": "2026-07-16"},
+    },
 }
 
 # 「一年兩次配息」＝半年配，其餘口語寫法一併對照（只做語意對照，不做推測）。
@@ -140,6 +153,15 @@ def manual_frequency(code):
     """人工確認表查詢（回傳副本，呼叫端不得改寫表）。查無回 None。"""
     m = MANUAL_CONFIRMED.get(code)
     return dict(m) if m else None
+
+
+def prior_frequency(code):
+    """改制前的配息頻率（{"frequency", "last_ex_date"}）或 None：last_ex_date（含）以前的配息屬舊頻率。"""
+    m = MANUAL_CONFIRMED.get(code) or {}
+    pf = m.get("prior_frequency")
+    if not isinstance(pf, dict) or pf.get("frequency") not in FREQ_PER_YEAR or not isinstance(pf.get("last_ex_date"), str):
+        return None
+    return dict(pf)
 
 
 def evidence_for_manual(code):
