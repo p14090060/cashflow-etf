@@ -330,11 +330,15 @@ class MarketRowTest(unittest.TestCase):
         spec = importlib.util.spec_from_file_location("mis_row_mod", ROOT / "scripts" / "mis_fetcher.py")
         M = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(M)
-        row = {"code": "00840B", "name": "凱基IG精選15+", "ex_dividend_date": "2026-12-16",
-               "pay_date": "2027-01-13", "amount": 0.13, "amount_source": md.ESTIMATE_SOURCE,
-               "amount_period": "2026-12-16"}
+        # 日期相對「今天」產生：build_calendar 以實際 today 濾掉過去的除息日，
+        # 寫死日期會在該日過後變成必紅測試（2026-12-17 起 CI 紅燈即此原因）。
+        ex = datetime.date.today() + datetime.timedelta(days=5)
+        pay = ex + datetime.timedelta(days=28)
+        row = {"code": "00840B", "name": "凱基IG精選15+", "ex_dividend_date": ex.isoformat(),
+               "pay_date": pay.isoformat(), "amount": 0.13, "amount_source": md.ESTIMATE_SOURCE,
+               "amount_period": ex.isoformat()}
         rows = M.build_calendar([], {"00840B": row}, {}, {})
-        self.assertEqual(rows[0]["pay_date"], "2027-01-13")
+        self.assertEqual(rows[0]["pay_date"], pay.isoformat())
         json_safe._check_calendar("market.json", rows)          # 既有 market 日曆列契約仍通過
 
 
