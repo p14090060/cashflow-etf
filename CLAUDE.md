@@ -10,6 +10,10 @@
 雲端任務依 ETF-AUTOMERGE-20261212-v4 自行合併所有不屬「重大事項」的修補，並可在限額內自行觸發 fetch.yml／update-data.yml；重大事項（費用／帳號、workflow／排程、判斷標準本身、放寬安全網檢查、刪改已發布資料、規則文件）以及本機做的 PR，由 PO（Gavin）合併。
 本檔以下及其他舊文件提到 X／Codex／GPT Gate 的分工皆為歷史紀錄。
 
+## 🗣 溝通語言（PO 2026-12-17）
+
+對 Gavin 的所有回覆、PR、Issue 留言與推播**一律繁體中文**，不需每次提醒；詳見 `.claude/skills/etf-communication/SKILL.md`。
+
 ## 🚨 靜態資料填寫鐵則（Claude 必須遵守）
 
 > 適用範圍：`dividend_info.json`、`_YLD_OVERRIDE`、任何人工維護的靜態欄位
