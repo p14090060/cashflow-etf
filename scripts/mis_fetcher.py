@@ -16,6 +16,7 @@ import mops_distribution as _mops_distribution     # 第 2 批：上櫃 MOPS 分
 
 sys.path.append(str(Path(__file__).resolve().parent))
 from yield_comparison import refresh_market_entry as _refresh_yield_basis
+import rank_visibility as _rank_vis   # 2026-12-18：有成交量卻會被前端排行排除 → 自動 TG
 import price_unit as _price_unit   # 00662 incident：最終價格與歷史單位不一致 → 指標／訊號如實 null（待確認）
 from json_safe import atomic_write_json, validate_market, validate_market_policy, INSUFFICIENT_HISTORY, confirmed_market_close, yield_verification_problem   # noqa: E402
 from json_safe import EST_SOURCE_LABEL, check_estimate as _check_estimate, DataInvalid as _DataInvalid   # noqa: E402
@@ -642,6 +643,19 @@ def verify_output(data=None):
                 f"(price={price}, ma60={e.get('ma60',0)})"
             )
 
+    # 2026-12-18：有當日成交量卻會被前端 rankVolState 排出排行（使用者看到 ETF 消失）。
+    # 資料本身沒壞、無法就地修，屬產出端與前端規則不一致 → 發 TG，不等人發現。
+    try:
+        hidden = _rank_vis.hidden_with_volume(data)
+    except Exception as ex:                        # 監控本身出錯不可擋住行情發布，但要留痕
+        hidden = []
+        unfixable.append(f"❌ 排行可見性檢查本身失敗：{type(ex).__name__}: {ex}")
+    if hidden:
+        top = "、".join(f"{h['code']}（{int(h['cur_vol']):,}張）" for h in hidden[:8])
+        unfixable.append(f"❌ 成交量排行會漏掉 {len(hidden)} 檔有量 ETF：{top}"
+                         f"{' 等' if len(hidden) > 8 else ''}；原因例：{hidden[0]['reason']}")
+        print(f"::warning::[RANK-HIDDEN] {len(hidden)} 檔有成交量但前端不給名次：{[h['code'] for h in hidden]}")
+
     # 有修正 → 重寫 market.json（in-memory 模式由 main 寫）
     if fixed and in_memory:
         print(f"[VERIFY] 自動修正 {len(fixed)} 支 signal：" + "、".join(fixed))
@@ -655,11 +669,13 @@ def verify_output(data=None):
     else:
         print(f"[VERIFY] market.json 自驗通過（{len(data.get('etfs', []))} 支）")
 
-    # 無法自動修正的才發 TG
-    if not unfixable or not TG_TOKEN or not TG_CHAT_ID:
+    # 無法自動修正的才發 TG（log 不論有無 TG 設定都印，Actions 上看得到）
+    if not unfixable:
         return
     report = "🚨 market.json 有無法自動修正的異常：\n" + "\n".join(unfixable)
     print(f"[VERIFY ERROR]\n{report}", file=sys.stderr)
+    if not TG_TOKEN or not TG_CHAT_ID:
+        return
     try:
         body = json.dumps({"chat_id": TG_CHAT_ID, "text": report}).encode()
         req  = _ur.Request(

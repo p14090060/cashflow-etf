@@ -7,6 +7,10 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from rank_visibility import hidden_with_volume  # noqa: E402  pure function, no writer/network
 
 
 FILES = ('_base.json', 'market.json', 'active_flow.json', 'dividend_calendar.json')
@@ -83,6 +87,16 @@ def audit(root, previous_root=None):
                     if field in old[code] and old[code][field] is not None and row.get(field) is None:
                         add('value_became_unknown', code, file=name, field=field,
                             previous=old[code][field], current_field_present=field in row)
+
+    # Data exists but the front-end rank page would hide it (2026-12-18 00406A incident).
+    if 'market.json' in records:
+        try:
+            market_doc = json.loads((root / 'data' / 'market.json').read_bytes().decode('utf-8-sig'))
+            for h in hidden_with_volume(market_doc):
+                add('rank_hidden_with_volume', h['code'], file='market.json',
+                    cur_vol=h['cur_vol'], mis_time=h['mis_time'], reason=h['reason'])
+        except (OSError, ValueError) as exc:
+            add('rank_visibility_unchecked', file='market.json', error=str(exc))
 
     if '_base.json' in records and 'market.json' in records:
         base_codes, market_codes = set(records['_base.json']), set(records['market.json'])
