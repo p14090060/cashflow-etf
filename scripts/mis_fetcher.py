@@ -1227,8 +1227,12 @@ def main():
         state = "stale"
     is_closed = state != "live"
 
+    # updated＝實際產生檔案的時間，不是 main() 開頭的 now：MIS 抓取常跨 1～3 分鐘，
+    # 逐檔 mis_time 會晚於開頭時間，前端 rankVolState 要求 mis_time ≤ updated，
+    # 否則該檔被當成「成交量未確認」排出排行（2026-12-18 09:20 版 00406A／0050 等 33 檔消失）。
+    gen_now = tw_now()
     output = {
-        "updated":           now.strftime("%Y-%m-%d %H:%M"),   # 檔案產生時間
+        "updated":           gen_now.strftime("%Y-%m-%d %H:%M"),   # 檔案產生時間
         "quote_date":        quote_time[:10] if quote_time else None,   # 有效行情日期（不明＝None）
         "quote_time":        quote_time,                       # 有效行情時間 "YYYY-MM-DD[ HH:MM]"
         "market_state":      state,
