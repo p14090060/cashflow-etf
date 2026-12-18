@@ -2978,17 +2978,17 @@
             "issuer": "中信投信",
             "listing_date": "2024-08-20",
             "url": "https://info.tpex.org.tw/api/etfProduct?lang=zh-tw&query=00955",
-            "sha256": "f1049a7c9a774f2b1d505852aa23a990a662ae3c656e6c5adaa014442aebd815"
+            "sha256": "8f4599f45c4ef21306f72ef8c830b86e00315a165b21adf4224eff6f710099df"
           },
           "url": "https://info.tpex.org.tw/api/etfExDiv",
           "sha256": "ae57e5032563b29ff7c8864a89a74a8626f67bf4c0486c5f2c30dfd33d00b7fd",
           "request_params": {
             "stkNo": "00955",
             "startDate": "20240820",
-            "endDate": "20261215",
+            "endDate": "20261218",
             "lang": "zh-tw"
           },
-          "checked_at": "2026-12-15T15:08:05.907598+08:00",
+          "checked_at": "2026-12-18T15:07:31.363261+08:00",
           "pay_date": "2027-01-13"
         }
       }
@@ -4266,6 +4266,37 @@
       "avg_dividend_per_share": null,
       "_todo": false,
       "_source": "2026-12-12 PO（Gavin）確認不配息。雲端 WebSearch 查無投信或交易所的頻率資料（TWSE etfInfo 尚無配息紀錄；經濟日報只寫募集 11/23～11/27）。僅依 PO 確認，日後取得中信投信公開說明書／官網時複核"
+    },
+    "00858": {
+      "name": "永豐美國500大",
+      "tpex_calendar": {
+        "code": "00858",
+        "name": "永豐美國500大",
+        "ex_dividend_date": "2026-07-27",
+        "amount": 1.4,
+        "amount_source": "TPEx",
+        "tpex_evidence": {
+          "identity": {
+            "code": "00858",
+            "name": "永豐美國500大",
+            "full_name": "永豐美國息收ETF傘型證券投資信託基金之永豐美國大型500股票ETF證券投資信託基金(本子基金並無保證收益及配息)",
+            "issuer": "永豐投信",
+            "listing_date": "2019-09-30",
+            "url": "https://info.tpex.org.tw/api/etfProduct?lang=zh-tw&query=00858",
+            "sha256": "83109c148b9eea7c52b7f462627fcfbe6c15d0c851fd055f00c95096ecb76918"
+          },
+          "url": "https://info.tpex.org.tw/api/etfExDiv",
+          "sha256": "e1cc5653a49372ba80e21ab21e63d5dbd06cc011524a1e12233c4912f8976965",
+          "request_params": {
+            "stkNo": "00858",
+            "startDate": "20190930",
+            "endDate": "20261218",
+            "lang": "zh-tw"
+          },
+          "checked_at": "2026-12-18T15:07:36.791266+08:00",
+          "pay_date": "2026-08-20"
+        }
+      }
     }
   },
   "calendar": [

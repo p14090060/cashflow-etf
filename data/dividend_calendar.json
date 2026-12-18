@@ -33,18 +33,23 @@
     },
     "identity": {
       "source": "SITCA 投信投顧公會 ETF 基本資料月報",
-      "requests": 1,
+      "requests": 2,
       "attempts": [
         {
           "url": "https://www.sitca.org.tw/ROC/SITCA_ETF/etf_statement2.aspx?txtR1=0&txtYM=202611",
-          "status": "received",
-          "sha256": "f6c15fbe4093fa50c43685baf927f9fce00763e34168bb48f0c0a6fb54e391f0"
+          "status": "failed",
+          "reason": "URLError"
+        },
+        {
+          "url": "https://www.sitca.org.tw/ROC/SITCA_ETF/etf_statement2.aspx?txtR1=0&txtYM=202610",
+          "status": "failed",
+          "reason": "URLError"
         }
       ],
-      "report_month": "202611",
-      "report_updated": "2026-12-14",
-      "codes": 354,
-      "verified": 8,
+      "report_month": null,
+      "report_updated": null,
+      "codes": 0,
+      "verified": 0,
       "absent": 0,
       "conflict": 0,
       "mismatch": []
@@ -133,8 +138,8 @@
       ]
     },
     "estimate_round": {
-      "at": "2026-12-18T13:41:10+08:00",
-      "finished_at": "2026-12-18T13:41:25+08:00",
+      "at": "2026-12-18T15:03:19+08:00",
+      "finished_at": "2026-12-18T15:03:34+08:00",
       "sources_enabled": [
         "Yahoo股市",
         "MoneyDJ"
@@ -404,10 +409,10 @@
       "pay_date": "2027-01-29",
       "amount_source": "第三方預估",
       "estimate_check": {
-        "last_attempt": "2026-12-18T13:41:13+08:00",
-        "attempts": 3,
+        "last_attempt": "2026-12-18T15:03:23+08:00",
+        "attempts": 4,
         "last_result": "found",
-        "last_success": "2026-12-18T13:41:13+08:00"
+        "last_success": "2026-12-18T15:03:23+08:00"
       },
       "amount_period": "2027-01-06",
       "amount_state": "estimate",
@@ -415,15 +420,15 @@
         "code": "00946",
         "ex_dividend_date": "2027-01-06",
         "value": 0.058,
-        "expires_at": "2026-12-21T13:41:10+08:00",
+        "expires_at": "2026-12-21T15:03:19+08:00",
         "evidence": [
           {
             "source": "MoneyDJ",
             "url": "https://www.moneydj.com/etf/x/basic/basic0005.xdjhtm?etfid=00946.tw",
             "source_term": "配息總額",
             "value": 0.058,
-            "checked_at": "2026-12-18T13:41:12+08:00",
-            "sha256": "b55efc66fbc40b106d57b429cc69667a3f06fc7e6ba860bbad807e15025f2d6b",
+            "checked_at": "2026-12-18T15:03:22+08:00",
+            "sha256": "cb7e10b1e7613aa9875dab91b96feae1e212c6bb982d6ddaabfadca360532614",
             "record": {
               "code": "00946",
               "base_date": "2027/01/05",
@@ -437,8 +442,8 @@
             "url": "https://tw.stock.yahoo.com/quote/00946.TW/dividend",
             "source_term": "現金股利",
             "value": 0.058,
-            "checked_at": "2026-12-18T13:41:10+08:00",
-            "sha256": "290c72ab9c35234356f7fd19bf3618de181e6bf9037b187b778fdb507f454720",
+            "checked_at": "2026-12-18T15:03:19+08:00",
+            "sha256": "8d09c72f30e79d88567c4335789d0e51814af0b075f02e70d1caa7e4f539edab",
             "record": {
               "symbol": "00946",
               "recordType": "SUB",
@@ -459,10 +464,10 @@
       "pay_date": "2027-01-28",
       "amount_source": "第三方預估",
       "estimate_check": {
-        "last_attempt": "2026-12-18T13:41:25+08:00",
-        "attempts": 13,
+        "last_attempt": "2026-12-18T15:03:34+08:00",
+        "attempts": 14,
         "last_result": "found",
-        "last_success": "2026-12-18T13:41:25+08:00"
+        "last_success": "2026-12-18T15:03:34+08:00"
       },
       "amount_period": "2027-01-04",
       "amount_state": "estimate",
@@ -470,15 +475,15 @@
         "code": "00406A",
         "ex_dividend_date": "2027-01-04",
         "value": 0.138,
-        "expires_at": "2026-12-21T13:41:22+08:00",
+        "expires_at": "2026-12-21T15:03:31+08:00",
         "evidence": [
           {
             "source": "MoneyDJ",
             "url": "https://www.moneydj.com/etf/x/basic/basic0005.xdjhtm?etfid=00406A.tw",
             "source_term": "配息總額",
             "value": 0.138,
-            "checked_at": "2026-12-18T13:41:24+08:00",
-            "sha256": "2b8b4f3ca43752245ef636787098fdd25cea0b88d1d8507e936a4ef4ca5eeee2",
+            "checked_at": "2026-12-18T15:03:33+08:00",
+            "sha256": "b14476585c42ea3da8eb45d7dd4a988ac7ac146d22392d96c09302a9816edbac",
             "record": {
               "code": "00406A",
               "base_date": "2026/12/31",
@@ -492,8 +497,8 @@
             "url": "https://tw.stock.yahoo.com/quote/00406A.TW/dividend",
             "source_term": "現金股利",
             "value": 0.138,
-            "checked_at": "2026-12-18T13:41:22+08:00",
-            "sha256": "cdf2ab55e5f2affbe28d7ab9dc9a612b0167467579d4c1a9df32ca3f2b064157",
+            "checked_at": "2026-12-18T15:03:31+08:00",
+            "sha256": "0e26cc5a0cf4544f4e5d1054a4a9045337256c033acfe7852b0218d432a7a680",
             "record": {
               "symbol": "00406A",
               "recordType": "SUB",
@@ -514,10 +519,10 @@
       "pay_date": "2027-01-26",
       "amount_source": "第三方預估",
       "estimate_check": {
-        "last_attempt": "2026-12-18T13:41:17+08:00",
-        "attempts": 10,
+        "last_attempt": "2026-12-18T15:03:26+08:00",
+        "attempts": 11,
         "last_result": "found",
-        "last_success": "2026-12-18T13:41:17+08:00"
+        "last_success": "2026-12-18T15:03:26+08:00"
       },
       "amount_period": "2027-01-04",
       "amount_state": "estimate",
@@ -525,15 +530,15 @@
         "code": "00939",
         "ex_dividend_date": "2027-01-04",
         "value": 0.15,
-        "expires_at": "2026-12-21T13:41:14+08:00",
+        "expires_at": "2026-12-21T15:03:24+08:00",
         "evidence": [
           {
             "source": "MoneyDJ",
             "url": "https://www.moneydj.com/etf/x/basic/basic0005.xdjhtm?etfid=00939.tw",
             "source_term": "配息總額",
             "value": 0.15,
-            "checked_at": "2026-12-18T13:41:16+08:00",
-            "sha256": "737ac7a829a8d073472659adb14426ff755590e57153c78343dc92f78cf81725",
+            "checked_at": "2026-12-18T15:03:26+08:00",
+            "sha256": "0b181ef67199fca8c21239278753dbf452004fb983cf282c891735d124c9af84",
             "record": {
               "code": "00939",
               "base_date": "2026/12/31",
@@ -547,8 +552,8 @@
             "url": "https://tw.stock.yahoo.com/quote/00939.TW/dividend",
             "source_term": "現金股利",
             "value": 0.15,
-            "checked_at": "2026-12-18T13:41:14+08:00",
-            "sha256": "94d3b57577e4f54707e22f6d125fde4f717a61ab3851d8860463cffad1ef3dde",
+            "checked_at": "2026-12-18T15:03:24+08:00",
+            "sha256": "8c32dd1a5aaeed706185a0167994b51b87c43bd12d6eb09aadf658c2b1e8e0cf",
             "record": {
               "symbol": "00939",
               "recordType": "SUB",
@@ -569,10 +574,10 @@
       "pay_date": "2027-01-26",
       "amount_source": "第三方預估",
       "estimate_check": {
-        "last_attempt": "2026-12-18T13:41:21+08:00",
-        "attempts": 10,
+        "last_attempt": "2026-12-18T15:03:30+08:00",
+        "attempts": 11,
         "last_result": "found",
-        "last_success": "2026-12-18T13:41:21+08:00"
+        "last_success": "2026-12-18T15:03:30+08:00"
       },
       "amount_period": "2027-01-04",
       "amount_state": "estimate",
@@ -580,15 +585,15 @@
         "code": "00984D",
         "ex_dividend_date": "2027-01-04",
         "value": 0.085,
-        "expires_at": "2026-12-21T13:41:18+08:00",
+        "expires_at": "2026-12-21T15:03:27+08:00",
         "evidence": [
           {
             "source": "MoneyDJ",
             "url": "https://www.moneydj.com/etf/x/basic/basic0005.xdjhtm?etfid=00984D.tw",
             "source_term": "配息總額",
             "value": 0.085,
-            "checked_at": "2026-12-18T13:41:20+08:00",
-            "sha256": "6154d26ae243116bd75a670a2f201d8411bd88abb0ee4cd2357c1db6213b45f5",
+            "checked_at": "2026-12-18T15:03:29+08:00",
+            "sha256": "d7442d7d7088d8a244eba323370766e4af040db32ac2335e9c3e92495da42536",
             "record": {
               "code": "00984D",
               "base_date": "2026/12/31",
@@ -602,8 +607,8 @@
             "url": "https://tw.stock.yahoo.com/quote/00984D.TW/dividend",
             "source_term": "現金股利",
             "value": 0.085,
-            "checked_at": "2026-12-18T13:41:18+08:00",
-            "sha256": "3c28f74ddb31d2c28bf1d60432da677febba465e6dbcfcbb48b4f18256f45aef",
+            "checked_at": "2026-12-18T15:03:27+08:00",
+            "sha256": "74cbc0029dc8631807b217bcdd9ae86784faa203780d8496643ff296250ce4d3",
             "record": {
               "symbol": "00984D",
               "recordType": "SUB",
@@ -651,6 +656,118 @@
       "record_date": "2026-12-26",
       "pay_date": "2027-01-13",
       "amount_source": "TWSE"
+    },
+    "00955": {
+      "code": "00955",
+      "name": "中信日本商社",
+      "ex_dividend_date": "2026-12-16",
+      "amount": 1.1,
+      "amount_source": "TPEx",
+      "tpex_evidence": {
+        "identity": {
+          "code": "00955",
+          "name": "中信日本商社",
+          "full_name": "中國信託日本ETF傘型證券投資信託基金之中國信託日本商社及批發ETF證券投資信託基金",
+          "issuer": "中信投信",
+          "listing_date": "2024-08-20",
+          "url": "https://info.tpex.org.tw/api/etfProduct?lang=zh-tw&query=00955",
+          "sha256": "8f4599f45c4ef21306f72ef8c830b86e00315a165b21adf4224eff6f710099df"
+        },
+        "url": "https://info.tpex.org.tw/api/etfExDiv",
+        "sha256": "ae57e5032563b29ff7c8864a89a74a8626f67bf4c0486c5f2c30dfd33d00b7fd",
+        "request_params": {
+          "stkNo": "00955",
+          "startDate": "20240820",
+          "endDate": "20261218",
+          "lang": "zh-tw"
+        },
+        "checked_at": "2026-12-18T15:07:31.363261+08:00",
+        "pay_date": "2027-01-13"
+      }
+    },
+    "009807": {
+      "code": "009807",
+      "name": "台新標普科技精選",
+      "ex_dividend_date": "2026-11-16",
+      "amount": 0.6,
+      "amount_source": "TPEx",
+      "tpex_evidence": {
+        "identity": {
+          "code": "009807",
+          "name": "台新標普科技精選",
+          "full_name": "台新全球傘型證券投資信託基金之台新標普科技精選ETF證券投資信託基金(基金之配息來源可能為收益平準金)",
+          "issuer": "台新投信",
+          "listing_date": "2025-05-28",
+          "url": "https://info.tpex.org.tw/api/etfProduct?lang=zh-tw&query=009807",
+          "sha256": "79b65b4d93a8d5f14e1e248e89e51a8ab65b14154ef4e60ce1e7c7a5afdd5e70"
+        },
+        "url": "https://info.tpex.org.tw/api/etfExDiv",
+        "sha256": "00bd953fe24e4d71f91d18e362b5fbd9fb916cf00b6226e215a19ab8e02187d9",
+        "request_params": {
+          "stkNo": "009807",
+          "startDate": "20250528",
+          "endDate": "20261113",
+          "lang": "zh-tw"
+        },
+        "checked_at": "2026-11-13T09:29:36.324118+08:00",
+        "pay_date": "2026-12-04"
+      }
+    },
+    "009823": {
+      "code": "009823",
+      "name": "群益S&P500",
+      "ex_dividend_date": "2026-11-04",
+      "amount": 0.054,
+      "amount_source": "TPEx",
+      "tpex_evidence": {
+        "identity": {
+          "code": "009823",
+          "name": "群益 S&P500",
+          "full_name": "群益標普500ETF證券投資信託基金",
+          "issuer": "群益投信",
+          "listing_date": "2026-06-25",
+          "url": "https://info.tpex.org.tw/api/etfProduct?lang=zh-tw&query=009823",
+          "sha256": "604fa1c30c680d9084121fcb9393f5196f6a2e4f3ad11c70e9d84d2920dd24cc"
+        },
+        "url": "https://info.tpex.org.tw/api/etfExDiv",
+        "sha256": "aef6884b0ddc0a8b674e7d45ba4a190e9478a68eacee5e499d769d27a4a5f043",
+        "request_params": {
+          "stkNo": "009823",
+          "startDate": "20260625",
+          "endDate": "20261103",
+          "lang": "zh-tw"
+        },
+        "checked_at": "2026-11-03T16:15:28.234442+08:00",
+        "pay_date": "2026-11-30"
+      }
+    },
+    "00858": {
+      "code": "00858",
+      "name": "永豐美國500大",
+      "ex_dividend_date": "2026-07-27",
+      "amount": 1.4,
+      "amount_source": "TPEx",
+      "tpex_evidence": {
+        "identity": {
+          "code": "00858",
+          "name": "永豐美國500大",
+          "full_name": "永豐美國息收ETF傘型證券投資信託基金之永豐美國大型500股票ETF證券投資信託基金(本子基金並無保證收益及配息)",
+          "issuer": "永豐投信",
+          "listing_date": "2019-09-30",
+          "url": "https://info.tpex.org.tw/api/etfProduct?lang=zh-tw&query=00858",
+          "sha256": "83109c148b9eea7c52b7f462627fcfbe6c15d0c851fd055f00c95096ecb76918"
+        },
+        "url": "https://info.tpex.org.tw/api/etfExDiv",
+        "sha256": "e1cc5653a49372ba80e21ab21e63d5dbd06cc011524a1e12233c4912f8976965",
+        "request_params": {
+          "stkNo": "00858",
+          "startDate": "20190930",
+          "endDate": "20261218",
+          "lang": "zh-tw"
+        },
+        "checked_at": "2026-12-18T15:07:36.791266+08:00",
+        "pay_date": "2026-08-20"
+      }
     }
   }
 }
