@@ -1180,6 +1180,24 @@ def apply_distribution_results(decisions, info_map, cal_map, div_cal):
     return out
 
 
+def yld_zero_alert(e, prev_yld):
+    """殖利率從有到 0 的通知文字；不需通知回 None。
+
+    2026-12-18：除息後日曆不再帶官方本期金額 → yld 回 0，但前端改顯示同檔 yield_basis
+    （近一年實際除息事件）的配息率，畫面沒有歸零（00929 12-17 除息後畫面 ~13.8%）。
+    只有連 yield_basis 都沒有、畫面真的會變「待確認」時才通知。
+    """
+    code, name, yld = e.get("code", ""), e.get("name", e.get("code", "")), e.get("yld", 0)
+    if not (prev_yld and prev_yld > 0 and yld == 0):
+        return None
+    rate = (e.get("yield_basis") or {}).get("rate")
+    if isinstance(rate, (int, float)) and not isinstance(rate, bool) and rate > 0:
+        print(f"[YLD-ZERO-SHOWN] {code} yld {prev_yld}→0，畫面改顯示 yield_basis {rate:.2f}%，不推播")
+        return None
+    return (f"• {code} {name}：殖利率歸零（上次 {prev_yld}%），"
+            f"可能 FinMind 無資料或該檔已停止配息")
+
+
 def main():
     ACK.clear()
     ACK_MESSAGE[0] = None
@@ -1418,11 +1436,9 @@ def main():
 
         # ── 2. 殖利率從有到 0 ──
         prev_yld = yld_prev.get(code, 0)
-        if prev_yld > 0 and yld == 0:
-            issues.append(
-                f"• {code} {name}：殖利率歸零（上次 {prev_yld}%），"
-                f"可能 FinMind 無資料或該檔已停止配息"
-            )
+        line = yld_zero_alert(e, prev_yld)
+        if line:
+            issues.append(line)
         yld_prev[code] = yld
 
         # ── 5. 配息 7 天內 ──
