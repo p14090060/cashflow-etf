@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updated": "2026-12-17T14:16:28+08:00",
+  "updated": "2026-12-18T13:41:25+08:00",
   "rule": {
     "threshold_twd": 20000,
     "rate_pct": "2.11",
@@ -574,10 +574,10 @@
         "amount": "1.25",
         "dividend_pct": "20.00",
         "interest_pct": "0.00",
-        "ex_dividend_date": "2026-09-21",
-        "pay_date": "2026-10-13",
-        "announced_date": "2026-09-17",
-        "date1": 20260917,
+        "ex_dividend_date": "2026-12-21",
+        "pay_date": "2027-01-11",
+        "announced_date": "2026-12-17",
+        "date1": 20261217,
         "seq": 1,
         "url": "https://mopsov.twse.com.tw/mops/web/ajax_t108sb19",
         "request_params": {
@@ -587,11 +587,11 @@
           "TYPEK": "pub",
           "SKIND": "F",
           "COMP": "A00005",
-          "DATE1": "20260917",
+          "DATE1": "20261217",
           "SEQ_NO": "1"
         },
-        "sha256": "779e5ab7b0ccbd7d4b22916620a5de77c0a02eab35060547cd3c885c72c6084d",
-        "checked_at": "2026-12-15T10:42:21+08:00"
+        "sha256": "efbcba4b5bac3457eec727dea6c39b8a711d1948bacff194a7448edc8b29ce0f",
+        "checked_at": "2026-12-18T13:41:25+08:00"
       },
       "category": "台股ETF",
       "category_source": {
