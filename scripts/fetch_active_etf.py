@@ -2143,7 +2143,14 @@ def fetch_cathay(date_obj, specific=False):
 #     那是他們站台短暫中斷，不要因此判定「這家沒公開」。
 # ══════════════════════════════════════════════════════════════
 AB_API   = "https://webapi.alliancebernstein.com/v2/funds/tw/zh-tw/investor"
-AB_FUNDS = {"00404A": ("TW00000404A5", "主動聯博動能50")}
+# ISIN 來源：TWSE ISIN C_public.jsp strMode=2（2026-12-21 讀取；00423A／00425A 上市日 2026/12/10）。
+# 00423A／00425A 加入時雲端連不到 webapi.alliancebernstein.com，回應格式未實測；
+# 若回應沒有 equity 段，下面既有邏輯只會印「沒有股票持股」並略過，不會產生假資料。
+AB_FUNDS = {
+    "00404A": ("TW00000404A5", "主動聯博動能50"),
+    "00423A": ("TW00000423A5", "主動聯博全球高息"),
+    "00425A": ("TW00000425A0", "主動聯博未來龍頭"),
+}
 
 
 def fetch_ab(date_obj, specific=False):
