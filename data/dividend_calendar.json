@@ -1,6 +1,6 @@
 {
   "_meta": {
-    "last_updated": "2026-12-18",
+    "last_updated": "2026-12-21",
     "sources": "TWSE ETFortune → TWSE per-ETF → 第三方預估：MoneyDJ → 第三方預估：Yahoo股市",
     "source_url": "https://www.twse.com.tw/rwd/zh/ETFortune/dividendList",
     "source_urls": [
@@ -33,23 +33,18 @@
     },
     "identity": {
       "source": "SITCA 投信投顧公會 ETF 基本資料月報",
-      "requests": 2,
+      "requests": 1,
       "attempts": [
         {
           "url": "https://www.sitca.org.tw/ROC/SITCA_ETF/etf_statement2.aspx?txtR1=0&txtYM=202611",
-          "status": "failed",
-          "reason": "URLError"
-        },
-        {
-          "url": "https://www.sitca.org.tw/ROC/SITCA_ETF/etf_statement2.aspx?txtR1=0&txtYM=202610",
-          "status": "failed",
-          "reason": "URLError"
+          "status": "received",
+          "sha256": "f6c15fbe4093fa50c43685baf927f9fce00763e34168bb48f0c0a6fb54e391f0"
         }
       ],
-      "report_month": null,
-      "report_updated": null,
-      "codes": 0,
-      "verified": 0,
+      "report_month": "202611",
+      "report_updated": "2026-12-14",
+      "codes": 354,
+      "verified": 7,
       "absent": 0,
       "conflict": 0,
       "mismatch": []
@@ -138,17 +133,25 @@
       ]
     },
     "estimate_round": {
-      "at": "2026-12-18T15:03:19+08:00",
-      "finished_at": "2026-12-18T15:03:34+08:00",
+      "at": "2026-12-21T09:03:14+08:00",
+      "finished_at": "2026-12-21T09:03:33+08:00",
       "sources_enabled": [
         "Yahoo股市",
         "MoneyDJ"
       ],
       "budget": 20,
-      "requests": 8,
+      "requests": 10,
       "per_call_limit_note": "上限為每次 writer 呼叫；workflow 重來時每次各自計算",
-      "queue": 4,
+      "queue": 5,
       "attempted": [
+        {
+          "code": "00400A",
+          "ex_dividend_date": "2027-01-07",
+          "results": [
+            "Yahoo股市:found",
+            "MoneyDJ:found"
+          ]
+        },
         {
           "code": "00946",
           "ex_dividend_date": "2027-01-06",
@@ -184,12 +187,9 @@
       ],
       "deferred": [],
       "official": [
-        "00713",
-        "00728",
-        "00918"
+        "00713"
       ],
       "no_official_event": [
-        "00400A",
         "00401A",
         "00402A",
         "00403A",
@@ -247,6 +247,7 @@
         "00709",
         "00714",
         "00717",
+        "00728",
         "00730",
         "00731",
         "00733",
@@ -299,6 +300,7 @@
         "00915",
         "00916",
         "00917",
+        "00918",
         "00919",
         "00920",
         "00921",
@@ -395,11 +397,66 @@
       ]
     },
     "no_amount_alerted": {
-      "date": "2026-12-18",
+      "date": "2026-12-21",
       "keys": []
     }
   },
   "etfs": {
+    "00400A": {
+      "code": "00400A",
+      "name": "主動國泰動能高息",
+      "ex_dividend_date": "2027-01-07",
+      "amount": 0.03,
+      "record_date": "2027-01-13",
+      "pay_date": "2027-02-02",
+      "amount_source": "第三方預估",
+      "estimate_check": {
+        "last_attempt": "2026-12-21T09:03:17+08:00",
+        "attempts": 1,
+        "last_result": "found",
+        "last_success": "2026-12-21T09:03:17+08:00"
+      },
+      "amount_period": "2027-01-07",
+      "amount_state": "estimate",
+      "estimate": {
+        "code": "00400A",
+        "ex_dividend_date": "2027-01-07",
+        "value": 0.03,
+        "expires_at": "2026-12-24T09:03:14+08:00",
+        "evidence": [
+          {
+            "source": "MoneyDJ",
+            "url": "https://www.moneydj.com/etf/x/basic/basic0005.xdjhtm?etfid=00400A.tw",
+            "source_term": "配息總額",
+            "value": 0.03,
+            "checked_at": "2026-12-21T09:03:16+08:00",
+            "sha256": "3651c939185e380edab7bb4df75593887c96276e28542e7961cef21356c6965e",
+            "record": {
+              "code": "00400A",
+              "base_date": "2027/01/06",
+              "ex_date": "2027-01-07",
+              "currency": "台幣",
+              "amount": "0.030000"
+            }
+          },
+          {
+            "source": "Yahoo股市",
+            "url": "https://tw.stock.yahoo.com/quote/00400A.TW/dividend",
+            "source_term": "現金股利",
+            "value": 0.03,
+            "checked_at": "2026-12-21T09:03:14+08:00",
+            "sha256": "39e518a025f2502d83987c09c6138e808955b65cbd2cdd0bd3f62ebe0003aea5",
+            "record": {
+              "symbol": "00400A",
+              "recordType": "SUB",
+              "exDate": "2027-01-07T00:00:00+08:00",
+              "period": "M12",
+              "cash": "0.03"
+            }
+          }
+        ]
+      }
+    },
     "00946": {
       "code": "00946",
       "name": "群益科技高息成長",
@@ -409,10 +466,10 @@
       "pay_date": "2027-01-29",
       "amount_source": "第三方預估",
       "estimate_check": {
-        "last_attempt": "2026-12-18T15:03:23+08:00",
-        "attempts": 4,
+        "last_attempt": "2026-12-21T09:03:21+08:00",
+        "attempts": 5,
         "last_result": "found",
-        "last_success": "2026-12-18T15:03:23+08:00"
+        "last_success": "2026-12-21T09:03:21+08:00"
       },
       "amount_period": "2027-01-06",
       "amount_state": "estimate",
@@ -420,15 +477,15 @@
         "code": "00946",
         "ex_dividend_date": "2027-01-06",
         "value": 0.058,
-        "expires_at": "2026-12-21T15:03:19+08:00",
+        "expires_at": "2026-12-24T09:03:18+08:00",
         "evidence": [
           {
             "source": "MoneyDJ",
             "url": "https://www.moneydj.com/etf/x/basic/basic0005.xdjhtm?etfid=00946.tw",
             "source_term": "配息總額",
             "value": 0.058,
-            "checked_at": "2026-12-18T15:03:22+08:00",
-            "sha256": "cb7e10b1e7613aa9875dab91b96feae1e212c6bb982d6ddaabfadca360532614",
+            "checked_at": "2026-12-21T09:03:20+08:00",
+            "sha256": "309779f2ac28521f3b0e5bf203b24ead0ee2ee776a182efde48381c9463b49a3",
             "record": {
               "code": "00946",
               "base_date": "2027/01/05",
@@ -442,8 +499,8 @@
             "url": "https://tw.stock.yahoo.com/quote/00946.TW/dividend",
             "source_term": "現金股利",
             "value": 0.058,
-            "checked_at": "2026-12-18T15:03:19+08:00",
-            "sha256": "8d09c72f30e79d88567c4335789d0e51814af0b075f02e70d1caa7e4f539edab",
+            "checked_at": "2026-12-21T09:03:18+08:00",
+            "sha256": "0d1ed2a15157827134097f23e5d24d1847e1d459a9b66b90692bb3324b1b3aa2",
             "record": {
               "symbol": "00946",
               "recordType": "SUB",
@@ -464,10 +521,10 @@
       "pay_date": "2027-01-28",
       "amount_source": "第三方預估",
       "estimate_check": {
-        "last_attempt": "2026-12-18T15:03:34+08:00",
-        "attempts": 14,
+        "last_attempt": "2026-12-21T09:03:33+08:00",
+        "attempts": 15,
         "last_result": "found",
-        "last_success": "2026-12-18T15:03:34+08:00"
+        "last_success": "2026-12-21T09:03:33+08:00"
       },
       "amount_period": "2027-01-04",
       "amount_state": "estimate",
@@ -475,15 +532,15 @@
         "code": "00406A",
         "ex_dividend_date": "2027-01-04",
         "value": 0.138,
-        "expires_at": "2026-12-21T15:03:31+08:00",
+        "expires_at": "2026-12-24T09:03:30+08:00",
         "evidence": [
           {
             "source": "MoneyDJ",
             "url": "https://www.moneydj.com/etf/x/basic/basic0005.xdjhtm?etfid=00406A.tw",
             "source_term": "配息總額",
             "value": 0.138,
-            "checked_at": "2026-12-18T15:03:33+08:00",
-            "sha256": "b14476585c42ea3da8eb45d7dd4a988ac7ac146d22392d96c09302a9816edbac",
+            "checked_at": "2026-12-21T09:03:32+08:00",
+            "sha256": "b3cc057445a2e6e94dd69276750aa6509628b68caf20f7e64606307a47626f74",
             "record": {
               "code": "00406A",
               "base_date": "2026/12/31",
@@ -497,8 +554,8 @@
             "url": "https://tw.stock.yahoo.com/quote/00406A.TW/dividend",
             "source_term": "現金股利",
             "value": 0.138,
-            "checked_at": "2026-12-18T15:03:31+08:00",
-            "sha256": "0e26cc5a0cf4544f4e5d1054a4a9045337256c033acfe7852b0218d432a7a680",
+            "checked_at": "2026-12-21T09:03:30+08:00",
+            "sha256": "0050c7b4c21582621fa63ce37695de344309c407a2afd4697a8bf0b3967d525e",
             "record": {
               "symbol": "00406A",
               "recordType": "SUB",
@@ -519,10 +576,10 @@
       "pay_date": "2027-01-26",
       "amount_source": "第三方預估",
       "estimate_check": {
-        "last_attempt": "2026-12-18T15:03:26+08:00",
-        "attempts": 11,
+        "last_attempt": "2026-12-21T09:03:25+08:00",
+        "attempts": 12,
         "last_result": "found",
-        "last_success": "2026-12-18T15:03:26+08:00"
+        "last_success": "2026-12-21T09:03:25+08:00"
       },
       "amount_period": "2027-01-04",
       "amount_state": "estimate",
@@ -530,15 +587,15 @@
         "code": "00939",
         "ex_dividend_date": "2027-01-04",
         "value": 0.15,
-        "expires_at": "2026-12-21T15:03:24+08:00",
+        "expires_at": "2026-12-24T09:03:22+08:00",
         "evidence": [
           {
             "source": "MoneyDJ",
             "url": "https://www.moneydj.com/etf/x/basic/basic0005.xdjhtm?etfid=00939.tw",
             "source_term": "配息總額",
             "value": 0.15,
-            "checked_at": "2026-12-18T15:03:26+08:00",
-            "sha256": "0b181ef67199fca8c21239278753dbf452004fb983cf282c891735d124c9af84",
+            "checked_at": "2026-12-21T09:03:24+08:00",
+            "sha256": "5e0de9a0a6f1c50693c1904cdcde919e1e65a4d5f8e617d3c9564494d92c1530",
             "record": {
               "code": "00939",
               "base_date": "2026/12/31",
@@ -552,8 +609,8 @@
             "url": "https://tw.stock.yahoo.com/quote/00939.TW/dividend",
             "source_term": "現金股利",
             "value": 0.15,
-            "checked_at": "2026-12-18T15:03:24+08:00",
-            "sha256": "8c32dd1a5aaeed706185a0167994b51b87c43bd12d6eb09aadf658c2b1e8e0cf",
+            "checked_at": "2026-12-21T09:03:22+08:00",
+            "sha256": "d1b4c0110684b84be8cbf0776d3057cda2bea57a7e9186078b5af12191902f57",
             "record": {
               "symbol": "00939",
               "recordType": "SUB",
@@ -574,10 +631,10 @@
       "pay_date": "2027-01-26",
       "amount_source": "第三方預估",
       "estimate_check": {
-        "last_attempt": "2026-12-18T15:03:30+08:00",
-        "attempts": 11,
+        "last_attempt": "2026-12-21T09:03:29+08:00",
+        "attempts": 12,
         "last_result": "found",
-        "last_success": "2026-12-18T15:03:30+08:00"
+        "last_success": "2026-12-21T09:03:29+08:00"
       },
       "amount_period": "2027-01-04",
       "amount_state": "estimate",
@@ -585,15 +642,15 @@
         "code": "00984D",
         "ex_dividend_date": "2027-01-04",
         "value": 0.085,
-        "expires_at": "2026-12-21T15:03:27+08:00",
+        "expires_at": "2026-12-24T09:03:26+08:00",
         "evidence": [
           {
             "source": "MoneyDJ",
             "url": "https://www.moneydj.com/etf/x/basic/basic0005.xdjhtm?etfid=00984D.tw",
             "source_term": "配息總額",
             "value": 0.085,
-            "checked_at": "2026-12-18T15:03:29+08:00",
-            "sha256": "d7442d7d7088d8a244eba323370766e4af040db32ac2335e9c3e92495da42536",
+            "checked_at": "2026-12-21T09:03:28+08:00",
+            "sha256": "0201278382ca6db11c6c24e016197c449dfcdbc34f724d9ac7740dcd63b9df41",
             "record": {
               "code": "00984D",
               "base_date": "2026/12/31",
@@ -607,8 +664,8 @@
             "url": "https://tw.stock.yahoo.com/quote/00984D.TW/dividend",
             "source_term": "現金股利",
             "value": 0.085,
-            "checked_at": "2026-12-18T15:03:27+08:00",
-            "sha256": "74cbc0029dc8631807b217bcdd9ae86784faa203780d8496643ff296250ce4d3",
+            "checked_at": "2026-12-21T09:03:26+08:00",
+            "sha256": "6e73c8b5efb2a813702b0861361172bc98639bd96d3ad30853fb099b5dcb3171",
             "record": {
               "symbol": "00984D",
               "recordType": "SUB",
@@ -638,24 +695,6 @@
       "record_date": "2026-12-27",
       "pay_date": "2027-01-11",
       "amount_source": "TWSE × FinMind 核實"
-    },
-    "00728": {
-      "code": "00728",
-      "name": "第一金工業30",
-      "ex_dividend_date": "2026-12-18",
-      "amount": 2.706,
-      "record_date": "2026-12-26",
-      "pay_date": "2027-01-13",
-      "amount_source": "TWSE"
-    },
-    "00918": {
-      "code": "00918",
-      "name": "大華優利高填息30",
-      "ex_dividend_date": "2026-12-18",
-      "amount": 1.55,
-      "record_date": "2026-12-26",
-      "pay_date": "2027-01-13",
-      "amount_source": "TWSE"
     },
     "00955": {
       "code": "00955",
