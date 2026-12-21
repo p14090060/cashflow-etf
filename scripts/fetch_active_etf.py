@@ -103,6 +103,7 @@ def _ms_date(v):
 # 那邊是 module import 時就執行，直接 import 會多打一次網路，故另寫一份。
 # ══════════════════════════════════════════════════════════════
 _CLOSES_CACHE = {}
+_TPEX_CACHE = {}   # {交易日 YYYYMMDD: {代碼: 收盤價}}，只存成功（非空）的結果
 
 
 def closes_on(day, max_lookback=6):
@@ -118,9 +119,18 @@ def closes_on(day, max_lookback=6):
     # TWSE MI_INDEX 只有上市股票。ETF 常持有上櫃股（00410A 30 檔裡就有 6 檔
     # ——力旺/昇達科/聯亞/旺矽/金居/新應材），少了櫃買這半，那些持股的異動
     # 會因為查不到價而被靜靜跳過。
+    # 櫃買收盤以「實際交易日 date_str」快取，不以查詢日 day：週一 09:00 時
+    # closes_on(今天) 與 closes_on(上週五) 都解析到同一個交易日，2026-12-21
+    # 那輪第一次抓到 994 檔、第二次同一天逾時，6 檔 ETF 的上櫃持股因此進了
+    # no_price。只快取非空結果，失敗的日期之後仍會再試。
     if date_str:
         closes = dict(closes)
-        closes.update(fetch_tpex_closes(date_str))
+        tpex = _TPEX_CACHE.get(date_str)
+        if not tpex:
+            tpex = fetch_tpex_closes(date_str)
+            if tpex:
+                _TPEX_CACHE[date_str] = tpex
+        closes.update(tpex)
     _CLOSES_CACHE[day] = (date_str, closes)
     return _CLOSES_CACHE[day]
 
