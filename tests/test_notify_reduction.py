@@ -124,7 +124,7 @@ class ActiveBatchKept(unittest.TestCase):
         self.saved = (DC.load, DC._fmtqik_trading_days)
         DC._fmtqik_trading_days = lambda y, m: None       # 不連網；退回日曆天門檻
         etfs = {}
-        for i, code in enumerate(("00400A", "00409A", "00418A", "00990A")):
+        for i, code in enumerate(("00401A", "00409A", "00418A", "00990A")):
             etfs[code] = {"name": code, "issuer": "x", "data_date": "2026-12-11", "fetched": False,
                           "first_seen": "2026-09-01", "last_change_date": "2026-12-11"}
         etfs["00981A"] = {"name": "ok", "issuer": "y", "data_date": "2026-12-11", "fetched": True,

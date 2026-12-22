@@ -32,6 +32,7 @@ import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import active_holdings_coverage  # RETIRED：PO 核准從持股異動下架的代號
 import cathay_xlsx  # 00400A：國泰 API 403 時讀 PO 下載的官網 Excel（data/manual_pcf）
 import mega_feed   # 00996A 交接檔 contract／驗證／交易日（只讀，不寫正式資料）
 from json_safe import DataInvalid, NON_EQUITY_FORMAT, NON_EQUITY_FUNDS, NON_EQUITY_SECTIONS, check_non_equity_status
@@ -2478,8 +2479,11 @@ def fetch_schdr(date_obj, specific=False):
 
 ADAPTERS = [fetch_tsit, fetch_sinopac, fetch_kgi, fetch_taishin, fetch_ctbc,
             fetch_capital, fetch_fubon, fetch_nomura, fetch_fuhwa, fetch_allianz,
-            fetch_fsitc, fetch_mega, fetch_yuanta, fetch_jpm, fetch_cathay,
+            fetch_fsitc, fetch_mega, fetch_yuanta, fetch_jpm,
             fetch_ab, fetch_esun, fetch_allianz_discovered, fetch_nomura_strict, fetch_schdr]
+
+# fetch_cathay 刻意不在 ADAPTERS：國泰 2026-12-22 書面回覆不提供外部網站串接，PO 決定 00400A 從持股異動
+# 下架（active_holdings_coverage.RETIRED），因此不再連線國泰、也不讀手動 Excel。函式保留備查。
 
 # NEW_ACTIVE_HOLDINGS：新接兩檔的日期保護（既有其他檔維持原行為）
 STRICT_DATE_GUARD = ("00418A", "00413A", "00412A", "00420A", "00999A", "00419A", "00421A", "00422A")   # 00420A／00999A：較舊／同日矛盾不覆蓋
@@ -2934,6 +2938,10 @@ def main():
     prev = load_json(SNAPSHOT)
     prev_raw = dict((prev or {}).get("etfs") or {})
     old_out = (load_json(OUT) or {}).get("etfs") or {}
+    # 已核准下架的 ETF 不沿用舊輸出（下面的 [KEEP] 會讓它永遠留在畫面上）；快照保留備查
+    for c in [c for c in old_out if c in active_holdings_coverage.RETIRED]:
+        print(f"[RETIRED] {c} 已從持股異動下架，不再輸出：{active_holdings_coverage.RETIRED[c]}")
+        old_out.pop(c)
     ne_accept, ne_reject = _non_equity_decide(non_equity, prev_raw, old_out)
 
     # 快照裡沒有前一份的 ETF，向支援歷史查詢的投信回補前一交易日，
