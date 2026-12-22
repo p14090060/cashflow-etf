@@ -13,6 +13,13 @@ def is_active_bond(code):
     # Security-code suffix identifies active bonds; scope only, never eligibility.
     return isinstance(code,str) and re.fullmatch(r'\d{5}D',code) is not None
 
+# PO 2026-12-22 決定從「持股異動」下架的 ETF（代號 → 原因）。只影響持股異動的抓取、輸出與監控，
+# 不影響行情、配息、排行、分類。新增代號須 PO 核准，不可拿來遮掩抓不到的來源。
+RETIRED={'00400A':'國泰投信 2026-12-22 書面回覆：不提供外部網站串接 API 或其他資料索取管道'}
+
+def out_of_scope(code):
+    return is_active_bond(code) or code in RETIRED
+
 STATE_KEYS=('active_gap_rounds','active_gap_first','active_gap_last','active_gap_run','active_gap_notified')
 # R1 F1：完整性監控本身失效（名單縮水、單市場、舊輸出…）的受控追蹤。單一鍵 'monitor'，沿 daily_state {鍵: 數值} 契約。
 INTEGRITY_KEYS=('active_integrity_rounds','active_integrity_first','active_integrity_last','active_integrity_run','active_integrity_reason','active_integrity_notified')
@@ -166,12 +173,12 @@ def _evaluate(inventory,flow,writer_source,state,*,key,now,today):
         result['reason']='持股輸出不是本輪新結果';return result
     # PO 2026-11-19: active bonds stay in the universe, outside holdings-change scope.
     # Migrate only after complete, fresh inventory/output checks pass.
-    entries={c:r for c,r in entries.items() if not is_active_bond(c)}
+    entries={c:r for c,r in entries.items() if not out_of_scope(c)}
     for sk in STATE_KEYS+('active_coverage_status','active_coverage_listing','active_coverage_checked'):
         values=state.get(sk)
         if isinstance(values,dict):
             for c in list(values):
-                if is_active_bond(c):values.pop(c)
+                if out_of_scope(c):values.pop(c)
     registered=registrations(writer_source)
     dyn=state.get(DYNAMIC_KEY)
     if isinstance(dyn,dict):registered.update({c:DYNAMIC_KEY for c in dyn if isinstance(c,str)})

@@ -1,0 +1,103 @@
+"""00400A 從持股異動下架（PO 2026-12-22）：不連線國泰、不輸出、不告警；其他檔與沿用機制不變。"""
+import datetime
+import json
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+import active_holdings_coverage as C  # noqa: E402
+import daily_check as D  # noqa: E402
+import fetch_active_etf as F  # noqa: E402
+import maintenance_audit as M  # noqa: E402
+
+
+def _h(n):
+    return {"2330": {"name": "台積電", "shares": n}}
+
+
+def _row(name, **kw):
+    return dict({"name": name, "issuer": "X", "holdings": 1, "data_date": "2026-12-21", "advanced": False,
+                 "reason": "not_updated", "fetched": True, "first_seen": "2026-12-01", "anomaly": None,
+                 "buy": 0, "sell": 0, "changed": 0, "flow": [], "no_price": [],
+                 "last_change_date": "2026-12-21"}, **kw)
+
+
+def test_scope_is_only_00400A():
+    assert set(C.RETIRED) == {"00400A"}
+    assert C.out_of_scope("00400A") and C.out_of_scope("00986D")
+    assert not C.out_of_scope("00981A") and not C.is_active_bond("00400A")
+    assert F.fetch_cathay not in F.ADAPTERS
+
+
+def test_main_drops_retired_keeps_others(tmp_path, monkeypatch):
+    out, snap = tmp_path / "active_flow.json", tmp_path / "_active_snapshot.json"
+    out.write_text(json.dumps({"etfs": {"00400A": _row("國泰"), "00405A": _row("甲"), "00982A": _row("乙")}}))
+    snap.write_text(json.dumps({"fetched": "x", "etfs": {
+        c: {"name": c, "issuer": "X", "data_date": "2026-12-21", "holdings": _h(1000)}
+        for c in ("00400A", "00405A", "00982A")}}))
+    monkeypatch.setattr(F, "OUT", out)
+    monkeypatch.setattr(F, "SNAPSHOT", snap)
+    monkeypatch.setattr(F, "closes_on", lambda d, max_lookback=6: ("20261222", {"2330": 1000.0}))
+
+    def boom(*a, **k):
+        raise AssertionError("不得連線國泰")
+    monkeypatch.setattr(F, "_cathay_get", boom)
+    # 只有 00405A 抓到，00982A 沒抓到（須沿用）
+    monkeypatch.setattr(F, "ADAPTERS", [lambda d, specific=False: {
+        "00405A": {"name": "甲", "issuer": "X", "data_date": "2026-12-22", "holdings": _h(2000)}}])
+    assert F.main() == 0
+    etfs = json.loads(out.read_text(encoding="utf-8"))["etfs"]
+    assert set(etfs) == {"00405A", "00982A"}
+    assert etfs["00405A"]["changed"] == 1 and etfs["00982A"]["fetched"] is False
+    assert "00400A" in json.loads(snap.read_text(encoding="utf-8"))["etfs"]      # 快照保留備查
+
+
+def _alerts(monkeypatch, tmp_path, code):
+    p = tmp_path / (code + ".json")
+    etfs = {"0098%dA" % i: _row("ok") for i in range(1, 10)}
+    etfs[code] = _row("停更", fetched=False, data_date="2026-12-01")
+    p.write_text(json.dumps({"updated": "2026-12-21 15:00", "etfs": etfs}))
+    m = tmp_path / "market.json"
+    m.write_text(json.dumps({"twse_price_check_date": "20261221", "etfs": []}))
+    monkeypatch.setattr(D, "ACTIVE_FLOW", p)
+    monkeypatch.setattr(D, "MARKET", m)
+    monkeypatch.setattr(D, "_trading_lag", lambda a, b: 0)
+    return [x for x in D.check_active_flow(datetime.date(2026, 12, 21)) if code in x]
+
+
+def test_alert_only_silenced_for_retired(tmp_path, monkeypatch):
+    assert _alerts(monkeypatch, tmp_path, "00400A") == []
+    assert _alerts(monkeypatch, tmp_path, "00401A")          # 反向：別檔停更照樣告警
+
+
+def _evaluate(codes, flow_codes, state):
+    now = datetime.datetime(2026, 12, 22, 15, 5, tzinfo=datetime.timezone(datetime.timedelta(hours=8))).timestamp()
+    rows = {c: {"code": c, "name": "主動" + c, "listing_date": "2026-01-02", "cfi": "CEOJEU"} for c in codes}
+    inv = {"format": C.FORMAT, "run": "r", "started_at": now - 100,
+           "markets": {"2": {"checked_at": now, "rows": rows}, "4": {"checked_at": now, "rows": {}}}}
+    flow = {"updated": "2026-12-22 15:05", "etfs": {c: _row(c) for c in flow_codes}}
+    src = (Path(F.__file__)).read_text(encoding="utf-8")
+    return C.evaluate(inv, flow, src, state, key="r", now=now + 30, today=datetime.date(2026, 12, 22))
+
+
+def test_coverage_no_gap_for_retired_but_gap_for_others():
+    state = {"active_coverage_status": {"00400A": 5, "00981A": 11}}
+    r = _evaluate(("00400A", "00981A", "00403A"), ("00981A",), state)
+    assert r["complete"] and set(r["rows"]) == {"00981A", "00403A"}
+    assert r["rows"]["00403A"]["status"] == "missing_output"
+    assert "00400A" not in state["active_coverage_status"]
+
+
+def test_coverage_still_detects_shrunk_official_list():
+    r = _evaluate(("00981A",), ("00981A",), {"active_coverage_status": {"00403A": 11, "00981A": 11}})
+    assert not r["complete"]
+
+
+def test_audit_skips_retired_only(tmp_path):
+    (tmp_path / "data").mkdir()
+    base = {"etfs": [{"code": c, "name": "主動" + c, "price": 10} for c in ("00400A", "00403A")]}
+    for n, d in (("_base.json", base), ("market.json", base), ("active_flow.json", {"etfs": {"00981A": _row("x")}}),
+                 ("dividend_calendar.json", {"etfs": {}})):
+        (tmp_path / "data" / n).write_text(json.dumps(d))
+    got = {f["code"] for f in M.audit(tmp_path)["findings"] if f["kind"] == "active_coverage_needs_check"}
+    assert got == {"00403A"}
