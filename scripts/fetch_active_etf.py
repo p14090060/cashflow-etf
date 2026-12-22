@@ -34,6 +34,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import active_holdings_coverage  # RETIRED：PO 核准從持股異動下架的代號
 import cathay_xlsx  # 00400A：國泰 API 403 時讀 PO 下載的官網 Excel（data/manual_pcf）
+import tpex_run_cache  # 櫃買收盤連線失敗時，改用同輪 fetch_etf.py 已取得的同日官方收盤
 import mega_feed   # 00996A 交接檔 contract／驗證／交易日（只讀，不寫正式資料）
 from json_safe import DataInvalid, NON_EQUITY_FORMAT, NON_EQUITY_FUNDS, NON_EQUITY_SECTIONS, check_non_equity_status
 from json_safe import NE_POSITIONS_FORMAT, NE_CHANGES_FORMAT, NE_QTY, check_non_equity_positions, check_non_equity_changes
@@ -185,6 +186,11 @@ def fetch_tpex_closes(date_str, attempts=2, wait=5):
             if i + 1 < attempts:
                 print(f"[TPEx] {date_str} {wait} 秒後重試（第 {i + 2}/{attempts} 次）")
                 time.sleep(wait)
+    # 兩次都失敗才用：同一輪 fetch_etf.py 已驗證的同一天官方收盤（日期不同一律不用）
+    saved = tpex_run_cache.load(date_str)
+    if saved:
+        print(f"[TPEx] {date_str} 改用同輪 fetch_etf 已取得的官方上櫃收盤（{len(saved)} 檔）")
+        return saved
     print(f"[WARN] [TPEx] {date_str} 上櫃收盤取得失敗，本次上櫃持股異動會進 no_price、不計金額")
     return {}
 

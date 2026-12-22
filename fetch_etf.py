@@ -13,6 +13,7 @@ import finmind_source as _fm_src   # noqa: E402  2026-12-08 第1批：FinMind �
 import finmind_dividend as _fm_div   # noqa: E402  2026-12-08 第3批：FinMind 除權息整表（實際配息事件快取）
 import mis_all_etf as _mis_etf       # noqa: E402  第3批：TWSE MIS all_etf.txt（淨值／單位數／溢價／規模）
 import frequency_policy as _freq_policy   # noqa: E402  第3批：官方優先的配息頻率鏈（不再推測）
+import tpex_run_cache as _tpex_run     # noqa: E402  上櫃官方收盤同輪暫存（fetch_active_etf 連線失敗時用）
 import yield_selfcalc as _yld_calc   # noqa: E402  第3批：殖利率自算（近一年實際／年化）
 
 # Windows 本機主控台常是 cp950，print() 遇到 ✓/⚠ 等符號會 UnicodeEncodeError 整支腳本崩潰
@@ -1460,6 +1461,7 @@ def fetch_tpex_official_rows(max_lookback=6):
 
 _TWSE_PRICE_DATE, _TWSE_OFFICIAL_CLOSES, _TWSE_OFFICIAL_ROWS = fetch_twse_official_closes()
 _TPEX_DATE, _TPEX_OFFICIAL_ROWS = fetch_tpex_official_rows()
+_tpex_run.save(_TPEX_DATE, _TPEX_OFFICIAL_ROWS)
 _twse_override_count = 0
 
 # 淨值／溢價已於第 3 批改讀 TWSE MIS all_etf.txt（scripts/mis_all_etf.py）；舊 ETF_SEARCH 端點
