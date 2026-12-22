@@ -114,7 +114,7 @@ def discovery_candidates(root,prefix,known,*,now=None):
     """Only current, two-market official inventory may drive a known adapter."""
     rows=current_rows(root,prefix,now=now)
     if rows is None:return []
-    out=[r for code,r in rows.items() if code not in known and not is_active_bond(code)]
+    out=[r for code,r in rows.items() if code not in known and not out_of_scope(code)]
     try:last=json.loads((Path(root)/'data/daily_state.json').read_text(encoding='utf-8')).get('active_discovery_last',{})
     except (OSError,ValueError,AttributeError):last={}
     return sorted(out,key=lambda r:(last.get(r['code'],0),r['code']))
@@ -161,7 +161,7 @@ def _evaluate(inventory,flow,writer_source,state,*,key,now,today):
             except (ValueError,TypeError,KeyError):result['reason']='官方上市日無效';return result
             if code in entries:result['reason']='官方兩市場代號衝突';return result
             entries[code]=row
-    if not entries or {c for c in (state.get('active_coverage_status') or {}) if not is_active_bond(c)}-set(entries):
+    if not entries or {c for c in (state.get('active_coverage_status') or {}) if not out_of_scope(c)}-set(entries):
         result['reason']='官方主動名單為空或少了已追蹤代號，不認完整';return result
     if not isinstance(flow,dict) or not isinstance(flow.get('etfs'),dict):
         result['reason']='持股輸出未取得';return result
