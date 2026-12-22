@@ -1236,10 +1236,12 @@ def parse_distribution_decision(body, code, full_name, frequency, url, today):
     if first is None:
         # 2026-12-22：第2項是「每受益權單位配發金額」＝本期有配息的實際配發公告，不可能是不分配決議。
         # 以前當成壞檔（parse_failed）永遠留在佇列（當時未判讀共 56 檔），占掉每輪 4 份的額度，真正的不分配／預估公告
-        # 要等約兩週才讀得到。只有明確寫「已達收益分配標準」且無不分配／更正字樣才算讀完；不採用任何數值。
-        paid = re.search(r"^1[.．](.*?)2[.．]每受益權單位配發金額[:：]", descriptions[0])
-        if paid is not None and "已達收益分配標準" in paid[1] and \
-                not re.search(r"不予分配|不分配|不進行收益分配|未達|更正", subject + paid[1]):
+        # 要等約兩週才讀得到。寫明「已達收益分配標準」且無矛盾字樣才算讀完；不採用任何數值。
+        # 主旨＋第1項＋第2項一起看：第2項須有非零數字；任何不分配／取消／更正／預估字樣，或非第17款 → 仍是 parse_failed。
+        paid = re.search(r"^1[.．](.*?)2[.．]每受益權單位配發金額[:：](.*?)3[.．]停止受益人名簿記載變更起日期", descriptions[0])
+        clauses = [r[i + 1] for r in rows.rows for i, c in enumerate(r[:-1]) if c == "符合條款"]
+        if paid is not None and clauses == ["第17款"] and "已達收益分配標準" in paid[1] and re.search(r"[1-9]", paid[2]) and \
+                not re.search(r"不予|不分配|不進行|不配發|未達|尚未|取消|暫緩|更正|修正|預估|預計", subject + paid[1] + paid[2]):
             raise ActualNoticeNotDecision("actual distribution notice, not a no-distribution decision")
         raise ValueError("notice section 1 missing")
     decision = subject + first[1]

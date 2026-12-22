@@ -22,6 +22,7 @@ NAMES = {"00951": ("台新日本半導體ETF基金", "年配"), "00952": ("凱�
          "00730": ("富邦道瓊臺灣優質高息30ETF基金", "月配"), "00401A": ("摩根台灣鑫收益主動式ETF基金", "月配"),
          "00919": ("群益台灣精選高息ETF基金", "季配")}
 PAID, ITEM2 = "已達收益分配標準", "2.每受益權單位配發金額"
+AMOUNT = "每受益權單位配發金額:新台幣0.06元。"  # 00961 原件第2項內容
 
 
 def body(code):
@@ -76,8 +77,22 @@ class ActualNoticeTest(unittest.TestCase):
         for label, bad in {"未達標": raw.replace(PAID, "未達收益分配標準"),
                            "沒有達標字樣": raw.replace(PAID, "收益分配"),
                            "同時寫不予分配": raw.replace(PAID, PAID + "，決定不予分配"),
-                           "第2項不明": raw.replace(ITEM2, "2.其他事項")}.items():
+                           "第2項不明": raw.replace(ITEM2, "2.其他事項"),
+                           "第2項不予分配": raw.replace(AMOUNT, "每受益權單位配發金額:本次決定不予分配。"),
+                           "第2項0元": raw.replace(AMOUNT, "每受益權單位配發金額:新台幣0元。"),
+                           "第2項不適用": raw.replace(AMOUNT, "每受益權單位配發金額:不適用。"),
+                           "第2項預估": raw.replace(AMOUNT, "每受益權單位配發金額:預估新台幣0.06元。"),
+                           "第2項更正": raw.replace(AMOUNT, "每受益權單位配發金額:新台幣0.06元(更正)。"),
+                           "主旨預估": raw.replace("實際配發金額", "預估配發金額"),
+                           "主旨修正": raw.replace("實際配發金額", "實際配發金額修正公告"),
+                           "主旨未達": raw.replace("實際配發金額", "未達標準"),
+                           "第1項取消": raw.replace(PAID, PAID + "，惟取消本次收益分配"),
+                           "第1項暫緩": raw.replace(PAID, PAID + "，暫緩分配"),
+                           "第1項不配發": raw.replace(PAID, PAID + "，不配發收益"),
+                           "第1項否定": raw.replace(PAID, "尚未符合" + PAID),
+                           "非第17款": raw.replace("</small>17<small>", "</small>9<small>")}.items():
             with self.subTest(label):
+                self.assertNotEqual(bad, raw)
                 out, state, _, _ = recover("00961", bad.encode("utf-8"))
                 self.assertIn(("00961", "parse_failed", "ValueError"), out["result_events"])
                 self.assertNotIn("00961", state["distribution_checked_date"])
