@@ -160,6 +160,11 @@ function _dvView(e, c) {
     return { st: 'O2', label: '官方公告日已過', date: bp.ex_date, past: true, amount: null,
              amtNote: '—', calc: false, calcNote: '公告日已過，等待下次公告' };
   }
+  // 2026-12-22 PO：官方公告本期不分配（有效）→ 配息分頁直接說明，不寫成「待公告」
+  if (typeof distNoDistView === 'function' && distNoDistView(e)) {
+    return { st: 'ND', label: '本期不分配', date: null, dateNote: '官方公告本期不分配', amount: null,
+             amtNote: '—', calc: false, calcNote: '官方公告本期不分配，暫不試算' };
+  }
   if (e.yld_pending === true || (e.new_listing && e.div_next == null)) {
     // R2：四檔登錄且總覽 _dtYld 實際採用 evalDateLabel 時，主狀態標籤沿用同一結果（待配息評價／待公告）。
     // 除息日、金額仍未知（date／amount null、calc false），dateNote／amtNote 仍描述個別欄位「待公告」。

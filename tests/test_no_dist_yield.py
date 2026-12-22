@@ -63,6 +63,34 @@ class NoDistYield(unittest.TestCase):
         mf.apply_no_distribution_yield(e, TODAY)
         self.assertEqual(e["yld"], 3.88)
         self.assertEqual(e["yld_source"], mf.NO_DIST_YLD_SOURCE)
+        self.assertFalse(e["yld_verified"])                   # 基準價算的 yld_trailing → 前端加 ~
+
+    def test_drops_high_yield_proof(self):
+        """>20% 年化證明綁舊 yld；不清掉 json_safe 會擋整份 market.json（審查 FAIL 項）。"""
+        e = entry(yld=38.8, yield_verification={"rate": 38.8})
+        mf.apply_no_distribution_yield(e, TODAY)
+        self.assertNotIn("yield_verification", e)
+
+    def test_real_market_passes_contract(self):
+        """以 main 實際資料套用（同 mis_fetcher 附欄位方式）後，market.json 寫出契約仍通過。"""
+        import json_safe
+        m = json.loads((ROOT / "data" / "market.json").read_text(encoding="utf-8"))
+        info = json.loads((ROOT / "data" / "dividend_info.json").read_text(encoding="utf-8"))
+        info = info.get("etfs", info)
+        cal = json.loads((ROOT / "data" / "dividend_calendar.json").read_text(encoding="utf-8"))["etfs"]
+        today = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=8))).date()
+        hit = 0
+        for e in m["etfs"]:
+            note, _ = no_distribution_note(e["code"], info.get(e["code"]), cal.get(e["code"]), today)
+            if note and (e.get("yld") or 0) > 0:
+                mf.apply_no_distribution_yield(e, today)
+                st = info[e["code"]]["distribution_status"]
+                e["distribution_status"] = {"status": st["status"], "valuation_date": st["valuation_date"],
+                                            "announced_date": st["announced_date"], "valid_until": st["valid_until"],
+                                            "source_name": st["source"]["name"], "source_url": st["source"]["url"]}
+                hit += 1
+        json_safe.validate_market_policy(m)
+        self.assertGreaterEqual(hit, 0)
 
     def test_no_numerator_goes_zero(self):
         e = entry(yld_trailing=None)

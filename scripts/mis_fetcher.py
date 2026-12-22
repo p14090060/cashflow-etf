@@ -344,10 +344,10 @@ NO_DIST_YLD_LABEL = "近一年實際配息（官方公告本期不分配）"
 
 
 def _no_dist_trailing(e, today):
-    """近一年已除息實際金額 ÷ 最新價格（%）；無可信分子 → None。"""
+    """近一年已除息實際金額 ÷ 最新價格（%）→ (rate, 是否取自已核除息事件)；無可信分子 → (None, False)。"""
     price = e.get("price")
     if isinstance(price, bool) or not isinstance(price, (int, float)) or not math.isfinite(price) or price <= 0:
-        return None
+        return None, False
     from yield_comparison import refresh_basis   # 完整驗證＋過期檢查；壞掉回 None
     b = refresh_basis(e.get("code"), e.get("yield_basis"), price, today) if isinstance(e.get("yield_basis"), dict) else None
     if b is not None:
@@ -355,20 +355,22 @@ def _no_dist_trailing(e, today):
             from decimal import Decimal
             paid = sum(Decimal(x["amount"]) for x in b["events"] if not x["future"])
             if paid > 0:
-                return round(float(paid / Decimal(str(price)) * 100), 2)
+                return round(float(paid / Decimal(str(price)) * 100), 2), True
         except Exception:
             pass
     t = e.get("yld_trailing")
     if not isinstance(t, bool) and isinstance(t, (int, float)) and math.isfinite(t) and t > 0:
-        return round(float(t), 2)
-    return None
+        return round(float(t), 2), False
+    return None, False
 
 
 def apply_no_distribution_yield(e, today):
     """只在 D-053 判定本期不分配有效、且殖利率為正時呼叫。改 yld／yld_source／yld_label，清 div_next／est／yield_basis。"""
-    rate = _no_dist_trailing(e, today)
+    rate, from_events = _no_dist_trailing(e, today)
     if rate is not None and rate <= 20:
         e["yld"] = rate
+        if not from_events:
+            e["yld_verified"] = False             # yld_trailing 用基準價算、未經官方事件核對 → 前端加「~」
         e["yld_source"] = NO_DIST_YLD_SOURCE
         e["yld_label"] = NO_DIST_YLD_LABEL
     else:
@@ -379,6 +381,7 @@ def apply_no_distribution_yield(e, today):
     e["div_next"] = None
     e["est"] = None
     e.pop("yield_basis", None)
+    e.pop("yield_verification", None)          # >20% 年化證明綁的是舊 yld，留著會讓 json_safe 擋下整份 market.json
 
 
 def calc_yield_with_source(code: str, price: float,
