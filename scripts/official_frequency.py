@@ -1205,6 +1205,10 @@ class DecisionNotApplicable(ValueError):
     """An identified, readable announcement contains no applicable no-pay decision."""
 
 
+class ActualNoticeNotDecision(DecisionNotApplicable):
+    """實際配發公告（本期有配息），句型未在 notice_fields 支援清單：不是不分配決議，也不是壞檔。"""
+
+
 def parse_distribution_decision(body, code, full_name, frequency, url, today):
     """Only actual subject/section 1 decisions, never generic contract section 8."""
     p = distribution_url_parts(url, code)
@@ -1230,6 +1234,13 @@ def parse_distribution_decision(body, code, full_name, frequency, url, today):
         raise ValueError("notice description missing")
     first = re.search(r"^1[.．](.*?)2[.．]現金收益公布日期", descriptions[0])
     if first is None:
+        # 2026-12-22：第2項是「每受益權單位配發金額」＝本期有配息的實際配發公告，不可能是不分配決議。
+        # 以前當成壞檔（parse_failed）永遠留在佇列（當時未判讀共 56 檔），占掉每輪 4 份的額度，真正的不分配／預估公告
+        # 要等約兩週才讀得到。只有明確寫「已達收益分配標準」且無不分配／更正字樣才算讀完；不採用任何數值。
+        paid = re.search(r"^1[.．](.*?)2[.．]每受益權單位配發金額[:：]", descriptions[0])
+        if paid is not None and "已達收益分配標準" in paid[1] and \
+                not re.search(r"不予分配|不分配|不進行收益分配|未達|更正", subject + paid[1]):
+            raise ActualNoticeNotDecision("actual distribution notice, not a no-distribution decision")
         raise ValueError("notice section 1 missing")
     decision = subject + first[1]
     if not re.search(r"評價結果(?:決定(?:本基金)?(?:本次將|當次收益)?(?:不予分配(?:收益)?|收益不予分配)|不進行收益分配之發放)", decision):
@@ -2243,6 +2254,9 @@ def recover_distribution_decisions(etfs, info_map, state, statement, today, now_
                 result_events.append((code, "identity_pending", notice["stage"]))
                 continue
             record = None if notice is not None else parse_distribution_decision(body, code, full_name, frequency, url, today)
+        except ActualNoticeNotDecision:
+            record = None                        # 讀完、不採用；留事件供日後補句型（版本號調高會重判）
+            result_events.append((code, "actual_not_adopted", "%s-%s" % (date, seq)))
         except DecisionNotApplicable:
             record = None
         except (ValueError, TypeError, KeyError, UnicodeError) as ex:
