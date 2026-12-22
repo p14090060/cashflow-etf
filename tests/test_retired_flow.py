@@ -93,6 +93,24 @@ def test_coverage_still_detects_shrunk_official_list():
     assert not r["complete"]
 
 
+def test_coverage_ignores_retired_missing_from_official_list():
+    # 下架代號即使曾留在狀態裡、且不在官方名單，也不能讓完整性監控誤報名單縮水
+    state = {"active_coverage_status": {"00400A": 5, "00981A": 11}}
+    r = _evaluate(("00981A",), ("00981A",), state)
+    assert r["complete"] and set(r["rows"]) == {"00981A"}
+    assert "00400A" not in state["active_coverage_status"]
+
+
+def test_discovery_skips_retired(tmp_path, monkeypatch):
+    rows = {
+        "00400A": {"code": "00400A", "name": "主動國泰動能高息", "listing_date": "2026-01-02", "cfi": "CEOJEU"},
+        "00999A": {"code": "00999A", "name": "主動安聯測試", "listing_date": "2026-01-02", "cfi": "CEOJEU"},
+    }
+    monkeypatch.setattr(C, "current_rows", lambda *a, **k: rows)
+    out = C.discovery_candidates(tmp_path, "主動安聯", set())
+    assert [r["code"] for r in out] == ["00999A"]
+
+
 def test_audit_skips_retired_only(tmp_path):
     (tmp_path / "data").mkdir()
     base = {"etfs": [{"code": c, "name": "主動" + c, "price": 10} for c in ("00400A", "00403A")]}
