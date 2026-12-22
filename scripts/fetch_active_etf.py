@@ -188,8 +188,14 @@ def fetch_tpex_closes(date_str, attempts=2, wait=5):
     return {}
 
 
-def fetch_twse_closes(max_lookback=6, end=None):
-    """回傳 (date_str, {股票代碼: 收盤價})。找不到回 (None, {})。"""
+def fetch_twse_closes(max_lookback=6, end=None, attempts=2, wait=5):
+    """回傳 (date_str, {股票代碼: 收盤價})。找不到回 (None, {})。
+
+    連線例外時同一天最多再試一次，才往前一天找。2026-12-22 09:00 那輪 20261221
+    單次 DNS 失敗就直接退到 20261218：資料日 12-21 的異動會被拿 12-18 的收盤價
+    換算（那輪剛好只有海外持股，沒算錯金額），而且這種錯不會進 no_price、
+    事後不會被 reprice_no_price 修正。休市（stat 不是 OK）不重試，請求數不變。
+    """
     now_tw = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=8)))
     base = end or now_tw.date()
     for delta in range(max_lookback):
@@ -197,12 +203,25 @@ def fetch_twse_closes(max_lookback=6, end=None):
         if d.weekday() >= 5:
             continue
         ds = d.strftime("%Y%m%d")
+        url = ("https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX"
+               f"?date={ds}&type=ALLBUT0999&response=json")
+        resp = None
+        for i in range(attempts):
+            try:
+                req = urllib.request.Request(url, headers={"User-Agent": UA})
+                with urllib.request.urlopen(req, timeout=20, context=_SSL) as r:
+                    resp = json.loads(r.read().decode("utf-8"))
+                break
+            except Exception as e:
+                print(f"[TWSE] {ds} 失敗: {e}")
+                if i + 1 < attempts:
+                    print(f"[TWSE] {ds} {wait} 秒後重試（第 {i + 2}/{attempts} 次）")
+                    time.sleep(wait)
+        if resp is None:
+            print(f"[WARN] [TWSE] {ds} 收盤價取得失敗，改往前一個交易日找，"
+                  f"資料日 {ds} 的異動金額可能用到前一日價格")
+            continue
         try:
-            url = ("https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX"
-                   f"?date={ds}&type=ALLBUT0999&response=json")
-            req = urllib.request.Request(url, headers={"User-Agent": UA})
-            with urllib.request.urlopen(req, timeout=20, context=_SSL) as r:
-                resp = json.loads(r.read().decode("utf-8"))
             if resp.get("stat") != "OK":
                 continue
             tables = resp.get("tables", [])
