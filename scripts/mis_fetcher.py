@@ -334,6 +334,56 @@ def calc_signal(price, ma20, ma60, low52, high52, ret5d, vol_ratio, rsi, yld, na
     return "dear"
 
 # ── 殖利率反算（Plan C）─────────────────────────────────
+# 2026-12-22（PO 核准）：官方公告「本期不分配」有效時，不能再用「最新一次 × 頻率」年化。
+# 00997A 一年只配過 0.37（06 月評價），09／12 月兩期官方不分配，年化出 15.53%、還推估 2027-01-06 會配息。
+# → 殖利率改用近一年實際已除息金額 ÷ 最新價格（分子優先取已核的 TWSE／TPEx 除息事件 yield_basis，
+#   沒有才用 fetch_etf 的 yld_trailing）；都沒有 → 0，前端走原本「本期無」。
+#   推估的下次除息日／金額（div_next／est）一併清掉；年化估算的 yield_basis 契約只能表達年化，與本期不分配矛盾 → 不附（不進殖利率排行）。
+NO_DIST_YLD_SOURCE = "no_dist_trailing"
+NO_DIST_YLD_LABEL = "近一年實際配息（官方公告本期不分配）"
+
+
+def _no_dist_trailing(e, today):
+    """近一年已除息實際金額 ÷ 最新價格（%）→ (rate, 是否取自已核除息事件)；無可信分子 → (None, False)。"""
+    price = e.get("price")
+    if isinstance(price, bool) or not isinstance(price, (int, float)) or not math.isfinite(price) or price <= 0:
+        return None, False
+    from yield_comparison import refresh_basis   # 完整驗證＋過期檢查；壞掉回 None
+    b = refresh_basis(e.get("code"), e.get("yield_basis"), price, today) if isinstance(e.get("yield_basis"), dict) else None
+    if b is not None:
+        try:
+            from decimal import Decimal
+            paid = sum(Decimal(x["amount"]) for x in b["events"] if not x["future"])
+            if paid > 0:
+                return round(float(paid / Decimal(str(price)) * 100), 2), True
+        except Exception:
+            pass
+    t = e.get("yld_trailing")
+    if not isinstance(t, bool) and isinstance(t, (int, float)) and math.isfinite(t) and t > 0:
+        return round(float(t), 2), False
+    return None, False
+
+
+def apply_no_distribution_yield(e, today):
+    """只在 D-053 判定本期不分配有效、且殖利率為正時呼叫。改 yld／yld_source／yld_label，清 div_next／est／yield_basis。"""
+    rate, from_events = _no_dist_trailing(e, today)
+    if rate is not None and rate <= 20:
+        e["yld"] = rate
+        if not from_events:
+            e["yld_verified"] = False             # yld_trailing 用基準價算、未經官方事件核對 → 前端加「~」
+        e["yld_source"] = NO_DIST_YLD_SOURCE
+        e["yld_label"] = NO_DIST_YLD_LABEL
+    else:
+        e["yld"] = 0
+        e["yld_verified"] = False
+        e["yld_source"] = "none"
+        e["yld_label"] = None
+    e["div_next"] = None
+    e["est"] = None
+    e.pop("yield_basis", None)
+    e.pop("yield_verification", None)          # >20% 年化證明綁的是舊 yld，留著會讓 json_safe 擋下整份 market.json
+
+
 def calc_yield_with_source(code: str, price: float,
                            div_etfs: dict, div_cal_etfs: dict) -> tuple:
     """
@@ -1170,7 +1220,10 @@ def main():
                 print(f"[DIST-RESULT] {code} 本期不分配與官方配息結果對撞，不附狀態")
         except Exception as _ex:
             _dn = None
-        if _dn and not ((e.get("yld") or 0) > 0):
+        if _dn and (e.get("yld") or 0) > 0:
+            apply_no_distribution_yield(e, today)
+            print(f"[DIST] {code} 官方本期不分配：殖利率改近一年實際 {e['yld']}%，不顯示推估下次配息")
+        if _dn and (not ((e.get("yld") or 0) > 0) or e.get("yld_source") == NO_DIST_YLD_SOURCE):
             _st = div_etfs[code]["distribution_status"]
             e["distribution_status"] = {
                 "status":         _st["status"],

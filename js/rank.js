@@ -28,7 +28,8 @@ function distNoDistView(e) {
   try {
     const ds = e && e.distribution_status;
     if (!ds || typeof ds !== 'object' || ds.status !== 'no_distribution_this_period') return null;
-    if (typeof e.yld === 'number' && e.yld > 0) return null;
+    // 2026-12-22 PO：本期不分配時 mis 已把殖利率改成近一年實際（yld_source＝no_dist_trailing），正值不再推翻本期不分配
+    if (typeof e.yld === 'number' && e.yld > 0 && e.yld_source !== 'no_dist_trailing') return null;
     const val = _dsIso(ds.valuation_date), ann = _dsIso(ds.announced_date), until = _dsIso(ds.valid_until);
     if (!val || !ann || !until) return null;
     // R1-F4：同評價日已有官方配息結果（actual）或該期未知（衝突／對撞）→ 與「本期不分配」矛盾，不採用
