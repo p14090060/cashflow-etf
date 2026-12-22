@@ -123,7 +123,13 @@ GitHub Actions 內建 cron 有 5～30 分鐘隨機延遲，改用 cron-job.org �
 - 抓不到的 ETF **保留上一次的換檔結果**（`fetched:false` + `last_change_date`），
   絕不讓它從畫面消失——使用者看到的會是「我買的那檔不見了」
 
-#### 已接的投信（2026-10-02：32 檔 / 16 家，**全市場覆蓋**）
+#### 已接的投信（以下為 2026-10-02 當時的紀錄：32 檔 / 16 家）
+
+> **00400A 主動國泰動能高息已下架（PO 2026-12-22 決定），持股異動不再是全市場覆蓋。**
+> 國泰投信書面回覆不提供外部網站串接 API 或其他資料索取管道，所以不再連線國泰抓持股、不輸出、不告警，
+> 也不要再找方法繞過。下架清單在 `scripts/active_holdings_coverage.py` 的 `RETIRED`，新增代號須 PO 核准。
+> 行情、配息、排行、分類照常。
+
 統一 4、中信 3、群益 3、野村 3、安聯 3、台新 2、復華 3、第一金 2、摩根 2、
 永豐 1、凱基 1、富邦 1、兆豐 1、元大 1、國泰 1、聯博 1
 
@@ -146,7 +152,7 @@ GitHub Actions 內建 cron 有 5～30 分鐘隨機延遲，改用 cron-job.org �
 - ⚠ 回應編碼會飄（第一金 UTF-8／Big5 都出現過），先試 utf-8 再退 cp950。
 - ⚠ 兆豐的 `category_id` 下拉選單是陷阱：先送它篩「主動式ETF」反而會把 `fund_id`
   的 `<option>` 清空，初始頁本來就列齊了，直接送 `fund_id` 就好。
-- 國泰 `cwapi.cathaysite.com.tw/api/ETF/GetETFDetailStockList`，
+- 國泰（**已停用，見上方 00400A 下架說明，僅備查**）`cwapi.cathaysite.com.tw/api/ETF/GetETFDetailStockList`，
   參數 `FundCode=EA` + **`SearchDate`**（不是 `date`），股數欄位叫 **`volumn`**；
   資料日預設取 `GetETFAssets` 的 `preDate`，非交易日回空陣列不會給錯日期。
 - 聯博 `webapi.alliancebernstein.com/v2/funds/tw/zh-tw/investor/<ISIN>/holdings?date=`，
