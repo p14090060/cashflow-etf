@@ -228,6 +228,7 @@ class DividendSource:
             return self
         try:
             mode, dates = self._plan()
+            today = self._now()
             calls = merged_days = rows_total = 0
             errors = []
             for d in dates:
@@ -245,7 +246,7 @@ class DividendSource:
                     if rows:
                         merge_day(self.cache, day, rows)
                         merged_days += 1
-                    else:
+                    elif d < today:                          # 當天還沒過完，0 列不代表沒有公告 → 下一輪重抓
                         self.cache.empty_dates.append(day)   # 當日沒有公告（或非交易日）
                 fm.time.sleep(SLEEP_BETWEEN_CALLS)
             self.cache.empty_dates = sorted(set(self.cache.empty_dates))

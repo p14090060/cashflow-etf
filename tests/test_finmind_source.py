@@ -429,7 +429,67 @@ class TestRefresh(_Base):
         with redirect_stdout(io.StringIO()):
             src.refresh()
         self.assertIn("2026-12-07", cache.empty_dates)
-        self.assertIn(TODAY.isoformat(), cache.empty_dates)
+        self.assertNotIn(TODAY.isoformat(), cache.empty_dates)  # 當天還沒過完，0 列不能當成非交易日
+
+    def test_after_midnight_run_does_not_poison_today(self):
+        """夜間輪延到台北隔天凌晨才跑：當天 0 列，隔一輪必須能抓到（2026-12-22／23 實況）。"""
+        os.environ["FINMIND_TOKEN"] = FAKE_TOKEN
+        thu = dt.date(2026, 12, 10)
+        cache = self._cache(days=self._full_year_days(until=thu - dt.timedelta(days=1)))
+        self._fake_fetch(empty_dates={thu.isoformat()})
+        with redirect_stdout(io.StringIO()):
+            self._src(cache=cache, now=thu).refresh()
+        self.assertNotIn(thu.isoformat(), cache.days)
+        self._fake_fetch(empty_dates={"2026-12-11"})
+        with redirect_stdout(io.StringIO()):
+            self._src(cache=cache, now=dt.date(2026, 12, 11)).refresh()
+        self.assertEqual(cache.last_date, thu.isoformat())
+
+    def _write_cache(self, days, empty, rule=None):
+        path = Path(self.tmp) / "cache" / "price_cache.json"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        obj = {"format": fm.PriceCache.FORMAT, "updated_at": "x", "empty_dates": empty, "days": days}
+        if rule:
+            obj["empty_rule"] = rule
+        path.write_text(json.dumps(obj), encoding="utf-8")
+        return path
+
+    def test_poisoned_cache_heals(self):
+        """正式快取現況：12-18、12-22、12-23 被誤記；12-24 凌晨那輪要全部補回，舊假日紀錄不動。"""
+        os.environ["FINMIND_TOKEN"] = FAKE_TOKEN
+        now = dt.date(2026, 12, 24)
+        days = self._full_year_days(until=dt.date(2026, 12, 21))
+        for d in ("2026-12-18", "2026-10-09"):
+            days.pop(d)
+        path = self._write_cache(days, ["2026-10-09", "2026-12-18", "2026-12-22", "2026-12-23"])
+        saved = fm._today_tw
+        fm._today_tw = lambda: now
+        try:
+            cache = fm.PriceCache(path)
+            self._fake_fetch(empty_dates={"2026-12-24"})
+            with redirect_stdout(io.StringIO()):
+                self._src(cache=cache, now=now).refresh()
+            for d in ("2026-12-18", "2026-12-22", "2026-12-23"):
+                self.assertIn(d, cache.days)
+            fetched = sorted(d for ds, d in self.fetch_calls if ds == "TaiwanStockPrice")
+            self.assertEqual(fetched, ["2026-12-18", "2026-12-22", "2026-12-23", "2026-12-24"])
+            again = fm.PriceCache(path)
+            self.assertEqual(again.empty_dates, ["2026-10-09"])
+        finally:
+            fm._today_tw = saved
+
+    def test_new_rule_keeps_recent_holidays(self):
+        """新規則存的假日照常信任，不會每晚重探。"""
+        os.environ["FINMIND_TOKEN"] = FAKE_TOKEN
+        days = self._full_year_days()
+        days.pop("2026-11-30")
+        path = self._write_cache(days, ["2026-11-30"], rule=fm.EMPTY_RULE)
+        cache = fm.PriceCache(path)
+        self._fake_fetch()
+        with redirect_stdout(io.StringIO()):
+            self._src(cache=cache).refresh()
+        self.assertNotIn("2026-11-30", [d for _, d in self.fetch_calls])
+        self.assertEqual(len(self.fetch_calls), 7)
 
     def test_big_gap_triggers_backfill(self):
         os.environ["FINMIND_TOKEN"] = FAKE_TOKEN

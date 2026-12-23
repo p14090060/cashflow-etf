@@ -112,6 +112,22 @@ class SourceTest(unittest.TestCase):
         self.assertNotIn("2026-12-02", planned)
         self.assertLessEqual(len(dates), fd.CALL_CAP)
 
+    def test_empty_today_is_not_recorded_as_checked(self):
+        """當天還沒過完，0 列不能記成「已查、無公告」；前一天的 0 列照常記。"""
+        cache = fd.DividendCache(Path(tempfile.mkdtemp()) / "d.json")
+        old = {(TODAY - datetime.timedelta(days=i)).isoformat(): {} for i in range(2, 80)}
+        cache.days = dict(old)
+        saved = (fd.fm.fetch_dataset, fd.fm.get_token, fd.fm.time.sleep)
+        fd.fm.fetch_dataset = lambda ds, start_date=None: ([], None)
+        fd.fm.get_token = lambda: "FAKE"
+        fd.fm.time.sleep = lambda s: None
+        try:
+            fd.DividendSource(evening=True, codes={"0050"}, cache=cache, now_fn=lambda: TODAY).refresh()
+        finally:
+            fd.fm.fetch_dataset, fd.fm.get_token, fd.fm.time.sleep = saved
+        self.assertNotIn(TODAY.isoformat(), cache.empty_dates)
+        self.assertIn((TODAY - datetime.timedelta(days=1)).isoformat(), cache.empty_dates)
+
 
 if __name__ == "__main__":
     unittest.main()
