@@ -1,5 +1,5 @@
 {
-  "fetched": "2026-12-23 09:04",
+  "fetched": "2026-12-23 15:05",
   "etfs": {
     "00981A": {
       "name": "主動統一台股增長",
@@ -970,7 +970,7 @@
     "00986A": {
       "name": "主動台新龍頭成長",
       "issuer": "台新",
-      "data_date": "2026-12-22",
+      "data_date": "2026-12-23",
       "holdings": {
         "2330": {
           "name": "台積電",
@@ -988,13 +988,13 @@
           "name": "AMAZON. COM INC",
           "shares": 2800
         },
-        "AMD": {
-          "name": "超微半導體公司",
-          "shares": 1400
-        },
         "AVGO": {
           "name": "博通公司",
           "shares": 1800
+        },
+        "AMD": {
+          "name": "超微半導體公司",
+          "shares": 1400
         },
         "MSFT": {
           "name": "Microsoft Corp",
@@ -1014,7 +1014,7 @@
         },
         "PLTR": {
           "name": "帕蘭提爾科技公司",
-          "shares": 2200
+          "shares": 2300
         },
         "ETN": {
           "name": "伊頓公開有限公司",
@@ -1024,13 +1024,13 @@
           "name": "Snowflake公司",
           "shares": 1100
         },
+        "META": {
+          "name": "Meta平台公司",
+          "shares": 450
+        },
         "ANET": {
           "name": "Arista網路公司",
           "shares": 1350
-        },
-        "META": {
-          "name": "Meta平台公司",
-          "shares": 413
         },
         "ASML": {
           "name": "艾司摩爾控股公司",
@@ -1060,36 +1060,44 @@
           "name": "愛思開海力士公司",
           "shares": 1200
         },
+        "TSLA": {
+          "name": "特斯拉公司",
+          "shares": 400
+        },
+        "SPCX": {
+          "name": "太空探索科技公司",
+          "shares": 1000
+        },
         "ANT": {
           "name": "Anthropic PBC",
           "shares": 1000
         },
-        "TSLA": {
-          "name": "特斯拉公司",
-          "shares": 350
+        "NTSK": {
+          "name": "Netskope Inc",
+          "shares": 2500
         },
-        "SPCX": {
-          "name": "太空探索科技公司",
-          "shares": 825
+        "COHR": {
+          "name": "連貫公司",
+          "shares": 322
         },
         "JAZZ": {
           "name": "爵士製藥公眾有限公司",
           "shares": 300
         },
+        "STX": {
+          "name": "希捷科技控股公開有限公司",
+          "shares": 113
+        },
         "CRDO": {
           "name": "Credo Technology Group Holding",
           "shares": 600
-        },
-        "NTSK": {
-          "name": "Netskope Inc",
-          "shares": 1500
         }
       }
     },
     "00987A": {
       "name": "主動台新優勢成長",
       "issuer": "台新",
-      "data_date": "2026-12-22",
+      "data_date": "2026-12-23",
       "holdings": {
         "2383": {
           "name": "台光電",
@@ -1127,37 +1135,33 @@
           "name": "欣銓",
           "shares": 530000
         },
-        "3037": {
-          "name": "欣興",
-          "shares": 116000
-        },
         "6223": {
           "name": "旺矽",
           "shares": 21000
         },
-        "1303": {
-          "name": "南亞",
-          "shares": 317000
+        "3037": {
+          "name": "欣興",
+          "shares": 116000
         },
         "3008": {
           "name": "大立光",
           "shares": 15000
         },
-        "8996": {
-          "name": "高力",
-          "shares": 43000
+        "1303": {
+          "name": "南亞",
+          "shares": 317000
         },
         "1815": {
           "name": "富喬",
           "shares": 580000
         },
+        "8996": {
+          "name": "高力",
+          "shares": 43000
+        },
         "8358": {
           "name": "金居",
           "shares": 200000
-        },
-        "6805": {
-          "name": "富世達",
-          "shares": 36000
         },
         "3081": {
           "name": "聯亞",
@@ -1180,7 +1184,7 @@
     "00406A": {
       "name": "主動中信台灣收益",
       "issuer": "中信",
-      "data_date": "2026-12-21",
+      "data_date": "2026-12-22",
       "holdings": {
         "2330": {
           "name": "台灣積體電路製造",
@@ -1226,13 +1230,13 @@
           "name": "南亞塑膠工業",
           "shares": 23158000
         },
+        "3665": {
+          "name": "貿聯控股",
+          "shares": 2935800
+        },
         "2368": {
           "name": "金像電子",
           "shares": 5601000
-        },
-        "3665": {
-          "name": "貿聯控股",
-          "shares": 2635800
         },
         "3105": {
           "name": "穩懋半導體",
@@ -1250,13 +1254,13 @@
           "name": "緯穎科技服務",
           "shares": 1371711
         },
-        "6805": {
-          "name": "富世達股份有限公司",
-          "shares": 1633000
-        },
         "2303": {
           "name": "聯華電子",
           "shares": 24368000
+        },
+        "6805": {
+          "name": "富世達股份有限公司",
+          "shares": 1633000
         },
         "5274": {
           "name": "信驊科技",
@@ -1266,21 +1270,17 @@
           "name": "大立光電",
           "shares": 425000
         },
-        "8996": {
-          "name": "高力熱處理工業",
-          "shares": 1209000
-        },
         "2882": {
           "name": "國泰金融控股",
           "shares": 16906000
         },
+        "8996": {
+          "name": "高力熱處理工業",
+          "shares": 1209000
+        },
         "3661": {
           "name": "世芯電子",
           "shares": 320000
-        },
-        "6515": {
-          "name": "穎崴科技",
-          "shares": 463000
         },
         "1519": {
           "name": "華城電機",
@@ -1290,13 +1290,17 @@
           "name": "富喬工業",
           "shares": 14200000
         },
-        "1326": {
-          "name": "台灣化學纖維",
-          "shares": 22900000
+        "6515": {
+          "name": "穎崴科技",
+          "shares": 463000
         },
         "6446": {
           "name": "藥華醫藥",
           "shares": 1016000
+        },
+        "1326": {
+          "name": "台灣化學纖維",
+          "shares": 22900000
         },
         "4938": {
           "name": "和碩聯合科技",
@@ -1310,73 +1314,69 @@
           "name": "兆豐金融控股",
           "shares": 23630000
         },
-        "7769": {
-          "name": "鴻勁",
-          "shares": 374000
-        },
         "2885": {
           "name": "元大金融控股",
           "shares": 16656000
+        },
+        "7769": {
+          "name": "鴻勁",
+          "shares": 374000
         },
         "3264": {
           "name": "欣銓科技",
           "shares": 6181000
         },
-        "6510": {
-          "name": "中華精測科技",
-          "shares": 461000
-        },
         "2887": {
           "name": "台新新光金融控股股份有限公司",
           "shares": 28760000
+        },
+        "6510": {
+          "name": "中華精測科技",
+          "shares": 461000
         },
         "6213": {
           "name": "聯茂電子",
           "shares": 1821000
         },
-        "3167": {
-          "name": "大量科技",
-          "shares": 1451000
+        "3529": {
+          "name": "力旺電子",
+          "shares": 200000
         },
         "2881": {
           "name": "富邦金融控股",
           "shares": 6200000
         },
-        "3529": {
-          "name": "力旺電子",
-          "shares": 200000
-        },
-        "4958": {
-          "name": "臻鼎科技控股",
-          "shares": 2579000
-        },
-        "3231": {
-          "name": "緯創資通",
-          "shares": 4800000
+        "3167": {
+          "name": "大量科技",
+          "shares": 1451000
         },
         "2884": {
           "name": "玉山金融控股",
           "shares": 17036000
         },
-        "8358": {
-          "name": "金居開發",
-          "shares": 2353000
+        "2382": {
+          "name": "廣達電腦",
+          "shares": 2054000
         },
         "6285": {
           "name": "啟碁科技",
           "shares": 2077000
         },
-        "2382": {
-          "name": "廣達電腦",
-          "shares": 2054000
+        "8358": {
+          "name": "金居開發",
+          "shares": 2353000
         },
-        "2317": {
-          "name": "鴻海精密工業",
-          "shares": 2345000
+        "3231": {
+          "name": "緯創資通",
+          "shares": 3800000
         },
         "3491": {
           "name": "昇達科技",
           "shares": 330000
+        },
+        "2317": {
+          "name": "鴻海精密工業",
+          "shares": 2345000
         },
         "3533": {
           "name": "嘉澤端子工業",
@@ -1384,11 +1384,15 @@
         },
         "6715": {
           "name": "嘉基科技",
-          "shares": 2284000
+          "shares": 2034000
         },
         "2890": {
           "name": "永豐金融控股",
           "shares": 10300000
+        },
+        "4958": {
+          "name": "臻鼎科技控股",
+          "shares": 1079000
         },
         "2395": {
           "name": "研華",
@@ -1419,27 +1423,27 @@
     "00983A": {
       "name": "主動中信ARK創新",
       "issuer": "中信",
-      "data_date": "2026-12-18",
+      "data_date": "2026-12-21",
       "holdings": {
-        "SPCX US": {
-          "name": "太空探索科技公司",
-          "shares": 14334
-        },
         "TSLA US": {
           "name": "特斯拉公司",
           "shares": 5580
+        },
+        "SPCX US": {
+          "name": "太空探索科技公司",
+          "shares": 14334
         },
         "SHOP US": {
           "name": "Shopify公司",
           "shares": 8253
         },
-        "AMD US": {
-          "name": "超微半導體公司",
-          "shares": 2523
-        },
         "AMZN US": {
           "name": "亞馬遜公司",
           "shares": 4823
+        },
+        "AMD US": {
+          "name": "超微半導體公司",
+          "shares": 2523
         },
         "META US": {
           "name": "Meta平台公司",
@@ -1455,7 +1459,7 @@
         },
         "TSM US": {
           "name": "台積電",
-          "shares": 2826
+          "shares": 2974
         },
         "MSFT US": {
           "name": "微軟",
@@ -1483,39 +1487,39 @@
         },
         "ANT US": {
           "name": "Anthropic PBC",
-          "shares": 3412
+          "shares": 3835
         },
         "HOOD US": {
           "name": "羅賓漢市場公司",
           "shares": 7037
         },
-        "CRCL US": {
-          "name": "Circle Internet Group Inc",
-          "shares": 10393
+        "AVGO US": {
+          "name": "博通公司",
+          "shares": 1155
+        },
+        "ESLT US": {
+          "name": "埃爾比系統公司",
+          "shares": 535
         },
         "CRSP US": {
           "name": "CRISPR治療公司",
           "shares": 10497
         },
-        "LLY US": {
-          "name": "禮來公司",
-          "shares": 319
-        },
         "RKLB US": {
           "name": "火箭實驗室美國公司",
           "shares": 6879
         },
-        "NVDA US": {
-          "name": "輝達",
-          "shares": 2671
-        },
-        "AVGO US": {
-          "name": "博通公司",
-          "shares": 879
+        "CRCL US": {
+          "name": "Circle Internet Group Inc",
+          "shares": 7739
         },
         "NTRA US": {
           "name": "那提拉公司",
           "shares": 1061
+        },
+        "LLY US": {
+          "name": "禮來公司",
+          "shares": 248
         },
         "BEAM US": {
           "name": "光束治療公司",
@@ -1525,6 +1529,10 @@
           "name": "英特利亞治療公司",
           "shares": 32862
         },
+        "NVDA US": {
+          "name": "輝達",
+          "shares": 1959
+        },
         "RXRX US": {
           "name": "利可迅生技公司",
           "shares": 82918
@@ -1532,10 +1540,6 @@
         "CRWD US": {
           "name": "Crowdstrike控股公司",
           "shares": 1014
-        },
-        "ESLT US": {
-          "name": "埃爾比系統公司",
-          "shares": 282
         },
         "HEI US": {
           "name": "HEICO公司",
@@ -1569,20 +1573,20 @@
           "name": "迪爾",
           "shares": 181
         },
-        "BMNR US": {
-          "name": "BitMine Immersion Technologi",
-          "shares": 7050
-        },
         "ABSI US": {
           "name": "Absci公司",
-          "shares": 3293
+          "shares": 8233
+        },
+        "BMNR US": {
+          "name": "BitMine Immersion Technologi",
+          "shares": 3827
         }
       }
     },
     "00995A": {
       "name": "主動中信台灣卓越",
       "issuer": "中信",
-      "data_date": "2026-12-21",
+      "data_date": "2026-12-22",
       "holdings": {
         "2330": {
           "name": "台灣積體電路製造",
@@ -1632,49 +1636,57 @@
           "name": "智邦科技",
           "shares": 50000
         },
-        "3037": {
-          "name": "欣興電子",
-          "shares": 138000
-        },
         "6669": {
           "name": "緯穎科技服務",
           "shares": 50260
         },
-        "2308": {
-          "name": "台達電子工業",
-          "shares": 73000
+        "3037": {
+          "name": "欣興電子",
+          "shares": 138000
         },
         "3661": {
           "name": "世芯電子",
           "shares": 17000
         },
+        "2308": {
+          "name": "台達電子工業",
+          "shares": 73000
+        },
         "6271": {
           "name": "同欣電子工業",
-          "shares": 328000
+          "shares": 346000
+        },
+        "6526": {
+          "name": "達發科技股份有限公司",
+          "shares": 81000
         },
         "8996": {
           "name": "高力熱處理工業",
           "shares": 47000
         },
-        "6526": {
-          "name": "達發科技股份有限公司",
-          "shares": 73000
-        },
         "3105": {
           "name": "穩懋半導體",
           "shares": 103000
+        },
+        "6285": {
+          "name": "啟碁科技",
+          "shares": 209000
         },
         "3665": {
           "name": "貿聯控股",
           "shares": 45000
         },
-        "8046": {
-          "name": "南亞電路板",
-          "shares": 113000
+        "6446": {
+          "name": "藥華醫藥",
+          "shares": 41000
         },
-        "6285": {
-          "name": "啟碁科技",
-          "shares": 209000
+        "6691": {
+          "name": "洋基工程股份有限公司",
+          "shares": 89000
+        },
+        "1519": {
+          "name": "華城電機",
+          "shares": 85000
         },
         "2368": {
           "name": "金像電子",
@@ -1683,18 +1695,6 @@
         "1560": {
           "name": "中國砂輪企業",
           "shares": 77000
-        },
-        "6691": {
-          "name": "洋基工程股份有限公司",
-          "shares": 71000
-        },
-        "1519": {
-          "name": "華城電機",
-          "shares": 67000
-        },
-        "6446": {
-          "name": "藥華醫藥",
-          "shares": 30000
         },
         "3264": {
           "name": "欣銓科技",
@@ -1708,9 +1708,9 @@
           "name": "京元電子",
           "shares": 206000
         },
-        "2886": {
-          "name": "兆豐金融控股",
-          "shares": 672000
+        "8046": {
+          "name": "南亞電路板",
+          "shares": 67000
         },
         "2885": {
           "name": "元大金融控股",
@@ -1748,13 +1748,13 @@
           "name": "臺灣中華化學工業",
           "shares": 130000
         },
-        "2412": {
-          "name": "中華電信",
-          "shares": 42000
-        },
         "2455": {
           "name": "全新光電科技",
           "shares": 25000
+        },
+        "2412": {
+          "name": "中華電信",
+          "shares": 42000
         },
         "3044": {
           "name": "健鼎科技",
@@ -1776,24 +1776,24 @@
           "name": "華碩電腦",
           "shares": 1000
         },
-        "2382": {
-          "name": "廣達電腦",
-          "shares": 1000
-        },
         "2327": {
           "name": "國巨*",
+          "shares": 1000
+        },
+        "2382": {
+          "name": "廣達電腦",
           "shares": 1000
         },
         "2313": {
           "name": "華通電腦",
           "shares": 1000
         },
-        "3231": {
-          "name": "緯創資通",
-          "shares": 2000
-        },
         "3036": {
           "name": "文曄科技",
+          "shares": 2000
+        },
+        "3231": {
+          "name": "緯創資通",
           "shares": 2000
         },
         "2472": {
@@ -1810,6 +1810,10 @@
         },
         "2610": {
           "name": "中華航空",
+          "shares": 2000
+        },
+        "2886": {
+          "name": "兆豐金融控股",
           "shares": 2000
         }
       }
@@ -2219,15 +2223,11 @@
     "00997A": {
       "name": "主動群益美國增長",
       "issuer": "群益",
-      "data_date": "2026-12-21",
+      "data_date": "2026-12-22",
       "holdings": {
         "META US": {
           "name": "Meta平台公司",
           "shares": 21757
-        },
-        "PLTR US": {
-          "name": "帕蘭提爾科技公司",
-          "shares": 69089
         },
         "AAPL US": {
           "name": "蘋果公司",
@@ -2236,6 +2236,10 @@
         "PANW US": {
           "name": "Palo Alto Networks Inc",
           "shares": 28909
+        },
+        "PLTR US": {
+          "name": "帕蘭提爾科技公司",
+          "shares": 69089
         },
         "FTNT US": {
           "name": "防特網公司",
@@ -2249,13 +2253,13 @@
           "name": "AppLovin公司",
           "shares": 20061
         },
-        "WDC US": {
-          "name": "WESTERN DIGITAL CORP",
-          "shares": 26746
-        },
         "ANET US": {
           "name": "Arista網路公司",
           "shares": 41873
+        },
+        "WDC US": {
+          "name": "WESTERN DIGITAL CORP",
+          "shares": 26746
         },
         "MSFT US": {
           "name": "微軟公司",
@@ -2265,17 +2269,13 @@
           "name": "台積電",
           "shares": 132000
         },
-        "AMD US": {
-          "name": "ADVANCED MICRO DEVICES",
-          "shares": 16486
+        "AVGO US": {
+          "name": "博通公司",
+          "shares": 20468
         },
         "NVDA US": {
           "name": "輝達公司",
           "shares": 58576
-        },
-        "AVGO US": {
-          "name": "博通公司",
-          "shares": 20468
         },
         "GOOGL US": {
           "name": "ALPHABET INC-CL A",
@@ -2297,17 +2297,21 @@
           "name": "太空探索科技公司",
           "shares": 38822
         },
+        "NET US": {
+          "name": "Cloudflare公司",
+          "shares": 14000
+        },
         "SN US": {
           "name": "SharkNinja公司",
           "shares": 22618
         },
+        "AMD US": {
+          "name": "ADVANCED MICRO DEVICES",
+          "shares": 11102
+        },
         "MPWR US": {
           "name": "芯源系統有限公司",
           "shares": 3666
-        },
-        "NET US": {
-          "name": "Cloudflare公司",
-          "shares": 14000
         },
         "TXN US": {
           "name": "德州儀器公司",
@@ -2329,6 +2333,10 @@
           "name": "奇異公司",
           "shares": 10935
         },
+        "DELL US": {
+          "name": "戴爾科技公司",
+          "shares": 9945
+        },
         "U US": {
           "name": "UNITY",
           "shares": 66793
@@ -2337,21 +2345,17 @@
           "name": "KLA CORP",
           "shares": 24570
         },
-        "DELL US": {
-          "name": "戴爾科技公司",
-          "shares": 9945
-        },
         "PH US": {
           "name": "派克漢尼汾公司",
           "shares": 3321
         },
-        "FROG US": {
-          "name": "JFrog有限公司",
-          "shares": 26000
-        },
         "JCI US": {
           "name": "江森自控國際公司",
           "shares": 21950
+        },
+        "FROG US": {
+          "name": "JFrog有限公司",
+          "shares": 26000
         },
         "SNDK US": {
           "name": "晟碟公司（德拉瓦州）",
@@ -2361,21 +2365,21 @@
           "name": "Zeta Global Holdings Corp",
           "shares": 72413
         },
-        "CDNS US": {
-          "name": "Cadence設計系統公司",
-          "shares": 7874
-        },
         "VRT US": {
           "name": "維諦控股公司",
           "shares": 12136
         },
-        "MRVL US": {
-          "name": "Marvell Technology Inc",
-          "shares": 10939
+        "CDNS US": {
+          "name": "Cadence設計系統公司",
+          "shares": 7874
         },
         "SHOP US": {
           "name": "SHOPIFY INC - CLASS A",
           "shares": 11000
+        },
+        "MRVL US": {
+          "name": "Marvell Technology Inc",
+          "shares": 10939
         },
         "LRCX US": {
           "name": "科林研發股份有限公司",
@@ -3951,7 +3955,7 @@
     "00402A": {
       "name": "主動安聯美國科技",
       "issuer": "安聯",
-      "data_date": "2026-12-21",
+      "data_date": "2026-12-22",
       "holdings": {
         "AAPL US": {
           "name": "Apple Inc",
@@ -3961,21 +3965,21 @@
           "name": "Microsoft Corp",
           "shares": 18800
         },
-        "MU US": {
-          "name": "Micron Technology Inc",
-          "shares": 10500
-        },
         "AMZN US": {
           "name": "Amazon.com Inc",
           "shares": 31100
         },
-        "AMD US": {
-          "name": "Advanced Micro Devices Inc",
-          "shares": 16520
-        },
         "META US": {
           "name": "Meta Platforms Inc",
           "shares": 11300
+        },
+        "MU US": {
+          "name": "Micron Technology Inc",
+          "shares": 10500
+        },
+        "AMD US": {
+          "name": "Advanced Micro Devices Inc",
+          "shares": 16520
         },
         "AVGO US": {
           "name": "Broadcom Inc",
@@ -4013,13 +4017,13 @@
           "name": "Visa Inc",
           "shares": 7400
         },
-        "STX US": {
-          "name": "Seagate Technology Holdings PLC",
-          "shares": 5100
-        },
         "CRWD US": {
           "name": "Crowdstrike Holdings Inc",
           "shares": 12100
+        },
+        "STX US": {
+          "name": "Seagate Technology Holdings PLC",
+          "shares": 5100
         },
         "ADI US": {
           "name": "Analog Devices Inc",
@@ -4033,6 +4037,14 @@
           "name": "Shopify Inc",
           "shares": 14700
         },
+        "MCHP US": {
+          "name": "Microchip Technology Inc",
+          "shares": 36000
+        },
+        "SNOW US": {
+          "name": "Snowflake Inc",
+          "shares": 7600
+        },
         "COHR US": {
           "name": "Coherent Corp",
           "shares": 8900
@@ -4045,45 +4057,33 @@
           "name": "Lumentum Holdings Inc",
           "shares": 3400
         },
-        "MCHP US": {
-          "name": "Microchip Technology Inc",
-          "shares": 36000
-        },
-        "SNOW US": {
-          "name": "Snowflake Inc",
-          "shares": 7600
-        },
         "TSM US": {
           "name": "Taiwan Semiconductor Manufacturing Co Ltd",
           "shares": 6000
-        },
-        "KLAC US": {
-          "name": "KLA Corp",
-          "shares": 14000
         },
         "NFLX US": {
           "name": "Netflix Inc",
           "shares": 32400
         },
-        "ASML US": {
-          "name": "ASML Holding NV",
-          "shares": 1200
+        "KLAC US": {
+          "name": "KLA Corp",
+          "shares": 14000
         },
         "ANET US": {
           "name": "Arista Networks Inc",
           "shares": 7300
         },
-        "CIEN US": {
-          "name": "Ciena Corp",
-          "shares": 5500
-        },
-        "TER US": {
-          "name": "Teradyne Inc",
-          "shares": 6400
+        "ASML US": {
+          "name": "ASML Holding NV",
+          "shares": 1200
         },
         "AXON US": {
           "name": "Axon Enterprise Inc",
           "shares": 3300
+        },
+        "TER US": {
+          "name": "Teradyne Inc",
+          "shares": 6400
         },
         "UBER US": {
           "name": "Uber Technologies Inc",
@@ -4097,14 +4097,6 @@
           "name": "Space Exploration Technologies Corp",
           "shares": 8500
         },
-        "SKHY US": {
-          "name": "SK hynix Inc",
-          "shares": 9200
-        },
-        "ARM US": {
-          "name": "ARM Holdings PLC",
-          "shares": 6000
-        },
         "IOT US": {
           "name": "Samsara Inc",
           "shares": 27800
@@ -4112,6 +4104,14 @@
         "MDB US": {
           "name": "MongoDB Inc",
           "shares": 4100
+        },
+        "SKHY US": {
+          "name": "SK hynix Inc",
+          "shares": 9200
+        },
+        "ARM US": {
+          "name": "ARM Holdings PLC",
+          "shares": 6000
         },
         "SPOT US": {
           "name": "Spotify Technology SA",
@@ -4152,13 +4152,13 @@
           "name": "健策",
           "shares": 34500
         },
-        "3017": {
-          "name": "奇鋐",
-          "shares": 66500
-        },
         "2383": {
           "name": "台光電",
           "shares": 46002
+        },
+        "3017": {
+          "name": "奇鋐",
+          "shares": 66500
         },
         "3037": {
           "name": "欣興",
@@ -4212,13 +4212,13 @@
           "name": "穩懋",
           "shares": 59000
         },
-        "3081": {
-          "name": "聯亞",
-          "shares": 18000
-        },
         "2395": {
           "name": "研華",
           "shares": 33000
+        },
+        "3081": {
+          "name": "聯亞",
+          "shares": 18000
         },
         "2303": {
           "name": "聯電",
@@ -5089,15 +5089,15 @@
     "00990A": {
       "name": "主動元大AI新經濟",
       "issuer": "元大",
-      "data_date": "2026-12-21",
+      "data_date": "2026-12-22",
       "holdings": {
-        "ANT US": {
-          "name": "ANTHROPIC PBC-CL A",
-          "shares": 387800
-        },
         "META US": {
           "name": "META PLATFORMS INC-CLASS A",
           "shares": 75040
+        },
+        "ANT US": {
+          "name": "ANTHROPIC PBC-CL A",
+          "shares": 387800
         },
         "PLTR US": {
           "name": "PALANTIR TECHNOLOGIES INC-A",
@@ -5117,7 +5117,7 @@
         },
         "APP US": {
           "name": "APPLOVIN CORP-CLASS A",
-          "shares": 77840
+          "shares": 81120
         },
         "CRWD US": {
           "name": "CROWDSTRIKE HOLDINGS INC - A",
@@ -5147,21 +5147,21 @@
           "name": "SHOPIFY INC - CLASS A",
           "shares": 123600
         },
-        "FROG US": {
-          "name": "JFROG LTD",
-          "shares": 170308
-        },
         "NTSK US": {
           "name": "NETSKOPE INC-CL A",
           "shares": 521700
+        },
+        "RBLX US": {
+          "name": "ROBLOX CORP -CLASS A",
+          "shares": 268600
         },
         "OKTA US": {
           "name": "OKTA INC",
           "shares": 88844
         },
-        "AMD US": {
-          "name": "ADVANCED MICRO DEVICES",
-          "shares": 38059
+        "FROG US": {
+          "name": "JFROG LTD",
+          "shares": 170308
         },
         "MSFT US": {
           "name": "MICROSOFT CORP",
@@ -5171,25 +5171,21 @@
           "name": "CISCO SYSTEMS INC",
           "shares": 117996
         },
+        "AMD US": {
+          "name": "ADVANCED MICRO DEVICES",
+          "shares": 29979
+        },
         "FFIV US": {
           "name": "F5 INC",
           "shares": 31640
-        },
-        "8996": {
-          "name": "高力",
-          "shares": 306000
-        },
-        "RBLX US": {
-          "name": "ROBLOX CORP -CLASS A",
-          "shares": 163900
         },
         "SNOW US": {
           "name": "SNOWFLAKE INC",
           "shares": 42600
         },
-        "CLS US": {
-          "name": "CELESTICA INC",
-          "shares": 49560
+        "8996": {
+          "name": "高力",
+          "shares": 306000
         },
         "2454": {
           "name": "聯發科",
@@ -5199,25 +5195,29 @@
           "name": "創意",
           "shares": 45000
         },
-        "MU US": {
-          "name": "MICRON TECHNOLOGY INC",
-          "shares": 10405
+        "ZS US": {
+          "name": "ZSCALER INC",
+          "shares": 28400
+        },
+        "U US": {
+          "name": "UNITY SOFTWARE INC",
+          "shares": 151100
         },
         "SMTC US": {
           "name": "SEMTECH CORP",
           "shares": 65800
         },
-        "ZS US": {
-          "name": "ZSCALER INC",
-          "shares": 28400
-        },
         "6324 JP": {
           "name": "HARMONIC DRIVE SYSTEMS INC",
-          "shares": 132200
+          "shares": 163600
         },
         "6787 JP": {
           "name": "MEIKO ELECTRONICS CO LTD",
           "shares": 69400
+        },
+        "MU US": {
+          "name": "MICRON TECHNOLOGY INC",
+          "shares": 5295
         },
         "LITE US": {
           "name": "LUMENTUM HOLDINGS INC",
@@ -5726,23 +5726,19 @@
     "00998A": {
       "name": "主動復華金融股息",
       "issuer": "復華",
-      "data_date": "2026-12-21",
+      "data_date": "2026-12-22",
       "holdings": {
         "UCG IM": {
           "name": "裕信銀行",
           "shares": 180000
         },
-        "TPEIR GA": {
-          "name": "Piraeus Bank SA",
-          "shares": 950000
-        },
         "BAMI IM": {
           "name": "BPM銀行股份公司",
           "shares": 600000
         },
-        "ISP IM": {
-          "name": "聯合聖保羅銀行",
-          "shares": 1450000
+        "TPEIR GA": {
+          "name": "Piraeus Bank SA",
+          "shares": 950000
         },
         "ADM LN": {
           "name": "Admiral集團公開有限公司",
@@ -5752,29 +5748,37 @@
           "name": "Ageas",
           "shares": 90000
         },
+        "AV/ LN": {
+          "name": "英傑華保險",
+          "shares": 730000
+        },
         "EUROB GA": {
           "name": "Eurobank SA",
           "shares": 1400000
         },
-        "ARR US": {
-          "name": "亞幕住宅不動產投資信託公司",
-          "shares": 590000
-        },
-        "AV/ LN": {
-          "name": "英傑華保險",
-          "shares": 730000
+        "NLY US": {
+          "name": "安納利資本管理公司",
+          "shares": 380000
         },
         "BOCHGR GA": {
           "name": "賽普勒斯銀行控股公開有限公司",
           "shares": 610000
         },
-        "AGN NA": {
-          "name": "荷蘭保險公司",
-          "shares": 680000
+        "ISP IM": {
+          "name": "聯合聖保羅銀行",
+          "shares": 1000000
         },
         "HSX LN": {
           "name": "Hiscox有限公司",
           "shares": 200000
+        },
+        "ARR US": {
+          "name": "亞幕住宅不動產投資信託公司",
+          "shares": 430000
+        },
+        "AGN NA": {
+          "name": "荷蘭保險公司",
+          "shares": 600000
         },
         "ENX FP": {
           "name": "泛歐交易所",
@@ -5792,17 +5796,9 @@
           "name": "威士卡",
           "shares": 10000
         },
-        "NLY US": {
-          "name": "安納利資本管理公司",
-          "shares": 220000
-        },
-        "ALPHA GA": {
-          "name": "Alpha Bank SA",
-          "shares": 900000
-        },
-        "ETE GA": {
-          "name": "希臘國家銀行",
-          "shares": 200000
+        "RITM US": {
+          "name": "Rithm資本公司",
+          "shares": 460000
         },
         "8725 JP": {
           "name": "MS&AD保險集團控股公司",
@@ -5812,25 +5808,25 @@
           "name": "洲際交易所",
           "shares": 17500
         },
-        "EQH US": {
-          "name": "公平控股公司",
-          "shares": 60000
-        },
         "8766 JP": {
           "name": "東京海上控股",
           "shares": 840000
+        },
+        "EQH US": {
+          "name": "公平控股公司",
+          "shares": 60000
         },
         "TRV US": {
           "name": "旅行者保險公司",
           "shares": 7600
         },
-        "VCTR US": {
-          "name": "Victory Capital Holdings Inc",
-          "shares": 25000
-        },
         "ALV GY": {
           "name": "安聯集團",
           "shares": 5400
+        },
+        "VCTR US": {
+          "name": "Victory Capital Holdings Inc",
+          "shares": 25000
         },
         "AMUN FP": {
           "name": "東方匯理資產管理有限責任公司",
@@ -5848,6 +5844,10 @@
           "name": "瑞穗金融集團",
           "shares": 50000
         },
+        "ETE GA": {
+          "name": "希臘國家銀行",
+          "shares": 140000
+        },
         "8630 JP": {
           "name": "損保控股公司",
           "shares": 52000
@@ -5860,29 +5860,29 @@
           "name": "Unipol保險股份公司",
           "shares": 70160
         },
-        "8309 JP": {
-          "name": "三井住友信託集團公司",
-          "shares": 200000
+        "ALPHA GA": {
+          "name": "Alpha Bank SA",
+          "shares": 450000
         },
         "BNY US": {
           "name": "紐約梅隆銀行",
           "shares": 14000
         },
-        "RITM US": {
-          "name": "Rithm資本公司",
-          "shares": 230000
-        },
         "CS FP": {
           "name": "安盛有限責任公司",
           "shares": 38000
+        },
+        "G IM": {
+          "name": "忠意保險股份公司",
+          "shares": 40000
         },
         "CBOE US": {
           "name": "芝加哥選擇權交易所全球市場公",
           "shares": 5200
         },
-        "G IM": {
-          "name": "忠意保險股份公司",
-          "shares": 40000
+        "LADR US": {
+          "name": "階梯資本公司",
+          "shares": 210000
         },
         "GLE FP": {
           "name": "法國興業銀行股份有限公司",
@@ -5892,20 +5892,24 @@
           "name": "第一生命集團公司",
           "shares": 130000
         },
+        "8309 JP": {
+          "name": "三井住友信託集團公司",
+          "shares": 140000
+        },
         "CHYM US": {
           "name": "Chime Financial Inc",
           "shares": 20000
         },
         "REM US": {
           "name": "iShares安碩房地產抵押貸款上",
-          "shares": 440000
+          "shares": 320000
         }
       }
     },
     "00409A": {
       "name": "主動復華全球50",
       "issuer": "復華",
-      "data_date": "2026-12-21",
+      "data_date": "2026-12-22",
       "holdings": {
         "SPCX US": {
           "name": "太空探索科技公司",
@@ -5939,14 +5943,6 @@
           "name": "Arista網路公司",
           "shares": 48000
         },
-        "2345": {
-          "name": "智邦科技",
-          "shares": 190000
-        },
-        "COHR US": {
-          "name": "高意公司",
-          "shares": 36200
-        },
         "META US": {
           "name": "Meta平台公司",
           "shares": 13500
@@ -5955,33 +5951,37 @@
           "name": "JFrog有限公司",
           "shares": 68500
         },
-        "3653": {
-          "name": "健策精密",
-          "shares": 51000
+        "LSCC US": {
+          "name": "萊迪斯半導體公司",
+          "shares": 42000
         },
         "BE US": {
           "name": "布魯姆能源公司",
           "shares": 38000
         },
-        "LSCC US": {
-          "name": "萊迪斯半導體公司",
-          "shares": 42000
+        "COHR US": {
+          "name": "高意公司",
+          "shares": 29200
+        },
+        "2345": {
+          "name": "智邦科技",
+          "shares": 132000
         },
         "CSCO US": {
           "name": "思科",
           "shares": 49000
         },
-        "2383": {
-          "name": "台光電子",
-          "shares": 57000
+        "REGN US": {
+          "name": "Regeneron Pharmaceuticals In",
+          "shares": 6200
         },
         "AVGO US": {
           "name": "博通公司",
           "shares": 16000
         },
-        "REGN US": {
-          "name": "Regeneron Pharmaceuticals In",
-          "shares": 6200
+        "SHOP US": {
+          "name": "Shopify公司",
+          "shares": 34000
         },
         "3017": {
           "name": "奇鋐科技",
@@ -5999,13 +5999,13 @@
           "name": "防特網公司",
           "shares": 28000
         },
+        "3653": {
+          "name": "健策精密",
+          "shares": 36000
+        },
         "MRNA US": {
           "name": "莫德納公司",
           "shares": 20000
-        },
-        "SHOP US": {
-          "name": "Shopify公司",
-          "shares": 28000
         },
         "AMD US": {
           "name": "超微半導體公司",
@@ -6014,6 +6014,10 @@
         "ZS US": {
           "name": "Zscaler公司",
           "shares": 15000
+        },
+        "2383": {
+          "name": "台光電子",
+          "shares": 40000
         },
         "OKTA US": {
           "name": "Okta公司",
@@ -6027,10 +6031,6 @@
           "name": "索拉羅斯能源基礎設施公司",
           "shares": 47000
         },
-        "LLY US": {
-          "name": "禮來公司",
-          "shares": 2500
-        },
         "GOOGL US": {
           "name": "Alphabet公司",
           "shares": 10000
@@ -6039,25 +6039,25 @@
           "name": "世芯-KY",
           "shares": 19000
         },
-        "NTRA US": {
-          "name": "那提拉公司",
-          "shares": 8000
-        },
         "ESLT US": {
           "name": "埃爾比系統公司",
           "shares": 3000
+        },
+        "NTRA US": {
+          "name": "那提拉公司",
+          "shares": 8000
         },
         "6324 JP": {
           "name": "諧波驅動系統公司",
           "shares": 63000
         },
-        "6223": {
-          "name": "旺矽科技",
-          "shares": 23000
-        },
         "LYC AU": {
           "name": "萊納斯稀土有限公司",
           "shares": 200000
+        },
+        "U US": {
+          "name": "Unity軟體公司",
+          "shares": 30006
         },
         "APP US": {
           "name": "AppLovin公司",
@@ -6075,13 +6075,17 @@
           "name": "聲破天科技有限責任公司",
           "shares": 1500
         },
-        "TWST US": {
-          "name": "Twist Bioscience Corp",
-          "shares": 6000
-        },
         "NEE US": {
           "name": "新紀元能源公司",
           "shares": 10000
+        },
+        "RBLX US": {
+          "name": "Roblox公司",
+          "shares": 11000
+        },
+        "TWST US": {
+          "name": "Twist Bioscience Corp",
+          "shares": 6000
         },
         "TXN US": {
           "name": "德州儀器公司",
@@ -6090,6 +6094,10 @@
         "MSFT US": {
           "name": "微軟公司",
           "shares": 1000
+        },
+        "LLY US": {
+          "name": "禮來公司",
+          "shares": 300
         },
         "SN US": {
           "name": "SharkNinja公司",
@@ -6102,10 +6110,6 @@
         "LITE US": {
           "name": "魯門特姆控股公司",
           "shares": 100
-        },
-        "U US": {
-          "name": "Unity軟體公司",
-          "shares": 6
         }
       }
     },
@@ -6462,7 +6466,7 @@
     "00416A": {
       "name": "主動台新臺灣中小",
       "issuer": "台新",
-      "data_date": "2026-12-22",
+      "data_date": "2026-12-23",
       "holdings": {
         "2330": {
           "name": "台積電",
@@ -6480,13 +6484,13 @@
           "name": "奇鋐",
           "shares": 150000
         },
-        "2383": {
-          "name": "台光電",
-          "shares": 94000
-        },
         "3653": {
           "name": "健策",
           "shares": 65000
+        },
+        "2383": {
+          "name": "台光電",
+          "shares": 94000
         },
         "3491": {
           "name": "昇達科",
@@ -6504,45 +6508,49 @@
           "name": "世芯-KY",
           "shares": 40000
         },
-        "8996": {
-          "name": "高力",
-          "shares": 130000
-        },
         "3008": {
           "name": "大立光",
+          "shares": 42000
+        },
+        "3529": {
+          "name": "力旺",
           "shares": 42000
         },
         "2368": {
           "name": "金像電",
           "shares": 260000
         },
+        "8996": {
+          "name": "高力",
+          "shares": 130000
+        },
         "2308": {
           "name": "台達電",
           "shares": 150000
-        },
-        "3529": {
-          "name": "力旺",
-          "shares": 42000
-        },
-        "1303": {
-          "name": "南亞",
-          "shares": 700000
-        },
-        "2059": {
-          "name": "川湖",
-          "shares": 24000
-        },
-        "6223": {
-          "name": "旺矽",
-          "shares": 40000
         },
         "2454": {
           "name": "聯發科",
           "shares": 36000
         },
+        "1303": {
+          "name": "南亞",
+          "shares": 700000
+        },
+        "6223": {
+          "name": "旺矽",
+          "shares": 40000
+        },
+        "2059": {
+          "name": "川湖",
+          "shares": 24000
+        },
         "6515": {
           "name": "穎崴",
           "shares": 44000
+        },
+        "6531": {
+          "name": "愛普",
+          "shares": 275000
         },
         "6187": {
           "name": "萬潤",
@@ -6559,10 +6567,6 @@
         "7856": {
           "name": "漢測",
           "shares": 61000
-        },
-        "6531": {
-          "name": "愛普",
-          "shares": 200000
         },
         "3167": {
           "name": "大量",
@@ -6581,7 +6585,7 @@
     "00413A": {
       "name": "主動玉山關鍵科技",
       "issuer": "玉山",
-      "data_date": "2026-12-22",
+      "data_date": "2026-12-23",
       "holdings": {
         "2330": {
           "name": "台積電",
@@ -6615,13 +6619,13 @@
           "name": "欣興電子",
           "shares": 80000
         },
-        "6223": {
-          "name": "旺矽",
-          "shares": 14000
-        },
         "3711": {
           "name": "日月光投控",
           "shares": 85000
+        },
+        "6223": {
+          "name": "旺矽",
+          "shares": 14000
         },
         "2308": {
           "name": "台達電",
@@ -6651,13 +6655,13 @@
           "name": "穎崴",
           "shares": 9500
         },
-        "2368": {
-          "name": "金像電",
-          "shares": 35000
-        },
         "2059": {
           "name": "川湖",
           "shares": 4000
+        },
+        "2368": {
+          "name": "金像電",
+          "shares": 35000
         },
         "1560": {
           "name": "中砂",
@@ -6843,7 +6847,7 @@
     "00412A": {
       "name": "主動安聯亞半導體",
       "issuer": "安聯",
-      "data_date": "2026-12-21",
+      "data_date": "2026-12-22",
       "holdings": {
         "2330": {
           "name": "台積電",
@@ -6865,25 +6869,21 @@
           "name": "聯發科",
           "shares": 55000
         },
-        "3017": {
-          "name": "奇鋐",
-          "shares": 81000
-        },
         "3008": {
           "name": "大立光電",
           "shares": 47000
+        },
+        "3017": {
+          "name": "奇鋐",
+          "shares": 81000
         },
         "002463 C2": {
           "name": "WUS Printed Circuit Kunshan Co Ltd",
           "shares": 484700
         },
-        "2383": {
-          "name": "台光電子",
-          "shares": 49000
-        },
-        "000660 KS": {
-          "name": "SK Hynix Inc",
-          "shares": 5683
+        "3529": {
+          "name": "力旺",
+          "shares": 43000
         },
         "3436 JP": {
           "name": "SUMCO Corp",
@@ -6893,9 +6893,17 @@
           "name": "Broadcom Inc",
           "shares": 13000
         },
-        "2345": {
-          "name": "智邦",
-          "shares": 78000
+        "000660 KS": {
+          "name": "SK Hynix Inc",
+          "shares": 5683
+        },
+        "2383": {
+          "name": "台光電子",
+          "shares": 49000
+        },
+        "3661": {
+          "name": "世芯-KY",
+          "shares": 32890
         },
         "005930 KS": {
           "name": "Samsung Electronics Co Ltd",
@@ -6909,25 +6917,33 @@
           "name": "南亞",
           "shares": 678000
         },
-        "8996": {
-          "name": "高力",
-          "shares": 97000
+        "2345": {
+          "name": "智邦",
+          "shares": 78000
         },
         "INTC US": {
           "name": "Intel Corp",
           "shares": 67800
         },
-        "2308": {
-          "name": "台達電子",
-          "shares": 109000
+        "8996": {
+          "name": "高力",
+          "shares": 97000
         },
         "3711": {
           "name": "日月光投控",
           "shares": 220000
         },
+        "2308": {
+          "name": "台達電子",
+          "shares": 109000
+        },
         "1347 HK": {
           "name": "Hua Hong Semiconductor Ltd",
           "shares": 377000
+        },
+        "3406": {
+          "name": "玉晶光",
+          "shares": 150000
         },
         "LITE US": {
           "name": "Lumentum Holdings Inc",
@@ -6936,18 +6952,6 @@
         "MRVL US": {
           "name": "Marvell Technology Inc",
           "shares": 19000
-        },
-        "3529": {
-          "name": "力旺",
-          "shares": 27000
-        },
-        "3406": {
-          "name": "玉晶光",
-          "shares": 150000
-        },
-        "3661": {
-          "name": "世芯-KY",
-          "shares": 19890
         },
         "6187": {
           "name": "萬潤科技",
@@ -6969,10 +6973,6 @@
           "name": "Cisco Systems Inc",
           "shares": 16300
         },
-        "NVDA US": {
-          "name": "NVIDIA Corp",
-          "shares": 14800
-        },
         "6285": {
           "name": "啟碁科技",
           "shares": 241000
@@ -6980,6 +6980,10 @@
         "7741 JP": {
           "name": "Hoya Corp",
           "shares": 13000
+        },
+        "NVDA US": {
+          "name": "NVIDIA Corp",
+          "shares": 14800
         },
         "GLW US": {
           "name": "Corning Inc",
@@ -6989,13 +6993,13 @@
           "name": "矽力*-KY",
           "shares": 185000
         },
-        "3231": {
-          "name": "緯創",
-          "shares": 411000
-        },
         "TXN US": {
           "name": "Texas Instruments Inc",
           "shares": 6400
+        },
+        "3231": {
+          "name": "緯創",
+          "shares": 411000
         },
         "6223": {
           "name": "旺矽",
@@ -8406,13 +8410,13 @@
           "name": "FINECOBANK SPA",
           "shares": 1159
         },
-        "SEBA SE0000148884": {
-          "name": "SKANDINAVISKA ENSKILDA BAN-A",
-          "shares": 1358
-        },
         "CFR CH0210483332": {
           "name": "CIE FINANCIERE RICHEMO-A REG",
           "shares": 137
+        },
+        "SEBA SE0000148884": {
+          "name": "SKANDINAVISKA ENSKILDA BAN-A",
+          "shares": 1358
         },
         "WPP JE00B8KF9B49": {
           "name": "WPP PLC",
