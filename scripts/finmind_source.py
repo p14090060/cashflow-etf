@@ -48,6 +48,8 @@ GLOBAL_FRESH_DAYS = 4           # 快取最後日落後台北今天 >4 天 → �
 CODE_FRESH_DAYS = 7             # 單檔最後日落後快取全局最後日 >7 天（停牌等）→ 該檔降 yfinance 備援
 YOUNG_LISTING_DAYS = 430        # 上市 ≤430 曆日的新檔：快取尚在成長期也准走橋接
 EMPTY_DATE_KEEP_DAYS = 400      # 「探測過但無資料」日期清單的保留天數
+HOLE_LOOKBACK_DAYS = 30         # 夜間輪回頭檢查最近 30 曆日，中間沒抓到的工作日一併補抓
+EMPTY_RULE = "past-only/v1"     # empty_dates 的記錄規則：只收「已過完」的日期（見 PriceCache.load）
 HTTP_TIMEOUT = 90
 SLEEP_BETWEEN_CALLS = 0.2       # 整表呼叫間的間隔秒數（回補時避免掃紅）
 
@@ -264,6 +266,11 @@ class PriceCache:
             return
         self.days = {d: v for d, v in obj["days"].items() if isinstance(v, dict)}
         self.empty_dates = [d for d in (obj.get("empty_dates") or []) if isinstance(d, str)]
+        if obj.get("empty_rule") != EMPTY_RULE:
+            # 舊規則會把「凌晨執行、當天還沒開盤」的 0 列誤記成非交易日，之後永不再抓
+            # （2026-12-18／22／23 實際發生）。舊檔最近的紀錄不可信，丟掉重探一次；存檔後即為新規則。
+            cutoff = _iso(_today_tw() - _dt.timedelta(days=HOLE_LOOKBACK_DAYS))
+            self.empty_dates = [d for d in self.empty_dates if d < cutoff]
         self.updated_at = obj.get("updated_at")
 
     def save(self):
@@ -271,7 +278,7 @@ class PriceCache:
         self.empty_dates = [d for d in sorted(set(self.empty_dates)) if d >= cutoff][-EMPTY_DATE_KEEP_DAYS:]
         self.updated_at = _now_tw().strftime("%Y-%m-%d %H:%M:%S")
         obj = {"format": self.FORMAT, "updated_at": self.updated_at,
-               "empty_dates": self.empty_dates, "days": self.days}
+               "empty_rule": EMPTY_RULE, "empty_dates": self.empty_dates, "days": self.days}
         self.path.parent.mkdir(parents=True, exist_ok=True)
         tmp = self.path.with_suffix(".tmp")
         tmp.write_text(json.dumps(obj, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
@@ -478,6 +485,10 @@ class FinMindSource:
             start = today - _dt.timedelta(days=BACKFILL_WINDOW_DAYS)
             dates = [d for d in weekdays_inclusive(start, today) if _iso(d) not in have]
             return "backfill", dates[:BACKFILL_CALL_CAP // 2]
+        # 最後日之前的洞（曾失敗或被誤記成非交易日）也補抓；正常時沒有洞，不增加呼叫
+        first = max(_dt.date.fromisoformat(self.cache.first_date), today - _dt.timedelta(days=HOLE_LOOKBACK_DAYS))
+        holes = [d for d in weekdays_inclusive(first, last_d) if _iso(d) not in have][-GAP_FILL_MAX:]
+        missing = holes + missing
         # 日常：修訂回補窗（最近 REVISION_WINDOW 個工作日兩表重抓，捕捉回溯修訂；今日 PriceAdj
         # 19:45 才補齊，所以排 20:00）∪ 缺口補抓日。steady state＝3 日 ×2 表。
         rev = weekdays_inclusive(today - _dt.timedelta(days=7), today)[-REVISION_WINDOW:]
@@ -487,6 +498,7 @@ class FinMindSource:
 
     def _refresh_prices(self):
         mode, dates = self._plan_evening()
+        today = self._now()
         stats = {ds: {"calls": 0, "rows": 0, "errors": []} for ds in ("Price", "PriceAdj")}
         merged_days = 0
         stopped_4xx = None
@@ -517,8 +529,10 @@ class FinMindSource:
                 break
             if day_rows:
                 merged_days += 1
-            elif not day_err:
-                self.cache.empty_dates.append(day)   # 兩表都 0 列＝非交易日，記下不再重複探測
+            elif not day_err and d < today:
+                # 已過完的日期兩表都 0 列＝非交易日，記下不再重複探測。當天的 0 列可能只是還沒開盤／
+                # 還沒公布（GitHub 排程常延到台北凌晨才跑），不能下結論，留給下一輪重抓。
+                self.cache.empty_dates.append(day)
         self.cache.empty_dates = sorted(set(self.cache.empty_dates))
         all_errs = stats["Price"]["errors"] + stats["PriceAdj"]["errors"] + ([stopped_4xx] if stopped_4xx else [])
         total_rows = stats["Price"]["rows"] + stats["PriceAdj"]["rows"]
