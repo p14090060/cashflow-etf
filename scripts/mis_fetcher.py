@@ -255,10 +255,24 @@ def fetch_twii_prev_close():
         print(f"[yf] ^TWII prev_close 失敗: {e}", file=sys.stderr)
     return None
 
+def _fetch_mis_index():
+    """加權指數原始回應；連線例外隔 MIS_PAUSE 秒再試一次（比照 ETF 失敗批次），第二次仍失敗就往外拋。
+    2026-12-23 09:23／09:34 兩輪：ETF 批次逾時後重試成功，指數只試一次就停在 09:18。"""
+    url = f"{MIS_URL}?json=1&delay=0&ex_ch=tse_t00.tw"
+    try:
+        return _fetch_url(url)
+    except Exception as e:
+        print(f"[MIS] 大盤第 1 次失敗，重試一次: {e}", file=sys.stderr)
+    time.sleep(mis_batch_params()[1])
+    d = _fetch_url(url)
+    print("[MIS] 大盤重試成功", file=sys.stderr)
+    return d
+
+
 def fetch_mis_market(today=None):
     """抓加權指數（tse_t00.tw），昨收優先用 MIS y 欄位（fallback: yfinance）"""
     try:
-        d    = _fetch_url(f"{MIS_URL}?json=1&delay=0&ex_ch=tse_t00.tw")
+        d    = _fetch_mis_index()
         item = d.get("msgArray", [{}])[0]
         if today and item.get("d") != today:
             return None
