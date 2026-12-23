@@ -93,8 +93,7 @@ let _yieldFind = '', _yieldFindOpen = false, _yieldInfoOpen = false;
 function renderYieldRank() {
   const rowsEl = document.getElementById('yieldRows');
   if (!rowsEl) return;
-  const SIG_LABEL = { cheap:'便宜', fair:'合理', hot:'過熱', dear:'偏貴', bond:'債券型' };
-  const SIG_CLS   = { cheap:'sig-cheap', fair:'sig-fair', hot:'sig-hot', dear:'sig-dear', bond:'sig-bond' };
+  const sigOf = e => sigView(e) || { label: '--', cls: '' };
   const esc = _rankEsc;
   _yieldAll = (Array.isArray(ETFS) ? ETFS : []).filter(e => e && e.price > 0 && yieldView(e))
     .sort((a, b) => b.yield_basis.rate - a.yield_basis.rate || (a.code < b.code ? -1 : a.code > b.code ? 1 : 0));
@@ -122,7 +121,7 @@ function renderYieldRank() {
         <div class="rank-no ${cls}">${rank}</div>
         <div class="rank-etf"><div class="rank-code">${code}</div><div class="rank-name">${name}</div></div>
         <div class="rank-price">${e.price}</div>
-        <div class="rank-sig ${unitPending(e) ? UNIT_PENDING_CLS : (SIG_CLS[e.signal] || '')}">${unitPending(e) ? UNIT_PENDING_LABEL : (SIG_LABEL[e.signal] || '--')}</div>
+        <div class="rank-sig ${unitPending(e) ? UNIT_PENDING_CLS : sigOf(e).cls}">${unitPending(e) ? UNIT_PENDING_LABEL : sigOf(e).label}</div>
       </div>
       <div class="rank-sub yr-cols">
         <div class="yr-freq">${esc(e.div_frequency || e.div_freq || '不明')}</div>
@@ -130,6 +129,7 @@ function renderYieldRank() {
         <div class="yr-vol">${volTxt}</div>
         <div class="yr-basis-cell"><span class="yr-label ${v.est ? 'estimate' : 'trailing'}">${v.label}</span></div>
       </div>
+      ${(t => t ? `<div class="yr-tr">${totalReturnLabel(t)} <b class="${t.v < 0 ? 'dt-dn' : 'dt-up'}">${totalReturnPct(t)}</b></div>` : '')(totalReturnView(e))}
     </div>`;
   }).join('');
   _applyYieldFind(false);

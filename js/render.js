@@ -297,8 +297,7 @@ function renderAll(etfs, cal, updatedAt, market, isClosed, isHoliday, meta) {
   renderStatusBadge();
   renderMood(market, meta);
 
-  const SIG_LABEL = HOME_SIG_LABEL;
-  const SIG_CLASS = { cheap:'sig-cheap', fair:'sig-fair', hot:'sig-hot', dear:'sig-dear', bond:'sig-bond' };
+  const sigOf = e => sigView(e) || { label: '偏貴', cls: 'sig-dear' };
 
   // 只從成交量前 100 篩選，避免冷門 ETF 混入
   // RANK_FRESHNESS：只用已就緒的成交量；資料未齊時保留數字並明示暫定，未就緒者不參與排名。
@@ -310,7 +309,7 @@ function renderAll(etfs, cal, updatedAt, market, isClosed, isHoliday, meta) {
 
   // ── H4 價格合理區（PHASE5_PLAN §2.4，PO 決策 3、5、8、12、13）──
   // 母體仍是可確認成交量前100、配息型；有便宜只列便宜，沒有便宜才列合理，合理最多20檔。
-  const pzEligible = TOP100.filter(e => (e.div_frequency || '') !== '不配息');
+  const pzEligible = TOP100.filter(e => (e.div_frequency || '') !== '不配息' && !deepDrop(e));   // 跌深的不列（PO 2026-12-23，js/risk.js）
   const cheap = pzEligible.filter(e => e.signal === 'cheap');
   _pzList = cheap.length ? cheap : pzEligible.filter(e => e.signal === 'fair').slice(0, 20);
   renderPriceZone();
@@ -338,9 +337,10 @@ function renderAll(etfs, cal, updatedAt, market, isClosed, isHoliday, meta) {
         <span class="hr-sub">
           <span class="hr-px" style="color:var(--warn)">參考價格 ${(+e.price).toFixed(2)}</span>
           ${(y => `<span class="hr-ylbl" style="color:var(--dim)">${y === '待配息評價' ? ' · ' : ' · 年殖利率 '}</span><span style="color:var(--fair);white-space:nowrap">${_homeEsc(y)}</span>`)(rankYldText(e))}
+          ${(t => t ? `<span class="hr-tr">${totalReturnLabel(t)} <b class="${t.v < 0 ? 'dt-dn' : 'dt-up'}">${totalReturnPct(t)}</b></span>` : '')(totalReturnView(e))}
         </span>
       </span>
-      ${unitPending(e) ? `<span class="${UNIT_PENDING_CLS}">${UNIT_PENDING_LABEL}</span>` : historyLabel(e) ? `<span class="${HIST_LABEL_CLS}">${historyLabel(e)}</span>` : `<span class="${SIG_CLASS[e.signal] || 'sig-dear'}">${SIG_LABEL[e.signal] || '偏貴'}</span>`}
+      ${unitPending(e) ? `<span class="${UNIT_PENDING_CLS}">${UNIT_PENDING_LABEL}</span>` : historyLabel(e) ? `<span class="${HIST_LABEL_CLS}">${historyLabel(e)}</span>` : `<span class="${sigOf(e).cls}">${sigOf(e).label}</span>`}
     </button>`).join('');
 
   const todayStr = new Date().toLocaleDateString('sv-SE'); // YYYY-MM-DD（本地時間）

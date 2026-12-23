@@ -40,8 +40,8 @@
 })();
 </script>
 <title>ETF 存股雷達 v2</title>
-<link rel="stylesheet" href="css/base.css?v=20261215nhi2">
-<link rel="stylesheet" href="css/components.css?v=20261216nhi5">
+<link rel="stylesheet" href="css/base.css?v=20261223dd1">
+<link rel="stylesheet" href="css/components.css?v=20261223dd1">
 <link rel="stylesheet" href="css/pages.css?v=20261203rk1">
 <link rel="stylesheet" href="css/category.css?v=20261216nhic">
 <link rel="stylesheet" href="css/watch.css?v=20261008a">
@@ -140,7 +140,7 @@
     <!-- H4 價格合理區（PHASE5_PLAN §2.4） -->
     <div class="section-hdr buy" id="pzTitle">價格合理區</div>
     <div class="home-sub" id="pzCount"></div>
-    <div class="home-note">便宜：52 週位置偏低且低於 60MA 2% 以上｜合理：不超過 60MA 3%、未追熱｜僅含配息型、成交量前 100</div>
+    <div class="home-note">便宜：52 週位置偏低且低於 60MA 2% 以上｜合理：不超過 60MA 3%、未追熱｜僅含配息型、成交量前 100｜含息跌幅逾 30% 者標「留意風險」、不列入</div>
     <div class="home-list" id="pzList"></div>
     <button class="home-more" type="button" id="pzMore" hidden onclick="homeTogglePz()"></button>
 
@@ -381,7 +381,7 @@
         </div>
         <div class="rank-hdr-sub">
           <div style="width:68px">配息方式</div>
-          <div style="width:82px;text-align:right">1年內報酬</div>
+          <div style="width:82px;text-align:right">含息報酬</div>
           <div style="width:96px;text-align:right">年殖利率</div>
           <div style="padding-left:8px">近3月績效</div>
         </div>
@@ -521,16 +521,17 @@
 <script src="js/archived-check.js?v=20261005x"></script>
 <script src="js/format.js?v=20261128dr2"></script>
 <script src="js/trading-calendar.js?v=20261215ut2"></script>
-<script src="js/render.js?v=20261217pf1"></script>
-<script src="js/rank.js?v=20261215nhi1"></script>
-<script src="js/yield-rank.js?v=20261217pf1"></script>
+<script src="js/risk.js?v=20261223dd1"></script>
+<script src="js/render.js?v=20261223dd1"></script>
+<script src="js/rank.js?v=20261223dd1"></script>
+<script src="js/yield-rank.js?v=20261223dd1"></script>
 <script src="js/nhi.js?v=20261216nhi6"></script>
 <script src="js/search.js?v=20261009c8"></script>
 <script src="js/watch-store.js?v=20261005x"></script>
 <script src="js/category-rules.js?v=20261005x"></script>
 <script src="js/category.js?v=20261007d"></script>
-<script src="js/detail.js?v=20261215da3"></script>
-<script src="js/watch.js?v=20261126hl1"></script>
+<script src="js/detail.js?v=20261223dd1"></script>
+<script src="js/watch.js?v=20261223dd1"></script>
 <script src="js/router.js?v=20261215nhi1"></script>
 <script src="js/boot.js?v=20261027rf1"></script>
 
