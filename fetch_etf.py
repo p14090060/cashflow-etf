@@ -1,4 +1,4 @@
-import json, math, datetime, os, ssl, re, requests, sys
+import json, math, datetime, os, ssl, re, requests, sys, time
 import urllib.request as _ur
 from pathlib import Path
 import yfinance as yf
@@ -1436,7 +1436,7 @@ def fetch_twse_official_closes(max_lookback=6):
     return None, {}, {}
 
 
-def fetch_tpex_official_rows(max_lookback=6):
+def fetch_tpex_official_rows(max_lookback=6, attempts=2, wait=5):
     """TPEx 上櫃每日收盤行情（完整逐檔證據）。與 fetch_active_etf.fetch_tpex_closes 的 {code: price} 契約無關。
     回傳 (date_str, {code: 證據})；找不到回 (None, {})。"""
     now_tw = datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=8)))
@@ -1445,17 +1445,23 @@ def fetch_tpex_official_rows(max_lookback=6):
         if d.weekday() >= 5:
             continue
         date_str = d.strftime('%Y%m%d')
-        try:
-            rows = tpex_rows_from_response(_official_get(
-                "https://www.tpex.org.tw/www/zh-tw/afterTrading/otc"
-                f"?date={d.strftime('%Y/%m/%d')}&type=EW&response=json"), date_str)
-            if not rows:
+        url = ("https://www.tpex.org.tw/www/zh-tw/afterTrading/otc"
+               f"?date={d.strftime('%Y/%m/%d')}&type=EW&response=json")
+        # 連線例外才對同一天再試一次；直接往前一天找會拿到舊收盤，上櫃 ETF 就變成「收盤未確認」。
+        # 有回應但沒有當日資料（盤前、休市）不重試，照舊往前找。
+        for i in range(attempts):
+            try:
+                rows = tpex_rows_from_response(_official_get(url), date_str)
+            except Exception as e:
+                print(f"[TPEx] {date_str} 抓取失敗: {e}")
+                if i + 1 < attempts:
+                    print(f"[TPEx] {date_str} {wait} 秒後重試（第 {i + 2}/{attempts} 次）")
+                    time.sleep(wait)
                 continue
-            print(f"[TPEx] 官方上櫃收盤：{date_str}（{len(rows)} 檔）")
-            return date_str, rows
-        except Exception as e:
-            print(f"[TPEx] {date_str} 抓取失敗: {e}")
-            continue
+            if rows:
+                print(f"[TPEx] 官方上櫃收盤：{date_str}（{len(rows)} 檔）")
+                return date_str, rows
+            break
     print("[TPEx] 官方上櫃收盤抓取失敗，上櫃 ETF 本次沒有官方收盤證據")
     return None, {}
 
