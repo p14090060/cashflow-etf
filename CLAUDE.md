@@ -541,7 +541,7 @@ mis_fetcher 還有**三處**會重算並覆蓋 signal（含寫檔後的自驗）
 
 ## 盤中通知（intraday_notify.py）
 
-**便宜訊號推播已依 PO 2026-11-18 要求全部停用**：`NOTIFY_SLOTS` 為空，`daily_check.py` 也不再推便宜訊號。未經 PO 同意不要恢復。
+**便宜訊號推播已依 PO 2026-11-18 要求全部停用**：`NOTIFY_SLOTS` 為空，`daily_check.py` 也不再推便宜訊號。
 
 此腳本目前只負責盤中行情斷線告警：09:00～13:30 連續 2 次發布的 market.json 都有 10 檔以上不是當日 MIS 報價時，發一則 Telegram。
 
