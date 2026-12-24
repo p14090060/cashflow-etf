@@ -63,5 +63,54 @@ class T(unittest.TestCase):
         self.assertEqual(len(sent), 1)                            # 沒缺漏不讀歷史、不發
 
 
+def fz(updated, n_frozen, frozen_time, n=60):
+    m = mk(updated, 0, n)
+    for i, e in enumerate(m["etfs"]):
+        e["mis_time"] = frozen_time if i < n_frozen else updated[11:]
+    return m
+
+
+class Frozen(unittest.TestCase):
+    """報價日期是今天、時間卻停住：原本的日期比對會記為 0 檔。"""
+
+    def test_date_check_misses_but_frozen_alerts_once(self):
+        a = fz("2026-12-23 10:35", 50, "10:10"); b = fz("2026-12-23 10:45", 50, "10:10")
+        c = fz("2026-12-23 10:55", 50, "10:10")
+        self.assertIsNone(N.mis_stale_alert([b, a]))              # 舊規則看不到
+        self.assertIsNone(N.mis_frozen_alert([a]))                # 第 1 次：不發
+        msg = N.mis_frozen_alert([b, a, fz("2026-12-23 10:25", 0, "10:10")])
+        self.assertIn("50 檔", msg); self.assertIn("2026-12-23 10:35 起", msg)
+        self.assertIsNone(N.mis_frozen_alert([c, b, a]))          # 第 3 次：不重複
+
+    def test_thresholds_and_silence(self):
+        ok = fz("2026-12-23 10:45", 40, "10:25")
+        self.assertEqual(len(N.frozen_codes(ok)[1]), 40)          # 剛好 20 分鐘：算
+        self.assertEqual(N.frozen_codes(fz("2026-12-23 10:44", 40, "10:25"))[1], [])   # 19 分鐘：不算
+        prev = fz("2026-12-23 10:35", 40, "10:10")
+        self.assertIsNotNone(N.mis_frozen_alert([ok, prev]))
+        self.assertIsNone(N.mis_frozen_alert([fz("2026-12-23 10:45", 39, "10:10"), prev]))   # 39 檔：不發
+        self.assertIsNone(N.mis_frozen_alert([ok, fz("2026-12-23 10:35", 0, "10:10")]))      # 只有一次：不發
+        self.assertIsNone(N.mis_frozen_alert([ok, fz("2026-12-22 13:30", 50, "12:00")]))     # 跨日不算連續
+
+    def test_bad_time_out_of_session_and_other_source_ignored(self):
+        for t in ("", None, "--", "10:xx"):
+            self.assertEqual(N.frozen_codes(fz("2026-12-23 10:45", 50, t))[1], [])
+        self.assertEqual(N.frozen_codes(fz("2026-12-23 14:49", 50, "13:30")), (None, []))
+        m = mk("2026-12-23 10:45", 50, 60)                        # 不是當日 MIS：歸舊規則，不重複計
+        for e in m["etfs"]:
+            e["mis_time"] = "09:05" if e["quote_src"] != "MIS" else "10:45"
+        self.assertEqual(N.frozen_codes(m)[1], [])
+
+    def test_main_sends_frozen(self):
+        hist = [fz("2026-12-23 10:45", 50, "10:10"), fz("2026-12-23 10:35", 50, "10:10")]
+        for ok, rc in ((True, 0), (False, 1)):
+            sent = []
+            with patch.object(N, "published_history", lambda n=3: hist), \
+                 patch.object(N.json, "load", lambda f: hist[0]), \
+                 patch.object(N, "notify", lambda m: sent.append(m) or ok):
+                self.assertEqual(N.main(), rc)
+            self.assertEqual(len(sent), 1); self.assertIn("停住", sent[0])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
