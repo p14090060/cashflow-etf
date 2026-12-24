@@ -36,7 +36,7 @@
 | `fetch_etf.py` | 每日基礎資料抓取（yfinance + TWSE + FinMind） |
 | `scripts/mis_fetcher.py` | 盤中即時行情更新 |
 | `scripts/daily_check.py` | 每日資料核對 + Telegram 通知（6 項異常檢查） |
-| `scripts/intraday_notify.py` | 盤中固定時間點推播 LAZY_WATCHLIST 便宜訊號 |
+| `scripts/intraday_notify.py` | 盤中行情斷線告警（便宜訊號推播已於 2026-11-18 停用） |
 | `scripts/fetch_dividend_calendar.py` | 配息行事曆抓取 |
 | `data/_base.json` | fetch_etf.py 產出（不手動編輯） |
 | `data/market.json` | mis_fetcher.py 產出，**前端讀這個** |
@@ -386,7 +386,7 @@ Light／Dark 的透明底對比低於 4.5 是 PO 已接受的設計取捨（them
 mis_fetcher 還有**三處**會重算並覆蓋 signal（含寫檔後的自驗），
 少改一處債券就會被蓋回 `cheap`。四個呼叫點都要把 `code` 傳進去。
 
-副作用（都是想要的）：`daily_check.py` 與 `intraday_notify.py` 只推
+副作用（歷史紀錄，便宜訊號推播已於 2026-11-18 停用）：`daily_check.py` 與 `intraday_notify.py` 當時只推
 `signal == "cheap"`，債券改成 `bond` 之後就不會再推「00984D 便宜」了。
 
 ## 主題（Dark／Light）與 visual tokens（Phase 5 CP7）
@@ -539,11 +539,11 @@ mis_fetcher 還有**三處**會重算並覆蓋 signal（含寫檔後的自驗）
 | 有配息紀錄 | N 天後配息・預估 NT$X |
 | 查無 | -- |
 
-## 盤中通知排程（intraday_notify.py）
+## 盤中通知（intraday_notify.py）
 
-台北時間：09:10 / 10:00 / 11:00 / 12:00 / 13:00（±6 分鐘容許誤差）
-- 只在 LAZY_WATCHLIST 有 `cheap` 訊號時發送
-- 15:00 收盤通知由 `daily_check.py` 的 cheap_alerts 覆蓋
+**便宜訊號推播已依 PO 2026-11-18 要求全部停用**：`NOTIFY_SLOTS` 為空，`daily_check.py` 也不再推便宜訊號。未經 PO 同意不要恢復。
+
+此腳本目前只負責盤中行情斷線告警：09:00～13:30 連續 2 次發布的 market.json 都有 10 檔以上不是當日 MIS 報價時，發一則 Telegram。
 
 ## daily_check.py TG 通知規則
 
@@ -629,7 +629,6 @@ HEALTHCHECK_URL 是同一個 step 的 `env`，而 step 自己的 env 在它自�
 
 | 區塊 | 觸發條件 |
 |---|---|
-| 💚 監控清單便宜訊號 | LAZY_WATCHLIST 有 `cheap` 訊號 |
 | 🆕 新進 TOP 100 資料異常 | 新進榜 ETF 有以下**任一**問題：配息方式不明 / 殖利率查無（非新上市、非不配息、非待公告）/ 報酬率查無（非新上市） |
 
 - 配息 7 天通知：**已關閉**（2026-05-25 移除）
