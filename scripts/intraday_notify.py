@@ -124,6 +124,58 @@ def mis_stale_alert(history):
             f"這些 ETF 不會出現在今日成交量排行，網站價格停在前一天。恢復後不另行通知。")
 
 
+# ── 盤中報價「日期是今天、時間卻停住」（2026-12-24）──
+# 上面的規則只比對日期。某批 MIS 失敗時會沿用同一天稍早的報價，日期仍是今天 → 記為 0 檔，
+# 但畫面的價格與成交量已停了半小時以上（12-16 最多 120 檔、12-23 最多 200 檔）。
+# mis_time 是最後成交時間，冷門 ETF 本來就會落後，所以門檻用「一次停一大片」：
+# 回放 2026-10-28～12-24 盤中 1201 版，20 分鐘／40 檔、連續 2 次 → 只在 12-16、12-17、12-23 各發一次。
+FROZEN_LAG_MIN = 20
+FROZEN_MIN = 40
+
+
+def _minutes(hm):
+    try:
+        h, m = str(hm).split(":")[:2]
+        return int(h) * 60 + int(m)
+    except ValueError:
+        return None
+
+
+def frozen_codes(market):
+    """回傳 (交易日, 是當日 MIS 報價但成交時間落後 ≥ FROZEN_LAG_MIN 分鐘的代碼 list)。"""
+    day, not_today = stale_codes(market)
+    if not day:
+        return None, []
+    now, skip, out = _minutes(market["updated"][11:]), set(not_today), []
+    for e in market["etfs"]:
+        if not isinstance(e, dict) or e.get("quote_src") != "MIS" or e.get("quote_date") != day \
+                or str(e.get("code")) in skip:
+            continue
+        t = _minutes(e.get("mis_time"))
+        if now is not None and t is not None and now - t >= FROZEN_LAG_MIN:
+            out.append(str(e.get("code")))
+    return day, out
+
+
+def mis_frozen_alert(history):
+    """history：已發布 market.json，新→舊。連續 2 次才發，同一段只發一次。回傳訊息或 None。"""
+    if len(history) < 2:
+        return None
+    d0, f0 = frozen_codes(history[0])
+    d1, f1 = frozen_codes(history[1])
+    if not d0 or d0 != d1 or len(f0) < FROZEN_MIN or len(f1) < FROZEN_MIN:
+        return None
+    if len(history) >= 3:
+        d2, f2 = frozen_codes(history[2])
+        if d2 == d0 and len(f2) >= FROZEN_MIN:
+            return None                                # 同一段已在前一輪通知過
+    shown = "、".join(f0[:20]) + ("…" if len(f0) > 20 else "")
+    return (f"⚠ 盤中報價連續 2 次停住：{len(f0)} 檔的報價時間落後 {FROZEN_LAG_MIN} 分鐘以上\n"
+            f"• 期間：{history[1].get('updated')} 起，最新 {history[0].get('updated')}\n"
+            f"• 代號：{shown}\n"
+            f"網站上這些 ETF 的價格與成交量是今天稍早的數字。恢復後不另行通知。")
+
+
 def current_slot():
     now = datetime.datetime.utcnow()
     for h, m, label in NOTIFY_SLOTS:
@@ -143,10 +195,13 @@ def main() -> int:
         day, sc = stale_codes(cur)
         if day:
             print(f"[MIS-STALE] {cur.get('updated')} 非當日 MIS 報價 {len(sc)} 檔（門檻 {STALE_MIN}）")
-            if len(sc) >= STALE_MIN:
-                msg = mis_stale_alert(published_history(3))
-                if msg and not notify(msg):
-                    rc = 1
+            fz = frozen_codes(cur)[1]
+            print(f"[MIS-FROZEN] {cur.get('updated')} 報價時間落後 {FROZEN_LAG_MIN} 分鐘以上 {len(fz)} 檔（門檻 {FROZEN_MIN}）")
+            if len(sc) >= STALE_MIN or len(fz) >= FROZEN_MIN:
+                hist = published_history(3)
+                for msg in (mis_stale_alert(hist), mis_frozen_alert(hist)):
+                    if msg and not notify(msg):
+                        rc = 1
     except Exception as e:
         print(f"::warning::[MIS-STALE] 檢查失敗：{type(e).__name__}")
     slot = current_slot()
