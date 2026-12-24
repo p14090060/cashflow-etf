@@ -12,7 +12,7 @@ import datetime
 import io
 import sys
 import unittest
-from contextlib import redirect_stderr
+from contextlib import redirect_stderr, redirect_stdout
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -101,6 +101,61 @@ class StaleAllThreshold(unittest.TestCase):
         got = self.stale_all(self.issues(D(2026, 12, 11), D(2026, 12, 1), cal))
         self.assertEqual(len(got), 1, got)
         self.assertIn("交易日曆不可用", got[0])
+
+
+class HistoryStale(unittest.TestCase):
+    """歷史價整批落後（2026-12-23：209 檔停在 12-21 卻沒有任何提醒）。"""
+    DAYS = {D(2026, 12, d) for d in (17, 18, 21, 22, 23)}
+
+    def setUp(self):
+        self.saved = DC._fmtqik_trading_days
+        DC._fmtqik_trading_days = calendar_from(self.DAYS)
+
+    def tearDown(self):
+        DC._fmtqik_trading_days = self.saved
+
+    def run_check(self, last, groups):
+        etfs = [{"code": f"{d}-{i}", "price_date": d} for d, n in groups for i in range(n)]
+        with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+            return DC.check_history_stale({"twse_price_check_date": last, "etfs": etfs})
+
+    def test_incident_alerts(self):
+        got = self.run_check("20261223", [("2026-12-21", 209), ("2026-12-23", 3)])
+        self.assertEqual(len(got), 1)
+        self.assertIn("209 檔", got[0])
+        self.assertIn("2026-12-21", got[0])
+
+    def test_incident_across_weekend_alerts(self):
+        self.assertEqual(len(self.run_check("20261221", [("2026-12-17", 209), ("2026-12-21", 2)])), 1)
+
+    def test_normal_afternoon_not_alert(self):
+        """15:00 輪：歷史價到前一交易日（含跨週末）屬正常。"""
+        self.assertEqual(self.run_check("20261223", [("2026-12-22", 211)]), [])
+        self.assertEqual(self.run_check("20261221", [("2026-12-18", 211)]), [])
+
+    def test_up_to_date_or_newer_not_alert(self):
+        self.assertEqual(self.run_check("20261222", [("2026-12-22", 100), ("2026-12-23", 111)]), [])
+
+    def test_few_suspended_not_alert(self):
+        self.assertEqual(self.run_check("20261223", [("2026-12-17", 9), ("2026-12-23", 203)]), [])
+        self.assertEqual(len(self.run_check("20261223", [("2026-12-17", 10), ("2026-12-23", 202)])), 1)
+
+    def test_calendar_unavailable_fallback(self):
+        DC._fmtqik_trading_days = lambda y, m: None
+        self.assertEqual(self.run_check("20261221", [("2026-12-17", 209)]), [])
+        self.assertEqual(len(self.run_check("20261222", [("2026-12-17", 209)])), 1)
+
+    def test_missing_inputs_do_not_crash(self):
+        self.assertEqual(self.run_check(None, [("2026-12-17", 209)]), [])
+        self.assertEqual(self.run_check("20261223", [(None, 209)]), [])
+        self.assertEqual(DC.check_history_stale(None), [])
+
+    def test_main_wires_the_check(self):
+        """檢查要真的接進 main 的 issues，且在同日去重之前。"""
+        import inspect
+        src = inspect.getsource(DC.main)
+        self.assertLess(src.index("issues.extend(check_history_stale(current_base))"),
+                        src.index("dedupe_today(issues"))
 
 
 if __name__ == "__main__":
