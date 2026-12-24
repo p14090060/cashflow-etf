@@ -163,6 +163,46 @@ def _trading_lag(newest, base):
     return sum(1 for d in days if newest < d <= base)
 
 
+HIST_STALE_LAG   = 2     # 歷史價落後幾個交易日才叫。落後 1 日是正常節奏：15:00 輪只有當日官方收盤，
+                         # 歷史價要等當晚夜間輪。2026-12-24 以 59 版 _base.json 回放：2 只命中真的漏抓
+                         # （12-12、12-21、12-23），正常日零誤報。
+HIST_STALE_MIN   = 10    # 至少幾檔同時落後才叫（單檔停牌／暫停交易不算來源停擺）
+HIST_STALE_FALLBACK_DAYS = 4   # 交易日曆抓不到時的日曆天門檻（寧可晚叫，不在假日誤報）
+
+
+def check_history_stale(base) -> list:
+    """_base.json 的歷史價（price_date）是否整批停住。
+
+    5 日漲幅／RSI／均線／訊號都由歷史價計算；它停住時現價仍正常更新，畫面看不出異狀
+    （2026-12-23：209 檔停在 12-21、過熱多標 90 檔，沒有任何提醒）。只通知，不改資料。
+    """
+    if not isinstance(base, dict):
+        return []
+    try:
+        last = datetime.datetime.strptime(str(base.get("twse_price_check_date") or ""), "%Y%m%d").date()
+    except ValueError:
+        print("[HIST-STALE] 沒有最後交易日，本輪無法檢查歷史價是否落後", file=sys.stderr)
+        return []
+    groups = {}
+    for e in base.get("etfs") or []:
+        try:
+            groups.setdefault(datetime.date.fromisoformat(str(e.get("price_date"))), []).append(e.get("code"))
+        except ValueError:
+            continue
+    hit = {}
+    for day, codes in groups.items():
+        lag = _trading_lag(day, last)
+        if (lag >= HIST_STALE_LAG) if lag is not None else ((last - day).days > HIST_STALE_FALLBACK_DAYS):
+            hit[day] = codes
+    n = sum(len(c) for c in hit.values())
+    print(f"[HIST-STALE] 最後交易日 {last}，歷史價落後 {n} 檔（門檻 {HIST_STALE_MIN}）")
+    if n < HIST_STALE_MIN:
+        return []
+    main_day = max(hit, key=lambda d: len(hit[d]))
+    return [f"• {n} 檔歷史價落後（多數停在 {main_day}，最後交易日 {last}），"
+            f"5 日漲幅、RSI、均線與訊號可能不準；現價不受影響，請查夜間輪是否漏抓"]
+
+
 def _non_trading_today(mkt, today=None):
     """今天（台北）是否確定休市：週六日，或 market.json「今天寫的」且標 is_holiday。
     market.json 若是前一天留下的（例如週一 09:00 還是週末那份），不採它的 is_holiday，當交易日處理。"""
@@ -1522,6 +1562,9 @@ def main():
     state["zero_vol_streak"] = vol_streak
     save_json(DAILY_STATE, state)
 
+
+    # ── 歷史價整批落後檢查（看本輪 _base.json，不等 market.json）──
+    issues.extend(check_history_stale(current_base))
 
     # ── 主動式 ETF 持股資料健康檢查 ──
     active_issues = check_active_flow()
