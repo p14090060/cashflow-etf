@@ -220,7 +220,7 @@ function renderRank() {
       </div>
       <div class="rank-sub">
         <div class="rank-freq" style="${noDiv ? '' : 'color:var(--num-accent)'}">${freq}</div>
-        <div class="rank-num" style="color:${y1C}" title="${tr ? totalReturnLabel(tr) : ''}">${ret1y}</div>
+        <div class="rank-num" style="color:${y1C}" title="${tr ? totalReturnLabel(tr) : ''}">${ret1y}${tr && !tr.incl ? '<div class="rank-noinc">未含息</div>' : ''}</div>
         <div class="rank-yld" style="color:${yldClr}">${yldTxt}</div>
         <div class="mini-bars">${miniBars((e.ret_months||[]).slice(-3))}</div>
         ${tagHtml ? `<div class="rank-actions">${tagHtml}</div>` : ''}

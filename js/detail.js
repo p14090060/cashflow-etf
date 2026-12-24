@@ -220,7 +220,7 @@ function _dtYieldRows(e) {
   const yv = typeof yieldView === 'function' ? yieldView(e) : null;
   return _dtRow(yv ? '殖利率（原算法）' : '殖利率', _dtEsc(_dtYld(e)))
     + (yv ? _dtRow('年化配息率（' + yv.label + '）', '<span data-yield-rate>' + _dtEsc(yv.text) + '</span>') : '')
-    + (t => t ? _dtRow(totalReturnLabel(t), '<span data-total-return class="' + (t.v < 0 ? 'dt-dn' : 'dt-up') + '">' + totalReturnPct(t) + '</span>') : '')(totalReturnView(e))
+    + (t => t ? _dtRow(totalReturnLabel(t), '<span data-total-return class="' + (t.v < 0 ? 'dt-dn' : t.v > 0 ? 'dt-up' : '') + '">' + totalReturnPct(t) + '</span>') : '')(totalReturnView(e))
     + (deepDrop(e) ? '<div class="dt-note" data-deep-drop>含息跌幅超過 30%，不列入首頁價格合理區。</div>' : '');
 }
 
@@ -256,7 +256,7 @@ function _dtDivHtml(e) {
 function _dtPerfHtml(e) {
   // 00986D 發行價非 10 元、基準未核實：fetch／mis 已把 ret1y 保留未知，標籤不再寫「以面額 10 元計」
   const r1y = !e.new_listing ? '近一年'
-            : (e.code === '00986D' && e.ret1y == null) ? '上市以來（基準待確認）' : '上市以來（以面額 10 元計）';
+            : (e.code === '00986D' && e.ret1y == null) ? '上市以來（基準待確認）' : '上市以來（以面額 10 元計，未含息）';
   let h = _dtRow('近 5 個交易日', _dtPct(e.ret5d))
         + _dtRow('近約 1 個月（22 個交易日）', _dtPct(e.ret1m))
         + _dtRow(r1y, _dtPct(e.ret1y));

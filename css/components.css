@@ -63,6 +63,7 @@
   }
   .hr-tr, .yr-tr { font-size:14px; color:var(--dim); }
   .hr-tr { display:block; }
+  .rank-noinc { font-size:12px; font-weight:400; color:var(--dim); }
   .yr-tr { padding:4px 0 0 36px; }
   /* 歷史不足（新上市／更新中）：中性灰框、透明底，尺寸同其他狀態標籤；不借用五態／債券色 */
   .sig-new {

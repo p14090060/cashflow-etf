@@ -48,6 +48,19 @@ class RiskView(unittest.TestCase):
         self.assertIsNone(none["t"])
         self.assertIsNone(bad["s"])
 
+    def test_rank_cell_shows_not_included_visibly(self):
+        src = (ROOT / "js/rank.js").read_text(encoding="utf-8")
+        self.assertRegex(src, r"!tr\.incl \? '<div class=\"rank-noinc\">未含息</div>'")
+
+    def test_render_survives_missing_risk_js(self):
+        src = (ROOT / "js/render.js").read_text(encoding="utf-8")
+        i = src.index("if (typeof sigView !== 'function')")
+        block = src[i:src.index("\n}\n", i) + 3]
+        js = "global.window=global;const HOME_SIG_LABEL={cheap:'便宜'};" + block + \
+             "console.log(JSON.stringify([totalReturnView({}),deepDrop({}),sigView({signal:'cheap'}),sigView({signal:null})]))"
+        r = subprocess.run(["node", "-e", js], capture_output=True, text=True, encoding="utf-8", check=True)
+        self.assertEqual(json.loads(r.stdout), [None, False, {"label": "便宜", "cls": "sig-cheap"}, None])
+
 
 if __name__ == "__main__":
     unittest.main()

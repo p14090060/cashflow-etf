@@ -59,6 +59,12 @@ document.getElementById('calList').addEventListener('click', function (ev) {
 // ── 首頁（入口大廳，PHASE5_PLAN §2）──
 // 價格狀態文字：fair 為「合理」（不是「合理✓」）
 const HOME_SIG_LABEL = { cheap:'便宜', fair:'合理', hot:'過熱', dear:'偏貴', bond:'債券型' };
+// 部署後短暫的新舊檔錯配（舊 HTML 沒載入 risk.js）：退回原標籤、不顯示含息報酬，不讓整頁載入失敗
+if (typeof sigView !== 'function') {
+  window.totalReturnView = () => null;
+  window.deepDrop = () => false;
+  window.sigView = e => e && HOME_SIG_LABEL[e.signal] ? { label: HOME_SIG_LABEL[e.signal], cls: 'sig-' + e.signal } : null;
+}
 const PZ_SHOW = 10;
 let _pzList = [];          // 價格合理區全部符合者（已排序）
 let _pzExpanded = false;   // 「查看全部」展開狀態：只在記憶體，30 秒輪詢重繪時保留
