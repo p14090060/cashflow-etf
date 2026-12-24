@@ -9,9 +9,6 @@ let _dtSkeleton = false;     // 骨架只在一次開啟中建一次，股數輸
 let _dtLayerId = null;       // 面板目前代表的 Router detail 層 id（CP4 fix：[detail, flow, detail] 共用同一個面板）
 
 const _DT_TABS = [['overview', '總覽'], ['dividend', '配息'], ['perf', '績效'], ['holdings', '成分']];
-const _DT_SIG = { cheap: '便宜', fair: '合理',   // V3（CP8）：全站統一「合理」（Detail、我的 ETF 共用）
-                  hot: '過熱', dear: '偏貴', bond: '債券型' };
-const _DT_SIG_CLS = { cheap: 'sig-cheap', fair: 'sig-fair', hot: 'sig-hot', dear: 'sig-dear', bond: 'sig-bond' };
 
 // ── 小工具 ───────────────────────────────────────────────
 function _dtEsc(s) {
@@ -201,7 +198,7 @@ function _dvView(e, c) {
 function _dtHeadHtml(e) {
   const sig = unitPending(e) ? '<span class="' + UNIT_PENDING_CLS + '">' + UNIT_PENDING_LABEL + '</span>'
     : historyLabel(e) ? '<span class="' + HIST_LABEL_CLS + '">' + historyLabel(e) + '</span>'
-    : '<span class="' + (_DT_SIG_CLS[e.signal] || 'sig-dear') + '">' + (_DT_SIG[e.signal] || '偏貴') + '</span>';
+    : (s => '<span class="' + s.cls + '">' + s.label + '</span>')(sigView(e) || { label: '偏貴', cls: 'sig-dear' });
   return '<div class="dt-headrow"><span class="dt-px">' + _dtNum(e.price, 2) + '</span>' + sig + '</div>';
 }
 
@@ -222,7 +219,9 @@ function _dtOverviewHtml(e) {
 function _dtYieldRows(e) {
   const yv = typeof yieldView === 'function' ? yieldView(e) : null;
   return _dtRow(yv ? '殖利率（原算法）' : '殖利率', _dtEsc(_dtYld(e)))
-    + (yv ? _dtRow('年化配息率（' + yv.label + '）', '<span data-yield-rate>' + _dtEsc(yv.text) + '</span>') : '');
+    + (yv ? _dtRow('年化配息率（' + yv.label + '）', '<span data-yield-rate>' + _dtEsc(yv.text) + '</span>') : '')
+    + (t => t ? _dtRow(totalReturnLabel(t), '<span data-total-return class="' + (t.v < 0 ? 'dt-dn' : t.v > 0 ? 'dt-up' : '') + '">' + totalReturnPct(t) + '</span>') : '')(totalReturnView(e))
+    + (deepDrop(e) ? '<div class="dt-note" data-deep-drop>含息跌幅超過 30%，不列入首頁價格合理區。</div>' : '');
 }
 
 function _dtDivHtml(e) {
@@ -257,7 +256,7 @@ function _dtDivHtml(e) {
 function _dtPerfHtml(e) {
   // 00986D 發行價非 10 元、基準未核實：fetch／mis 已把 ret1y 保留未知，標籤不再寫「以面額 10 元計」
   const r1y = !e.new_listing ? '近一年'
-            : (e.code === '00986D' && e.ret1y == null) ? '上市以來（基準待確認）' : '上市以來（以面額 10 元計）';
+            : (e.code === '00986D' && e.ret1y == null) ? '上市以來（基準待確認）' : '上市以來（以面額 10 元計，未含息）';
   let h = _dtRow('近 5 個交易日', _dtPct(e.ret5d))
         + _dtRow('近約 1 個月（22 個交易日）', _dtPct(e.ret1m))
         + _dtRow(r1y, _dtPct(e.ret1y));

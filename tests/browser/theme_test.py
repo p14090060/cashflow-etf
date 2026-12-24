@@ -131,9 +131,9 @@ for mode in ('dark', 'light'):
     mb = ev("(()=>{const d=document.createElement('div'); d.innerHTML=miniBars([1.5,0,-2,null]); document.body.appendChild(d); const r=[...d.querySelectorAll('.mb')].map(m=>__fam(getComputedStyle(m.querySelector('.mb-bar')).backgroundColor)); d.remove(); return r})()")
     check('TH-4 [%s] miniBars：漲紅、0 中性、跌綠、缺值非紅綠' % mode, mb == ['red', 'neutral', 'green', 'neutral'] or (mb[:3] == ['red', 'neutral', 'green'] and mb[3] in ('neutral', 'none')), mb)
     ev("switchPage('rank'); true"); wait_ms(300)
-    rk = ev("""(()=>{const out={up:[],dn:[],zero:[]}; _rankSorted.forEach(e=>{const row=document.querySelector('#rankRows .rank-row[data-code="'+e.code+'"] .rank-num'); if(!row||e.ret1y==null) return;
-      const f=__fam(getComputedStyle(row).color); (e.ret1y>0?out.up:e.ret1y<0?out.dn:out.zero).push(f)}); return {up:[...new Set(out.up)], dn:[...new Set(out.dn)], zero:[...new Set(out.zero)]}})()""")
-    check('TH-4 [%s] 排行近一年報酬：正值全紅、負值全綠（反向守衛）' % mode, rk['up'] in (['red'], []) and rk['dn'] in (['green'], []) and (rk['up'] or rk['dn']), rk)
+    rk = ev("""(()=>{const out={up:[],dn:[],zero:[]}; _rankSorted.forEach(e=>{const row=document.querySelector('#rankRows .rank-row[data-code="'+e.code+'"] .rank-num'); const t=totalReturnView(e); if(!row||!t) return;
+      const f=__fam(getComputedStyle(row).color); (t.v>0?out.up:t.v<0?out.dn:out.zero).push(f)}); return {up:[...new Set(out.up)], dn:[...new Set(out.dn)], zero:[...new Set(out.zero)]}})()""")
+    check('TH-4 [%s] 排行含息報酬：正值全紅、負值全綠（反向守衛）' % mode, rk['up'] in (['red'], []) and rk['dn'] in (['green'], []) and (rk['up'] or rk['dn']), rk)
     ev("localStorage.setItem('etfRadar.watch.v1', JSON.stringify({v:1,codes:[ETFS[0].code]})); WatchStore._reload(); Watch.render(); Router.toBase({base:'watch'}); true"); wait_ms(300)
     def chg(pt, pct):
         ev("ETFS[0].change_pt=%s; ETFS[0].change_pct=%s; Watch.refresh(); true" % (json.dumps(pt), json.dumps(pct)))
@@ -282,7 +282,7 @@ for mode in ('dark', 'light'):
     check('TH-10 [%s] Header YouTube 橫向 Logo：紅 Play Mark＋wordmark（dark 白／light 近黑）、非紅底按鈕、高 ≥ 44' % mode,
           yt['word'] == 'YouTube' and yt['play'] == '#FF0000' and yt['wc'] == want_word and yt['bg'] in ('rgba(0, 0, 0, 0)', 'transparent') and yt['h'] >= 44, yt)
     ev("switchPage('rank'); true"); wait_ms(400)
-    rk = ev("""(()=>{const o={}; _rankSorted.forEach(e=>{const el=document.querySelector('#rankRows .rank-row[data-code="'+e.code+'"] .rank-sig'); if(el && !o[e.signal]) o[e.signal]=getComputedStyle(el).color;}); return o})()""")
+    rk = ev("""(()=>{const o={}; _rankSorted.forEach(e=>{const el=document.querySelector('#rankRows .rank-row[data-code="'+e.code+'"] .rank-sig'); if(el && !deepDrop(e) && !o[e.signal]) o[e.signal]=getComputedStyle(el).color;}); return o})()""")
     check('TH-10 [%s] 排行狀態字＝與首頁同一組色' % mode, all(rk[k] == WANT[k] for k in rk if k in WANT) and len(rk) >= 3, rk)
 ev("localStorage.removeItem('%s'); localStorage.removeItem('etfRadar.watch.v1'); true" % THEME_KEY)
 media('dark')

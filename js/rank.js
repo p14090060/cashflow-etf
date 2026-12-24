@@ -158,8 +158,7 @@ function _rankStateLine(st) {
 }
 
 function renderRank() {
-  const SIG_LABEL = { cheap:'便宜', fair:'合理', hot:'過熱', dear:'偏貴', bond:'債券型' };
-  const SIG_CLS   = { cheap:'sig-cheap', fair:'sig-fair', hot:'sig-hot', dear:'sig-dear', bond:'sig-bond' };   // PO Visual Polish 2：與首頁 TOP10 同一組方框標籤
+  const sigOf = e => sigView(e) || { label: '--', cls: '' };   // 全站同一組方框標籤（js/risk.js）
   const fmtRet = v => (v == null) ? '--' : (v > 0 ? '+' : '') + v.toFixed(1) + '%';
   const retClr = v => (v == null || v === 0) ? 'var(--dim)' : v > 0 ? 'var(--vivid-up)' : 'var(--vivid-dn)';   // CP7：與漲跌柱同一組鮮明紅綠   // 台股：漲紅跌綠、0 中性（D1）
 
@@ -193,8 +192,9 @@ function renderRank() {
     const yldClr = (e.yld > 0 && !noDiv)
                    ? 'var(--num-accent)'   // CP7 Visual Gate（PO）：殖利率數字 dark 黃／light 橘（不分已核實與否，~ 前綴仍標示未核實）
                    : 'var(--dim)';
-    const ret1y = fmtRet(e.ret1y);
-    const y1C   = retClr(e.ret1y);
+    const tr    = totalReturnView(e);   // 含息（未滿一年加回已配息）
+    const ret1y = fmtRet(tr && tr.v);
+    const y1C   = retClr(tr && tr.v);
     const _tag  = getEtfTag(e.code, e.name);
     const tagHtml = _tag ? `<div class="rank-tag" style="color:${_tag.color};border-color:${_tag.border};background:${_tag.bg}">${_tag.label}</div>` : '';
     // CP6c（PHASE5_PLAN §3.5）：整列 → Detail（覆蓋整列的 .rank-hit 按鈕）；列內「持股異動 ›」→ Active Flow（獨立按鈕，兩者是兄弟、不巢狀）。
@@ -216,11 +216,11 @@ function renderRank() {
           <div class="rank-name">${e.name}</div>
         </div>
         <div class="rank-price">${e.price}</div>
-        <div class="rank-sig ${unitPending(e) ? UNIT_PENDING_CLS : historyLabel(e) ? HIST_LABEL_CLS : (SIG_CLS[e.signal] || '')}">${unitPending(e) ? UNIT_PENDING_LABEL : (historyLabel(e) || SIG_LABEL[e.signal] || '--')}</div>
+        <div class="rank-sig ${unitPending(e) ? UNIT_PENDING_CLS : historyLabel(e) ? HIST_LABEL_CLS : sigOf(e).cls}">${unitPending(e) ? UNIT_PENDING_LABEL : (historyLabel(e) || sigOf(e).label)}</div>
       </div>
       <div class="rank-sub">
         <div class="rank-freq" style="${noDiv ? '' : 'color:var(--num-accent)'}">${freq}</div>
-        <div class="rank-num" style="color:${y1C}">${ret1y}</div>
+        <div class="rank-num" style="color:${y1C}" title="${tr ? totalReturnLabel(tr) : ''}">${ret1y}${tr && !tr.incl ? '<div class="rank-noinc">未含息</div>' : ''}</div>
         <div class="rank-yld" style="color:${yldClr}">${yldTxt}</div>
         <div class="mini-bars">${miniBars((e.ret_months||[]).slice(-3))}</div>
         ${tagHtml ? `<div class="rank-actions">${tagHtml}</div>` : ''}
