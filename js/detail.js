@@ -221,7 +221,7 @@ function _dtYieldRows(e) {
   return _dtRow(yv ? '殖利率（原算法）' : '殖利率', _dtEsc(_dtYld(e)))
     + (yv ? _dtRow('年化配息率（' + yv.label + '）', '<span data-yield-rate>' + _dtEsc(yv.text) + '</span>') : '')
     + (t => t ? _dtRow(totalReturnLabel(t), '<span data-total-return class="' + (t.v < 0 ? 'dt-dn' : 'dt-up') + '">' + totalReturnPct(t) + '</span>') : '')(totalReturnView(e))
-    + (deepDrop(e) ? '<div class="dt-note" data-deep-drop>含息跌幅超過 30%，標示「留意風險」，不列入首頁價格合理區。</div>' : '');
+    + (deepDrop(e) ? '<div class="dt-note" data-deep-drop>含息跌幅超過 30%，不列入首頁價格合理區。</div>' : '');
 }
 
 function _dtDivHtml(e) {

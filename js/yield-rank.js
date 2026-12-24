@@ -129,7 +129,7 @@ function renderYieldRank() {
         <div class="yr-vol">${volTxt}</div>
         <div class="yr-basis-cell"><span class="yr-label ${v.est ? 'estimate' : 'trailing'}">${v.label}</span></div>
       </div>
-      ${(t => t ? `<div class="yr-tr">${totalReturnLabel(t)} <b class="${t.v < 0 ? 'dt-dn' : 'dt-up'}">${totalReturnPct(t)}</b></div>` : '')(totalReturnView(e))}
+      ${(t => t ? `<div class="yr-tr">${totalReturnLabel(t)} ${totalReturnPct(t)}</div>` : '')(totalReturnView(e))}
     </div>`;
   }).join('');
   _applyYieldFind(false);

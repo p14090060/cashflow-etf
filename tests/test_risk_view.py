@@ -1,4 +1,4 @@
-"""js/risk.js：含息報酬與「留意風險」（PO 2026-12-23）。以 node 直接跑正式檔案。"""
+"""js/risk.js：含息報酬與「跌幅較大」（PO 2026-12-23）。以 node 直接跑正式檔案。"""
 import json, shutil, subprocess, unittest
 from pathlib import Path
 
@@ -23,7 +23,7 @@ class RiskView(unittest.TestCase):
         ev = [{"amount": "0.4", "future": False}, {"amount": "0.28", "future": False}, {"amount": "9", "future": True}]
         r, = run({"signal": "cheap", "new_listing": True, "ret1y": -41.4, "yv": ev})
         self.assertEqual(r["t"], {"v": -34.6, "span": "上市以來", "incl": True})
-        self.assertEqual(r["s"]["label"], "留意風險")
+        self.assertEqual(r["s"]["label"], "跌幅較大")
 
     def test_dividends_can_lift_above_threshold(self):
         r, = run({"signal": "cheap", "new_listing": True, "ret1y": -31, "yv": [{"amount": "0.2", "future": False}]})

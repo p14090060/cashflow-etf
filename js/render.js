@@ -337,7 +337,7 @@ function renderAll(etfs, cal, updatedAt, market, isClosed, isHoliday, meta) {
         <span class="hr-sub">
           <span class="hr-px" style="color:var(--warn)">參考價格 ${(+e.price).toFixed(2)}</span>
           ${(y => `<span class="hr-ylbl" style="color:var(--dim)">${y === '待配息評價' ? ' · ' : ' · 年殖利率 '}</span><span style="color:var(--fair);white-space:nowrap">${_homeEsc(y)}</span>`)(rankYldText(e))}
-          ${(t => t ? `<span class="hr-tr">${totalReturnLabel(t)} <b class="${t.v < 0 ? 'dt-dn' : 'dt-up'}">${totalReturnPct(t)}</b></span>` : '')(totalReturnView(e))}
+          ${(t => t ? `<span class="hr-tr">${totalReturnLabel(t)} ${totalReturnPct(t)}</span>` : '')(totalReturnView(e))}
         </span>
       </span>
       ${unitPending(e) ? `<span class="${UNIT_PENDING_CLS}">${UNIT_PENDING_LABEL}</span>` : historyLabel(e) ? `<span class="${HIST_LABEL_CLS}">${historyLabel(e)}</span>` : `<span class="${sigOf(e).cls}">${sigOf(e).label}</span>`}

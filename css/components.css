@@ -55,10 +55,10 @@
     border:1px solid var(--sig-bond); border-radius:6px;
     padding:3px 10px; font-size:16px; font-weight:700; white-space:nowrap;
   }
-  /* 留意風險（含息跌深，js/risk.js）：獨立粉色，不借用五態 */
+  /* 跌幅較大（含息跌深，js/risk.js）：中性灰，只描述狀態、不示警 */
   .sig-risk {
-    background:var(--sig-backing); color:var(--sig-risk);
-    border:1px solid var(--sig-risk); border-radius:6px;
+    background:var(--sig-backing); color:var(--sig-new);
+    border:1px solid var(--sig-new); border-radius:6px;
     padding:3px 10px; font-size:16px; font-weight:700; white-space:nowrap;
   }
   .hr-tr, .yr-tr { font-size:14px; color:var(--dim); }

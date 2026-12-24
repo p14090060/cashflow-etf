@@ -75,7 +75,6 @@
     --sig-fair:  #F0B840;   /* 合理 */
     --sig-cheap: #00e5a0;   /* 便宜 */
     --sig-bond:  #58a6ff;   /* 債券 */
-    --sig-risk:  #f472b6;   /* 留意風險（含息跌深） */
     --sig-new:   #9CA3AF;   /* 歷史不足（新上市／更新中）：中性灰，不借用五態色（不是買賣判斷） */
     --sig-backing: transparent; /* CP7 Visual Gate（PO）：Light＋Dark 狀態標籤都取消底襯，直接透出 card／row／panel 的 surface（對比 Known Blocker 見 AI_HANDOFF） */
     /* CP7 Visual Gate（PO：DO NOT OXIDIZE）：鮮明台股紅綠——排行報酬率／漲跌柱、Active Flow 加減碼與 treemap 共用同一組 */
@@ -144,7 +143,6 @@
     --num-accent: #D97706;   /* light 橘（PO 指定琥珀 #D97706） */
     --nhi-exempt: #EA580C;   /* 二代健保「完全不扣」：light 深橘 */
     --cheap-light: #059669;  /* light「便宜」綠（首頁與排行共用；PO reference 未入 repo，沿用核准 palette 便宜填色） */
-    --sig-risk:  #be185d;    /* 留意風險 */
     --sig-cheap: #059669;    /* CP7 Visual Gate（PO）：只有 Light 的「便宜」改綠（文字＋框、透明底）；Dark 維持 #00e5a0 */
     color-scheme: light;
   }
