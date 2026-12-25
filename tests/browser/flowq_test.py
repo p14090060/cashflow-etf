@@ -105,7 +105,7 @@ check('FQ-3 排序依 _matchEtf 分數由高到低（%s）' % mix, sc == sorted(
 def snap():
     return ev("""({sel:_flowSel, active:(document.querySelector('#flowChips .flow-chip.active')||{}).dataset.code, name:document.getElementById('flowSelName').textContent,
       buy:document.getElementById('flowBuy').textContent, sell:document.getElementById('flowSell').textContent, cells:document.querySelectorAll('#treemap .tm-cell').length,
-      tip:document.getElementById('flowTip').textContent, chipVis:(()=>{const b=document.getElementById('flowChips'), a=b.querySelector('.flow-chip.active'); if(!a) return false; const br=b.getBoundingClientRect(), ar=a.getBoundingClientRect(); return ar.left>=br.left-1 && ar.right<=br.right+1})()})""")
+      meta:document.getElementById('flowMeta').textContent, span:document.getElementById('flowSpan').textContent, tip:document.getElementById('flowTip').textContent, chipVis:(()=>{const b=document.getElementById('flowChips'), a=b.querySelector('.flow-chip.active'); if(!a) return false; const br=b.getBoundingClientRect(), ar=a.getBoundingClientRect(); return ar.left>=br.left-1 && ar.right<=br.right+1})()})""")
 # 對照組：點 chip 選 B
 ev("document.querySelector('#flowChips .flow-chip[data-code=\"%s\"]').click(); true" % B); wait_ms(300)
 ref = snap()

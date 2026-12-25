@@ -41,8 +41,8 @@
 </script>
 <title>ETF 存股雷達 v2</title>
 <link rel="stylesheet" href="css/base.css?v=20261215nhi2">
-<link rel="stylesheet" href="css/components.css?v=20261224dd2">
-<link rel="stylesheet" href="css/pages.css?v=20261203rk1">
+<link rel="stylesheet" href="css/components.css?v=20261225fs1">
+<link rel="stylesheet" href="css/pages.css?v=20261225fs1">
 <link rel="stylesheet" href="css/category.css?v=20261216nhic">
 <link rel="stylesheet" href="css/watch.css?v=20261008a">
 </head>
@@ -199,10 +199,11 @@
         <div class="flow-sel-name" id="flowSelName"></div>
         <div class="flow-meta" id="flowMeta">載入中…</div>
       </div>
+      <div class="flow-span" id="flowSpan" hidden></div>
   
       <div class="flow-totals">
-        <div class="flow-tot ft-buy"><span>加碼</span><b class="buy"  id="flowBuy">–</b></div>
-        <div class="flow-tot ft-sell"><span>減碼</span><b class="sell" id="flowSell">–</b></div>
+        <div class="flow-tot ft-buy"><span id="flowBuyLb">加碼</span><b class="buy"  id="flowBuy">–</b></div>
+        <div class="flow-tot ft-sell"><span id="flowSellLb">減碼</span><b class="sell" id="flowSell">–</b></div>
       </div>
   
       <div id="treemap" class="treemap"></div>
@@ -517,7 +518,7 @@
 <!-- 順序即相依順序，不可調動；一律傳統 script，不要 type="module" -->
 <script src="js/state.js?v=20261006a"></script>
 <script src="js/nav.js?v=20261215nhi1"></script>
-<script src="js/flow.js?v=20261205np1"></script>
+<script src="js/flow.js?v=20261225fs1"></script>
 <script src="js/archived-check.js?v=20261005x"></script>
 <script src="js/format.js?v=20261128dr2"></script>
 <script src="js/trading-calendar.js?v=20261215ut2"></script>
@@ -530,7 +531,7 @@
 <script src="js/watch-store.js?v=20261005x"></script>
 <script src="js/category-rules.js?v=20261005x"></script>
 <script src="js/category.js?v=20261007d"></script>
-<script src="js/detail.js?v=20261224dd2"></script>
+<script src="js/detail.js?v=20261225fs1"></script>
 <script src="js/watch.js?v=20261224dd2"></script>
 <script src="js/router.js?v=20261215nhi1"></script>
 <script src="js/boot.js?v=20261027rf1"></script>

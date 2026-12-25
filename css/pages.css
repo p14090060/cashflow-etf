@@ -213,7 +213,8 @@
   .flow-chip.active { background:rgba(var(--rgb-link),.18); border:2px solid var(--link); color:var(--bright); }
   .flow-sel      { padding:0 14px 6px; }
   .flow-sel-name { font-size:17px; font-weight:700; color:var(--bright); line-height:1.4; }
-  .flow-sel .flow-meta { margin-top:2px; }
+  .flow-sel .flow-meta { margin-top:2px; color:var(--bright); }   /* 資料日＋本期狀態：首屏要看得到 */
+  .flow-span     { padding:0 14px; font-size:14px; color:var(--dim); line-height:1.4; }   /* 比較區間：緊貼加減碼上方 */
 
   /* Source-aware Flow 層（§3.4.2）：與 Detail 面板同位置的覆蓋層；疊放順序依 stack（.over-detail） */
   .flow-layer { position:fixed; left:50%; transform:translateX(-50%);

@@ -282,54 +282,45 @@ function _dtPerfHtml(e) {
 function _dtHoldingsHtml(fe) {
   const flow = fe.flow || [];
   const np = _npRows(fe);
-  const hasPrev = !!(flow.length || np.length);
   const notes = [];
-  // 與 flow.js 持股異動頁同一套判斷（D1／D2）：fetched:false 只講得到證實的事；
-  // flow_to 晚於 data_date 時不能說「無異動」；其餘條件互斥，避免同一檔疊出互相矛盾的兩則
-  const toAhead = !!(fe.flow_to && fe.data_date && fe.flow_to > fe.data_date);
-  if (fe.fetched === false) {
-    notes.push('本次自動抓取未取得新資料，以下沿用先前保存的資料（資料日 ' + (fe.data_date || '-') + '）');
-  }
-  if (toAhead) {
+  // 資料日＋本期狀態、比較區間、「上次」與持股異動頁共用 flow.js 的 flowStatus；
+  // 舊快取的 flow.js 沒有它時只列資料日，不推論狀態，也不讓 Detail 整頁掛掉
+  const st = typeof flowStatus === 'function' ? flowStatus(fe, _flowData && _flowData.updated)
+    : { kind: 'unknown', old: false, span: '', line: '持股資料 ' + (fe.data_date || '日期不明') };
+  if (fe.flow_to && fe.data_date && fe.flow_to > fe.data_date) {
     notes.push('投信公告的資料日（' + fe.data_date + '）早於異動比較區間（'
                + fe.flow_from + ' → ' + fe.flow_to + '），兩者日期不一致，以下依原始資料呈現');
-  } else if (fe.fetched === false) {
-    // 已在上面說明，不再疊加 PCF 狀態推論
-  } else if (fe.flow_to && fe.data_date && fe.flow_to !== fe.data_date) {
-    notes.push('最新 PCF（資料日 ' + fe.data_date + '）持股無異動，以下為最近一次有持股異動的紀錄');
-  } else if (fe.reason === 'not_updated' && fe.advanced === false) {
-    notes.push((fe.data_date || '') + ' 之後尚未有新的 PCF');
   }
   if (fe.scale_pct != null) {
-    notes.push('本期持股同步變動 ' + (fe.scale_pct > 0 ? '+' : '') + fe.scale_pct
+    notes.push((st.kind === 'changed' ? '本期' : '這次比較') + '持股同步變動 ' + (fe.scale_pct > 0 ? '+' : '') + fe.scale_pct
               + '%，屬基金規模增減（申購／贖回），非經理人選股');
   }
 
-  let state;
-  if (fe.reason === 'no_basis') {
-    state = '尚無前一份持股可比對';
+  let state = '';
+  if (st.kind === 'baseline' || st.kind === 'na') {
+    state = '';                                  // 最上方已說明尚無法比較／不適用
   } else if (!flow.length) {
     // flow.js 舊快取沒有 _npAllForeign 時一律走中性說法，不宣稱海外
     const npForeign = typeof _npAllForeign === 'function' && _npAllForeign(np);
-    state = np.length ? (npForeign ? '本次異動皆為海外持股，無台股報價換算金額'
-                                   : '本次異動皆查不到收盤價，無法換算金額')
-                      : '最新 PCF（資料日 ' + (fe.data_date || '--') + '）持股與前一份相同';
+    state = np.length ? (npForeign ? '這次比較的異動皆為海外持股，無台股報價換算金額'
+                                   : '這次比較的異動皆查不到收盤價，無法換算金額')
+                      : '目前沒有可顯示的調整紀錄';
   } else {
     const up = flow.filter(x => x.amount > 0).length;
     state = '持股異動紀錄：' + flow.length + ' 檔台股（加碼 ' + up + ' 檔、減碼 ' + (flow.length - up) + ' 檔）';
   }
 
   const hasAmt = !!(fe.buy || fe.sell);
-  let h = _dtRow('投信', _dtEsc(fe.issuer || '--'))
-        + _dtRow('資料日', _dtEsc(fe.data_date || '--'))
-        // _flowYmd 在 flow.js；舊快取的 flow.js 沒有它時退回原值，不讓 Detail 整頁掛掉
-        + (fe.price_date ? _dtRow('金額換算日', _dtEsc(typeof _flowYmd === 'function' ? _flowYmd(fe.price_date) : fe.price_date)) : '')
-        + _dtRow('加碼／減碼', hasAmt
+  let h = '<div class="dt-flow-st">' + _dtEsc(st.line) + '</div>'
+        + _dtRow('投信', _dtEsc(fe.issuer || '--'))
+        + (st.span ? _dtRow('比較區間', _dtEsc(st.span.replace(/^比較區間 ?/, ''))) : '')
+        + _dtRow((st.old ? '上次' : '') + '加碼／減碼', hasAmt
             ? '<span class="dt-up">加碼 +' + _oku(fe.buy || 0) + '</span>　<span class="dt-dn">減碼 -' + _oku(fe.sell || 0) + '</span>'
             : '—')
-        + (fe.last_change_date ? _dtRow('最近持股異動日', _dtEsc(fe.last_change_date)) : '')
+        // _flowYmd 在 flow.js；舊快取的 flow.js 沒有它時退回原值，不讓 Detail 整頁掛掉
+        + (fe.price_date ? _dtRow('金額換算日', _dtEsc(typeof _flowYmd === 'function' ? _flowYmd(fe.price_date) : fe.price_date)) : '')
         + _dtRow('持股檔數', _dtEsc(fe.holdings != null ? fe.holdings : '--'));
-  h += '<div class="dt-note"><b>' + _dtEsc(state) + '</b></div>';
+  if (state) h += '<div class="dt-note"><b>' + _dtEsc(state) + '</b></div>';
   notes.forEach(n => { h += '<div class="dt-note">⚠ ' + _dtEsc(n) + '</div>'; });
   if (hasAmt) h += '<div class="dt-note">金額為兩份 PCF 快照相減的推估值，不等同基金實際成交。</div>';
   if (np.length) h += '<div class="dt-note">另有 ' + np.length + ' 檔'

@@ -88,6 +88,61 @@ const _oku = v => (Math.abs(v) / 1e8).toFixed(1) + '億';
 // price_date 原始值是 YYYYMMDD（20261008），畫面上和 data_date 一樣用 YYYY-MM-DD；其他格式原樣顯示
 const _flowYmd = s => /^\d{8}$/.test(String(s)) ? String(s).replace(/^(\d{4})(\d{2})(\d{2})$/, '$1-$2-$3') : String(s);
 
+// ── 資料日＋本期狀態、比較區間（持股異動頁與 Detail 共用同一套判斷）──
+// 狀態只講欄位證實得了的事，順序不可對調：
+//   沒取得新資料優先於一切（手上那份有沒有異動，不代表最新一份）；尚無基準、日期矛盾、欄位不明都不說「無異動」。
+// 「上次」是另一件事：只看異動日是否早於資料日。
+const _flowDay = v => {
+  if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return null;
+  const t = Date.parse(v + 'T00:00:00Z');
+  return !isNaN(t) && new Date(t).toISOString().slice(0, 10) === v ? v : null;
+};
+const _flowMd = (d, withYear) => (withYear ? d : d.slice(5)).replace(/-/g, '/');
+function flowStatus(e, updated) {
+  // 期貨／債券部位（00986D）：股票資料日是舊歷史，不能拿來當狀態；只列官方部位的日期
+  const ne = e.non_equity_changes || e.non_equity_status;
+  if (ne || e.reason === 'not_applicable') {
+    const nd = _flowDay(ne && (ne.to || ne.as_of));
+    return { kind: 'na', old: false, span: '', line: '官方資料' + (nd
+        ? ' ' + _flowMd(nd, typeof updated === 'string' && updated.slice(0, 4) !== nd.slice(0, 4)) : '日不明')
+      + '・' + (e.fetched === true ? '' : '本次未取得新資料，') + '不適用股票持股異動' };
+  }
+  const dd = _flowDay(e.data_date), from = _flowDay(e.flow_from), to = _flowDay(e.flow_to), seen = _flowDay(e.first_seen);
+  const has = !!((e.flow && e.flow.length) || _npRows(e).length);
+  const old = !!(has && dd && to && to < dd);
+  let kind, text;
+  if (e.fetched === false)                                { kind = 'missing';   text = '本次未取得新資料'; }
+  else if (e.fetched !== true || !dd || e.anomaly)        { kind = 'unknown';   text = '本期狀態待確認'; }
+  else if (e.reason === 'no_basis')                       { kind = 'baseline';  text = '首次比對基準，尚無法比較'; }
+  else if (!['ok', 'not_updated'].includes(e.reason))     { kind = 'unknown';   text = '本期狀態待確認'; }
+  else if (has && !to || to && to > dd)                   { kind = 'unknown';   text = '日期不一致，本期狀態待確認'; }
+  else if (has && to === dd)                              { kind = 'changed';   text = '本期有異動'; }
+  // 剛建立基準的 ETF，同一份資料下一輪會變成 not_updated：從來沒比較過，不能說無異動（00419A／00421A 發生過）
+  else if (!to && e.advanced !== true && !(seen && dd > seen)) { kind = 'baseline'; text = '首次比對基準，尚無法比較'; }
+  else if (to === dd)                                     { kind = 'unknown';   text = '本期狀態待確認'; }
+  else                                                    { kind = 'unchanged'; text = '已更新，本期無異動'; }
+  // 年份：資料日與檔案更新日跨年、或比較區間與資料日不同年 → 顯示年份
+  const upY = typeof updated === 'string' && /^\d{4}-/.test(updated) ? updated.slice(0, 4) : null;
+  const ddY = !!(dd && upY && dd.slice(0, 4) !== upY);
+  let span = '';
+  if (has) {
+    if (from && to && from < to) {
+      const y = new Set([from, to, dd || to, upY ? upY + '-' : to].map(d => d.slice(0, 4))).size > 1;
+      span = '比較區間 ' + _flowMd(from, y) + '→' + _flowMd(to, y);
+    } else span = '比較區間日期不明';
+  }
+  return { kind: kind, old: old, span: span, line: (dd ? '持股資料 ' + _flowMd(dd, ddY) : '持股資料日不明') + '・' + text };
+}
+// 首屏三處一起寫，避免切換 ETF 時殘留上一檔的區間或「上次」標籤
+function _flowHead(line, span, old) {
+  document.getElementById('flowMeta').textContent = line;
+  const sp = document.getElementById('flowSpan');
+  sp.textContent = span || '';
+  sp.hidden = !span;
+  document.getElementById('flowBuyLb').textContent  = old ? '上次加碼' : '加碼';
+  document.getElementById('flowSellLb').textContent = old ? '上次減碼' : '減碼';
+}
+
 // 取前 keep 檔，其餘併成「其他 N 檔」
 function _trim(list, keep) {
   if (list.length <= keep) return list.slice();
@@ -375,7 +430,7 @@ function _flowNonEquity(code, e, updated) {
 
 // 有效非股票狀態：不畫舊股票 treemap／買賣合計／持股數，只講官方資料日與不適用股票 Flow
 function _flowRenderNonEquity(box, e, s) {
-  document.getElementById('flowMeta').textContent = '官方持股為期貨、債券與基金部位';
+  _flowHead('官方持股為期貨、債券與基金部位');
   document.getElementById('flowBuy').textContent = '—';
   document.getElementById('flowSell').textContent = '—';
   document.getElementById('flowCover').textContent =
@@ -427,7 +482,7 @@ function _flowNeChanges(code, e, updated) {
 // 三區條列：前後官方資料日、代碼／名稱、前值→後值、差額與單位。只講部位增減，不稱買賣、不算金額
 function _flowRenderNeChanges(box, e, c) {
   const esc = _flowQEsc, n = v => v.toLocaleString();
-  document.getElementById('flowMeta').textContent = c.funds === null ? '官方期貨與債券部位；基金單位未提供或缺比較基準' : '官方持股為期貨、債券與基金部位';
+  _flowHead(c.funds === null ? '官方期貨與債券部位；基金單位未提供或缺比較基準' : '官方持股為期貨、債券與基金部位');
   document.getElementById('flowBuy').textContent = '—';
   document.getElementById('flowSell').textContent = '—';
   document.getElementById('flowCover').textContent = '資料來源：' + e.issuer + '投信官網持股檔　官方資料日 '
@@ -471,7 +526,7 @@ function renderFlow(code) {
   if (!box) return;
   const draw = () => {
     const d = _flowData;
-    if (!d) { _tmEmpty(box, '持股異動資料載入失敗'); return; }
+    if (!d) { _flowHead('持股資料載入失敗'); _tmEmpty(box, '持股異動資料載入失敗'); return; }
 
     const all = d.etfs || {};
     const codes = Object.keys(all).filter(_flowInScope).sort();
@@ -496,47 +551,30 @@ function renderFlow(code) {
     const ne = _flowNonEquity(_flowSel, e, d.updated);
     if (ne) { _flowRenderNonEquity(box, e, ne); return; }
 
-    const span = (e.flow_from && e.flow_to) ? e.flow_from + ' → ' + e.flow_to : '';
-    document.getElementById('flowMeta').textContent =
-      '持股 ' + e.holdings + ' 檔' + (span ? '　' + span + ' 調整' : '');
+    const st = flowStatus(e, d.updated);
+    _flowHead(st.line, st.span, st.old);
     // 全海外持股的 ETF 換再多也算不出金額，顯示「+0.0億」會被讀成「沒動作」
     const hasAmt = !!(e.buy || e.sell);
     document.getElementById('flowBuy').textContent  = hasAmt ? '+' + _oku(e.buy || 0)  : '—';
     document.getElementById('flowSell').textContent = hasAmt ? '-' + _oku(e.sell || 0) : '—';
-    // 各投信 PCF 公告有 1~2 天落差且各檔不同，資料日一定要標出來
+    // 資料日與本期狀態在 ETF 名稱下方（flowMeta），這裡不重複
     document.getElementById('flowCover').textContent =
-      '資料來源：' + e.issuer + '投信官網公告 PCF（申購買回清單）　最新資料日 ' + (e.data_date || '-') +
+      '資料來源：' + e.issuer + '投信官網公告 PCF（申購買回清單）' +
+      (e.holdings != null ? '　持股 ' + e.holdings + ' 檔' : '') +
       (e.price_date ? '　金額以 ' + _flowYmd(e.price_date) + ' 收盤價換算' : '') +
       '　PCF 公告通常落後行情 1~2 天';
     const npRows = _npRows(e), np = npRows.length;
     const tips = [];
-    // 「以下為…」這種話只有在下面真的有東西時才能講。沿用的舊紀錄可能根本
-    // 是空的——00983A 中信ARK 從 2026-09-23 開始追蹤起一次換股都沒記錄到
-    // （flow 空、no_price 空、last_change_date 是 null），這幾條卻照樣宣告
-    // 「以下為最近一次調整」，下面緊接著就是「目前沒有可顯示的調整紀錄」，
-    // 自己打自己臉。Gavin 2026-10-02 截圖問「這是真的嗎」就是看到這個。
-    const hasPrev = !!((e.flow && e.flow.length) || np);
-    const andBelow = hasPrev ? '，以下為最近一次調整' : '';
-    // fetched:false 只代表「這次自動抓取沒拿到這檔、沿用上次輸出」，欄位裡看不出原因，
-    // 也分不出上次那份是自動抓的還是人工 feed（00996A 兆豐擋 Actions 403）。
-    // 只講得到證實的事：本次沒抓到、沿用的資料日是哪天；停更時資料日不動，使用者看得出來。
+    // 「沒取得新資料／本期無異動」已移到 ETF 名稱下方（flowStatus），原本在圖下方、手機首屏看不到。
     // flow_to 晚於 data_date（統一投信同一天查兩次日期不同，程式保留較早的資料日）：
     // 不能再說「最新 PCF 持股無異動」——下面的異動就是比資料日更新的那份，照原始日期並列。
     const toAhead = !!(e.flow_to && e.data_date && e.flow_to > e.data_date);
-    if (e.fetched === false)
-      tips.push('⚠ 本次自動抓取未取得新資料，以下沿用先前保存的資料（資料日 ' + (e.data_date || '-') + '）');
     if (toAhead)
       tips.push('⚠ 投信公告的資料日（' + e.data_date + '）早於異動比較區間（'
                 + e.flow_from + ' → ' + e.flow_to + '），兩者日期不一致，以下依原始資料呈現');
-    else if (e.fetched === false) { /* 已在上面說明，不再疊加 PCF 狀態推論 */ }
-    else if (e.flow_to && e.data_date && e.flow_to !== e.data_date)
-      // 最新 PCF 沒有調整，畫面保留最近一次真的換檔的內容，日期要講明白
-      tips.push('⏳ 最新 PCF（' + e.data_date + '）持股無異動' + andBelow);
-    else if (e.advanced === false && e.reason === 'not_updated')
-      tips.push('⏳ ' + (e.data_date || '') + ' 之後尚未有新的 PCF' + andBelow);
     // 全池同步等比例增減＝申購贖回造成的規模變動，不是經理人換股，一定要講明
     if (e.scale_pct != null)
-      tips.push('⚠ 本期幾乎所有持股同步變動 ' + (e.scale_pct > 0 ? '+' : '') + e.scale_pct +
+      tips.push('⚠ ' + (st.kind === 'changed' ? '本期' : '這次比較') + '幾乎所有持股同步變動 ' + (e.scale_pct > 0 ? '+' : '') + e.scale_pct +
                 '%，屬基金規模增減（申購／贖回），非經理人選股');
     // 混合型 ETF（00997A 51 檔裡只有 4 檔台股）的金額只涵蓋台股那幾檔，
     // 不標的話會被當成整檔基金的動作。np 與 tips 都在上面才宣告，
@@ -563,7 +601,7 @@ function renderFlow(code) {
       : '⚠ 增減股數為<b>兩份公開 PCF 快照相減的推估值</b>，不等同基金實際成交；'
         + '除權息、股票分割、成分股調整都可能造成假訊號。';
 
-    if (e.reason === 'no_basis') {
+    if (st.kind === 'baseline') {
       _tmEmpty(box, '這檔還沒有前一份持股可比對<br>' +
         '（' + e.issuer + '投信官網沒有歷史查詢，要等下一份 PCF 公告）');
       return;
@@ -576,10 +614,10 @@ function renderFlow(code) {
       if (np) {
         _tmEmpty(box, '這次異動的 ' + np + ' 檔'
           + (_npAllForeign(npRows) ? '都是海外持股，無台股報價' : '都查不到收盤價') + '，換算不出金額<br>'
-          + '明細見下方清單（PCF 資料日 ' + (e.data_date || '-') + '）', 'sea');
+          + '明細見下方清單', 'sea');
       } else {
         _tmEmpty(box, e.name + ' 目前沒有可顯示的調整紀錄<br>'
-          + '（最新 PCF 資料日 ' + (e.data_date || '-') + '，持股與前一份相同）');
+          + (st.kind === 'unchanged' ? '（持股與前一份相同）' : '（本期狀態見上方）'));
       }
       return;
     }
@@ -593,7 +631,7 @@ function renderFlow(code) {
     const bSum = buys.reduce((s, x) => s + x.amount, 0);
     const sSum = sells.reduce((s, x) => s + x.amount, 0);
     const tot  = bSum + sSum;
-    if (!tot) { _tmEmpty(box, '今日無金額異動'); return; }
+    if (!tot) { _tmEmpty(box, '這段比較區間無金額異動'); return; }
 
     let sellW = Math.round(W * sSum / tot);
     sellW = Math.max(0, Math.min(W, sellW));
