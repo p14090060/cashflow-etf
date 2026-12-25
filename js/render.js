@@ -23,7 +23,7 @@ function drawMood() {
     console.warn('[ETF] 標語略過：', e);
     const t = document.getElementById('moodText'), s = document.getElementById('moodSub');
     if (t) t.textContent = '大盤標語暫時無法顯示';
-    if (s) s.textContent = '其他資料不受影響';
+    if (s) s.textContent = '';
   }
 }
 function _drawMood() {

@@ -71,7 +71,7 @@ def test_copy_count_unique_and_banned_words():
               "即將", "明天", "會漲", "會跌", "反彈", "因為", "所以", "因此", "影響", "帶動", "導致"):
         hits = [x for x in text.split("\n") if w in x and x != "心情受影響很正常，先照顧好自己"]
         assert not hits, (w, hits)
-    assert not [a for a, _ in lines if a.startswith("今天")]            # 「大盤卻今天…」不通順
+    assert not [w for w in ("今天", "今日", "當日", "最近交易日") if w in text]      # 首頁既有規則 D5／D6
 
 
 def test_same_day_stable_and_adjacent_trading_days_differ():
@@ -115,8 +115,8 @@ def test_not_today_never_uses_bands():
     assert [g["state"] for g in got] == [c[3] for c in cases]
     for g in got[:5]:
         assert "12/24 收盤" in g["sub"]
-    assert got[0]["title"].startswith("股市") and "今日休市" in got[0]["sub"]
-    assert "不是今天的狀況" in got[3]["sub"] and "12/28 10:00" in got[6]["sub"]
+    assert got[0]["title"].startswith("股市") and "休市中" in got[0]["sub"]
+    assert "還沒收到新行情" in got[3]["sub"] and "12/28 10:00" in got[6]["sub"]
 
 
 def test_missing_is_not_flat():
@@ -153,7 +153,7 @@ def test_weather_pick_only_taipei_and_missing():
 def test_weather_age():
     d = {"obs": "2026-12-28T10:40:00+08:00", "weather": "晴", "temp": 24}
     got = js([["wxView", d, ms(t)] for t in ("2026-12-28T10:40:00", "2026-12-28T12:10:00", "2026-12-28T12:10:01", "2026-12-28T10:39:59")] + [["wxView", None, ms("2026-12-28T11:00:00")]])
-    assert got[0]["line"] == "臺北 晴 24.0°C・12/28 10:40 觀測" and got[1] and got[2:] == [None] * 3
+    assert got[0]["line"] == "臺北 晴 24.0°C・12/28\u00a010:40\u00a0觀測" and got[1] and got[2:] == [None] * 3
 
 
 def test_night_never_says_sun():

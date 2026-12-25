@@ -48,7 +48,7 @@ function wxView(d, nowMs) {
   const key = cls === 'clear' && hour >= 7 && hour <= 16 ? 'clearDay' : cls;
   const lines = WX_CLAUSES[key], day = Math.floor((nowMs + 8 * 3600e3) / 864e5);
   return { cls: cls, clause: lines[day % lines.length], emoji: WX_EMOJI[key],
-           line: '臺北 ' + d.weather + (typeof d.temp === 'number' ? ' ' + d.temp.toFixed(1) + '°C' : '') + '・' + tw.slice(5, 10).replace('-', '/') + ' ' + tw.slice(11, 16) + ' 觀測' };
+           line: '臺北 ' + d.weather + (typeof d.temp === 'number' ? ' ' + d.temp.toFixed(1) + '°C' : '') + '・' + tw.slice(5, 10).replace('-', '/') + '\u00a0' + tw.slice(11, 16) + '\u00a0觀測' };
 }
 
 function _wxLoad() {                         // {try: 上次請求時間, data} ；讀不到或壞掉 → {}

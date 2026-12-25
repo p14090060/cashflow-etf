@@ -41,7 +41,7 @@ def boot(at, market, wx, keep=False, save=False, hidden=False, storage=True, siz
 
 def view():
     return ev("""(()=>{const g=i=>document.getElementById(i), t=i=>g(i).textContent; return {title:t('moodText'), sub:t('moodSub'), idx:t('moodIdx'), cls:g('moodIdx').className,
-      wx:g('moodWx').hidden?'':g('moodWx').textContent, emoji:t('moodEmoji'), n:window.__wx, rows:document.querySelectorAll('#waitItems > *').length,
+      wx:g('moodWx').hidden?'':g('moodWx').textContent.replace(/\\u00a0/g,' '), emoji:t('moodEmoji'), n:window.__wx, rows:document.querySelectorAll('#waitItems > *').length,
       ov:document.documentElement.scrollWidth>innerWidth, bottom:document.querySelector('.mood-card').getBoundingClientRect().bottom, cache:localStorage.getItem('etfRadar.weather')}})()""")
 def shot(name):
     if OUT: open(os.path.join(OUT, name + '.png'), 'wb').write(base64.b64decode(cdp('Page.captureScreenshot', {'format': 'png'})['result']['data']))
@@ -94,7 +94,7 @@ for name, kw in (('省流量模式', dict(save=True)), ('背景分頁', dict(hid
     check('%s：不請求天氣、行情照常' % name, b['n'] == 0 and b['title'].startswith('大盤') and b['rows'] > 0, b)
 
 # ── 行情狀態
-for name, at, m, want in (('缺大盤', AT, None, '不是平盤'), ('缺漲跌幅', AT, mk(0, change_pct=None), '不是平盤'), ('開盤後仍是前一交易日', '2026-12-28T09:01:00', PREV, '不是今天的狀況'),
+for name, at, m, want in (('缺大盤', AT, None, '不是平盤'), ('缺漲跌幅', AT, mk(0, change_pct=None), '不是平盤'), ('開盤後仍是前一交易日', '2026-12-28T09:01:00', PREV, '還沒收到新行情'),
                           ('開盤前', '2026-12-28T08:30:00', PREV, '09:00 開盤'), ('盤中停在很久以前', '2026-12-28T12:30:00', mk(3), '目前只收到 12/28 10:50')):
     a, _ = boot(at, m, 'reject', wait=100)
     check('%s：不進漲跌分段' % name, want in a['sub'] and (a['idx'] == '') == name.startswith('缺'), a)
