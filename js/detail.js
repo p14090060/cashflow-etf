@@ -297,7 +297,7 @@ function _dtHoldingsHtml(fe) {
   }
 
   let state = '';
-  if (st.kind === 'baseline' || st.kind === 'na') {
+  if (st.kind === 'baseline' && !flow.length && !np.length || st.kind === 'na') {
     state = '';                                  // 最上方已說明尚無法比較／不適用
   } else if (!flow.length) {
     // flow.js 舊快取沒有 _npAllForeign 時一律走中性說法，不宣稱海外

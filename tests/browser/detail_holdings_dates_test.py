@@ -68,7 +68,8 @@ ev("window.__u=_flowData.updated; _flowData.updated='2026-10-08 15:00'; true")
 cases = [
     ('最新有異動', {}, lambda t, d: d['st'] == '持股資料 10/08・本期有異動' and '⚠' not in t and d['rows'].get('比較區間') == '10/07→10/08' and '加碼／減碼' in d['rows'] and d['rows'].get('金額換算日') == '2026-10-08'),
     ('抓取失敗', dict(fetched=False, flow_from='2026-10-01', flow_to='2026-10-02'), lambda t, d: d['st'] == '持股資料 10/08・本次未取得新資料' and NOCHG not in t and '上次加碼／減碼' in d['rows']),
-    ('已確認無異動', dict(flow_from='2026-10-01', flow_to='2026-10-02', advanced=False, reason='not_updated', price_date='20261002'),
+    ('這輪沒出新的', dict(flow_from='2026-10-01', flow_to='2026-10-02', advanced=False, reason='not_updated'), lambda t, d: d['st'] == '持股資料 10/08・目前沒有新異動紀錄' and '上次加碼／減碼' in d['rows']),
+    ('已確認無異動', dict(flow_from='2026-10-01', flow_to='2026-10-02', price_date='20261002'),
      lambda t, d: d['st'] == '持股資料 10/08・已更新，本期無異動' and '上次加碼／減碼' in d['rows'] and d['rows'].get('比較區間') == '10/01→10/02'),
     ('跨年區間', dict(flow_from='2025-12-31', flow_to='2026-01-02'), lambda t, d: d['rows'].get('比較區間') == '2025/12/31→2026/01/02'),
     ('初始無基準', dict(reason='no_basis', advanced=False, flow_from=None, flow_to=None, flow=[], buy=0, sell=0, first_seen='2026-10-08'), lambda t, d: '尚無法比較' in d['st'] and '比較區間' not in d['rows'] and NOCHG not in t),

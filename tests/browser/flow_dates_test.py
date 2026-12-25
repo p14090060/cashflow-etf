@@ -23,7 +23,7 @@ def view(code):
         cells:document.querySelectorAll('#treemap .tm-cell').length, order:r('flowSelName').bottom<=r('flowMeta').top+1 && r('flowMeta').bottom<=r('flowBuy').top}})()""")
 
 CHG, NOCHG, MISS, BASEL = '本期有異動', '已更新，本期無異動', '本次未取得新資料', '首次比對基準，尚無法比較'
-rows = ev("Object.fromEntries(Object.entries(_flowData.etfs).map(([k,e])=>[k,{dd:e.data_date,ft:e.flow_to,pd:e.price_date,f:e.fetched,n:(e.flow||[]).length,np:(e.no_price||[]).length}]))")
+rows = ev("Object.fromEntries(Object.entries(_flowData.etfs).map(([k,e])=>[k,{dd:e.data_date,ft:e.flow_to,pd:e.price_date,f:e.fetched,adv:e.advanced,n:(e.flow||[]).length,np:(e.no_price||[]).length}]))")
 codes = [c for c in codes if not re.fullmatch(r'\d{5}D', c)]
 views = {c: view(c) for c in codes}
 if '--dump' in sys.argv:
@@ -33,14 +33,14 @@ for c in codes:
     r, v = rows[c], views[c]
     has = r['n'] or r['np']
     if (r['f'] is False) != (MISS in v['meta']): bad['miss'].append((c, v['meta']))
-    if NOCHG in v['meta'] and not (r['f'] is True and (not r['ft'] or r['ft'] < r['dd'])): bad['nochg'].append((c, v['meta']))
+    if (NOCHG in v['meta'] or '無異動' in v['meta']) and not (r['f'] is True and r['adv'] is True and (not r['ft'] or r['ft'] < r['dd'])): bad['nochg'].append((c, v['meta']))
     if bool(has and r['ft'] and r['ft'] < r['dd']) != (v['bl'] == '上次加碼' and v['sl'] == '上次減碼'): bad['old'].append((c, v))
     if bool(has) != bool(v['span']): bad['old'].append((c, v['span']))
     if '持股無異動' in v['tip'] or '未取得' in v['tip'] or '最新資料日' in v['cover']: bad['dup'].append((c, v))
     if re.search(r'\d{8}', v['cover']) or (r['pd'] and re.fullmatch(r'\d{8}', r['pd']) and '%s-%s-%s' % (r['pd'][:4], r['pd'][4:6], r['pd'][6:]) not in v['cover']): bad['price'].append((c, v['cover']))
     if r['n'] and not v['cells']: bad['cells'].append(c)
     if not v['order']: bad['order'].append(c)
-for k, t in (('miss', 'D2 沒取得新資料才標「本次未取得新資料」，且不說無異動'), ('nochg', '「無異動」只在本次有取得、且異動日早於資料日'),
+for k, t in (('miss', 'D2 沒取得新資料才標「本次未取得新資料」，且不說無異動'), ('nochg', '「無異動」只在本輪投信有出新資料、且異動日早於資料日'),
              ('old', '「上次」標籤與比較區間和欄位一致'), ('dup', '圖下方與封面不重複資料日／狀態'), ('price', 'D3 金額換算日皆為 YYYY-MM-DD'),
              ('cells', '有 flow 的檔 treemap 照常畫出'), ('order', '順序：名稱 → 狀態 → 金額')):
     check('正式資料 %d 檔：%s' % (len(codes), t), not bad[k], bad[k])
@@ -66,6 +66,9 @@ case('沒取得新資料＋手上那份無異動：不說無異動', '持股資�
 case('沒取得新資料＋手上那份有異動', '持股資料 10/08・' + MISS, '比較區間 10/07→10/08', False, fetched=False)
 case('初始無基準', '持股資料 10/08・' + BASEL, '', False, lambda v: '沒有前一份' in ev("document.getElementById('treemap').textContent"), advanced=False, reason='no_basis', first_seen='2026-10-08', **NONE)
 case('初始無基準、同一份資料下一輪變 not_updated：仍不說無異動', '持股資料 10/08・' + BASEL, '', False, advanced=False, reason='not_updated', first_seen='2026-10-08', **NONE)
+case('這輪投信沒出新的：不說已更新、不說無異動', '持股資料 10/08・目前沒有新異動紀錄', '比較區間 10/01→10/02', True, advanced=False, reason='not_updated', **OLD)
+case('這輪沒出新的、從無異動紀錄', '持股資料 10/08・目前沒有新異動紀錄', '', False, lambda v: '持股與前一份相同' not in ev("document.getElementById('treemap').textContent"), advanced=False, reason='not_updated', **NONE)
+case('中途重建基準、仍有上次紀錄：照畫上次、不矛盾', '持股資料 10/08・剛重建比對基準，尚無法比較', '比較區間 10/01→10/02', True, lambda v: v['cells'] == 2, advanced=False, reason='no_basis', **OLD)
 case('比較過但從未異動', '持股資料 10/08・' + NOCHG, '', False, lambda v: '持股與前一份相同' in ev("document.getElementById('treemap').textContent"), **NONE)
 case('日期不一致（D1）', '持股資料 10/07・日期不一致，本期狀態待確認', '比較區間 10/07→10/08', False, lambda v: '早於異動比較區間（2026-10-07 → 2026-10-08）' in v['tip'], data_date='2026-10-07', advanced=False, reason='not_updated')
 case('缺資料日', '持股資料日不明・本期狀態待確認', '比較區間 10/07→10/08', False, data_date=None)

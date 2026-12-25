@@ -113,13 +113,16 @@ function flowStatus(e, updated) {
   let kind, text;
   if (e.fetched === false)                                { kind = 'missing';   text = '本次未取得新資料'; }
   else if (e.fetched !== true || !dd || e.anomaly)        { kind = 'unknown';   text = '本期狀態待確認'; }
-  else if (e.reason === 'no_basis')                       { kind = 'baseline';  text = '首次比對基準，尚無法比較'; }
+  else if (e.reason === 'no_basis')                       { kind = 'baseline';  text = has ? '剛重建比對基準，尚無法比較' : '首次比對基準，尚無法比較'; }
   else if (!['ok', 'not_updated'].includes(e.reason))     { kind = 'unknown';   text = '本期狀態待確認'; }
   else if (has && !to || to && to > dd)                   { kind = 'unknown';   text = '日期不一致，本期狀態待確認'; }
   else if (has && to === dd)                              { kind = 'changed';   text = '本期有異動'; }
   // 剛建立基準的 ETF，同一份資料下一輪會變成 not_updated：從來沒比較過，不能說無異動（00419A／00421A 發生過）
   else if (!to && e.advanced !== true && !(seen && dd > seen)) { kind = 'baseline'; text = '首次比對基準，尚無法比較'; }
   else if (to === dd)                                     { kind = 'unknown';   text = '本期狀態待確認'; }
+  // 這輪投信沒出新的（not_updated）：可能是同一份重跑，也可能中途重建過基準、從沒比較過，欄位分不出來。
+  // 只講紀錄上的事實，不說「已更新」也不說「無異動」
+  else if (e.advanced !== true)                           { kind = 'norecord';  text = '目前沒有新異動紀錄'; }
   else                                                    { kind = 'unchanged'; text = '已更新，本期無異動'; }
   // 年份：資料日與檔案更新日跨年、或比較區間與資料日不同年 → 顯示年份
   const upY = typeof updated === 'string' && /^\d{4}-/.test(updated) ? updated.slice(0, 4) : null;
@@ -135,12 +138,13 @@ function flowStatus(e, updated) {
 }
 // 首屏三處一起寫，避免切換 ETF 時殘留上一檔的區間或「上次」標籤
 function _flowHead(line, span, old) {
-  document.getElementById('flowMeta').textContent = line;
-  const sp = document.getElementById('flowSpan');
-  sp.textContent = span || '';
-  sp.hidden = !span;
-  document.getElementById('flowBuyLb').textContent  = old ? '上次加碼' : '加碼';
-  document.getElementById('flowSellLb').textContent = old ? '上次減碼' : '減碼';
+  // 舊快取的 index.html 沒有區間與標籤節點：略過，不讓整頁掛掉
+  const set = (id, t) => { const el = document.getElementById(id); if (el) el.textContent = t; return el; };
+  set('flowMeta', line);
+  const sp = set('flowSpan', span || '');
+  if (sp) sp.hidden = !span;
+  set('flowBuyLb', old ? '上次加碼' : '加碼');
+  set('flowSellLb', old ? '上次減碼' : '減碼');
 }
 
 // 取前 keep 檔，其餘併成「其他 N 檔」
@@ -601,7 +605,7 @@ function renderFlow(code) {
       : '⚠ 增減股數為<b>兩份公開 PCF 快照相減的推估值</b>，不等同基金實際成交；'
         + '除權息、股票分割、成分股調整都可能造成假訊號。';
 
-    if (st.kind === 'baseline') {
+    if (st.kind === 'baseline' && !hasTree && !np) {      // 有上次紀錄就照畫，不和上方的「上次加碼」互相矛盾
       _tmEmpty(box, '這檔還沒有前一份持股可比對<br>' +
         '（' + e.issuer + '投信官網沒有歷史查詢，要等下一份 PCF 公告）');
       return;
