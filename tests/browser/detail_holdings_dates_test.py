@@ -76,7 +76,7 @@ cases = [
     ('缺 data_date', dict(data_date=None), lambda t, d: '持股資料日不明' in d['st'] and NOCHG not in d['st']),
     ('缺 flow_to／flow_from', dict(flow_to=None, flow_from=None, advanced=False, reason='not_updated'), lambda t, d: '待確認' in d['st'] and d['rows'].get('比較區間') == '日期不明'),
     ('缺 price_date', dict(price_date=None), lambda t, d: '金額換算日' not in d['rows']),
-    ('非股票部位', dict(reason='not_applicable', advanced=False, flow_from=None, flow_to=None, flow=[], buy=0, sell=0, non_equity_changes={'to': '2026-10-07'}), lambda t, d: d['st'] == '官方資料 10/07・不適用股票持股異動'),
+    ('非股票部位', dict(reason='not_applicable', advanced=False, flow_from=None, flow_to=None, flow=[], buy=0, sell=0, non_equity_changes={'to': '2026-10-07'}), lambda t, d: d['st'] == '官方資料 10/07・不適用股票持股異動' and '持股檔數' not in d['rows'] and '加碼／減碼' not in d['rows']),
 ]
 for name, kw, ok in cases:
     d, e = synth(**kw); t = '　'.join(d['notes'])

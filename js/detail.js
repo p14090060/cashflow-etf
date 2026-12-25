@@ -314,12 +314,13 @@ function _dtHoldingsHtml(fe) {
   let h = '<div class="dt-flow-st">' + _dtEsc(st.line) + '</div>'
         + _dtRow('投信', _dtEsc(fe.issuer || '--'))
         + (st.span ? _dtRow('比較區間', _dtEsc(st.span.replace(/^比較區間 ?/, ''))) : '')
-        + _dtRow((st.old ? '上次' : '') + '加碼／減碼', hasAmt
+        // 非股票部位（00986D）：股票檔數是舊歷史，不和官方部位日期並列
+        + (st.kind === 'na' ? '' : _dtRow((st.old ? '上次' : '') + '加碼／減碼', hasAmt
             ? '<span class="dt-up">加碼 +' + _oku(fe.buy || 0) + '</span>　<span class="dt-dn">減碼 -' + _oku(fe.sell || 0) + '</span>'
-            : '—')
+            : '—'))
         // _flowYmd 在 flow.js；舊快取的 flow.js 沒有它時退回原值，不讓 Detail 整頁掛掉
         + (fe.price_date ? _dtRow('金額換算日', _dtEsc(typeof _flowYmd === 'function' ? _flowYmd(fe.price_date) : fe.price_date)) : '')
-        + _dtRow('持股檔數', _dtEsc(fe.holdings != null ? fe.holdings : '--'));
+        + (st.kind === 'na' ? '' : _dtRow('持股檔數', _dtEsc(fe.holdings != null ? fe.holdings : '--')));
   if (state) h += '<div class="dt-note"><b>' + _dtEsc(state) + '</b></div>';
   notes.forEach(n => { h += '<div class="dt-note">⚠ ' + _dtEsc(n) + '</div>'; });
   if (hasAmt) h += '<div class="dt-note">金額為兩份 PCF 快照相減的推估值，不等同基金實際成交。</div>';
