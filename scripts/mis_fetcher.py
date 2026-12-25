@@ -6,7 +6,7 @@ scripts/mis_fetcher.py
 → 輸出 data/market.json（前端讀這個）
 """
 
-import json, math, os, sys, time, ssl, datetime
+import json, math, os, re, sys, time, ssl, datetime
 import urllib.request as _ur
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
