@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25 09:02",
+  "updated": "2026-12-25 15:02",
   "market": {
     "price": 38040.02,
     "change_pt": 768.89,
@@ -17869,29 +17869,29 @@
   ],
   "twse_price_check_date": "20261224",
   "fetch_sources": {
-    "started_at": "2026-12-25 09:01:24",
+    "started_at": "2026-12-25 15:01:45",
     "sources": {
       "finmind_price": {
         "status": "skipped",
         "reason": "日間輪唯讀快取（整表更新在 20:00 輪）",
-        "fetched_at": "2026-12-25 09:01:24"
+        "fetched_at": "2026-12-25 15:01:45"
       },
       "finmind_price_adj": {
         "status": "skipped",
         "reason": "日間輪唯讀快取（整表更新在 20:00 輪）",
-        "fetched_at": "2026-12-25 09:01:24"
+        "fetched_at": "2026-12-25 15:01:45"
       },
       "finmind_stock_info": {
         "status": "skipped",
         "reason": "日間輪唯讀快取（整表更新在 20:00 輪）",
-        "fetched_at": "2026-12-25 09:01:24"
+        "fetched_at": "2026-12-25 15:01:45"
       },
       "finmind_cache": {
         "days": 271,
         "first_date": "2025-11-13",
         "last_date": "2026-12-24",
         "load": "loaded",
-        "fetched_at": "2026-12-25 09:01:24"
+        "fetched_at": "2026-12-25 15:01:45"
       },
       "mis_all_etf": {
         "status": "ok",
@@ -17899,7 +17899,7 @@
         "date": "20261224",
         "skipped": 10,
         "reason": "跳過 10 列：{'bad_prev_nav': 10}",
-        "fetched_at": "2026-12-25 09:01:25"
+        "fetched_at": "2026-12-25 15:01:46"
       },
       "sitca_etf_statement": {
         "status": "ok",
@@ -17907,28 +17907,28 @@
         "codes": 354,
         "attempts": 1,
         "reason": null,
-        "fetched_at": "2026-12-25 09:01:32"
+        "fetched_at": "2026-12-25 15:01:51"
       },
       "finmind_dividend": {
         "status": "skipped",
         "reason": "日間輪唯讀快取（整表更新在 20:00 輪）",
         "days": 458,
         "last_date": "2026-12-24",
-        "fetched_at": "2026-12-25 09:01:32"
+        "fetched_at": "2026-12-25 15:01:51"
       },
       "twse_official_closes": {
         "status": "ok",
         "date": "20261224",
         "rows": 1406,
         "reason": null,
-        "fetched_at": "2026-12-25 09:01:38"
+        "fetched_at": "2026-12-25 15:01:57"
       },
       "tpex_official_rows": {
         "status": "ok",
         "date": "20261224",
         "rows": 1024,
         "reason": null,
-        "fetched_at": "2026-12-25 09:01:38"
+        "fetched_at": "2026-12-25 15:01:57"
       }
     },
     "mode": "day",
