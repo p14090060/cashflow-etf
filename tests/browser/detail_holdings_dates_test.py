@@ -1,8 +1,9 @@
 """Detail 持股分頁日期提示（與 flow.js D1～D3 同一套語意）。
 
 執行方式同其他 browser 測試（http 8765、Chrome remote debugging 9223）。
-- fetched:false：「本次自動抓取未取得新資料，以下沿用先前保存的資料（資料日 X）」，不推測原因
-- flow_to 晚於 data_date：中性並列日期，不說「持股無異動」也不說「尚未有新的 PCF」
+- 最上方＝資料日＋本期狀態，與持股異動頁 flowMeta 一字不差（共用 flowStatus）
+- fetched:false：「本次未取得新資料」，不推測原因、不說無異動
+- flow_to 晚於 data_date：中性並列日期，不說無異動
 - 條件互斥；金額換算日 YYYY-MM-DD
 - 舊快取 flow.js（沒有 _flowYmd）配新 detail.js：持股分頁不得掛掉
 """
@@ -18,59 +19,43 @@ def detail(code):
     ev("openDetail(%s); detailTab('holdings'); true" % json.dumps(code)); wait_ms(150)
     r = ev("""(()=>{const p=document.querySelector('[data-pane=holdings]'); if(!p) return null;
       const rows={}; p.querySelectorAll('.dt-row').forEach(x=>{const k=x.firstElementChild&&x.firstElementChild.textContent.trim(); if(k) rows[k]=x.lastElementChild.textContent.trim()});
-      return {notes:[...p.querySelectorAll('.dt-note')].map(x=>x.textContent.trim()), rows:rows, btn:!!p.querySelector('.gs-flow-btn')}})()""")
+      return {st:(p.querySelector('.dt-flow-st')||{}).textContent||null, notes:[...p.querySelectorAll('.dt-note')].map(x=>x.textContent.trim()), rows:rows, btn:!!p.querySelector('.gs-flow-btn')}})()""")
     ev("closeDetail(); true"); wait_ms(80)
     return r
-def flowtip(code):
+def flowhead(code):
     ev("Router.openFlow(%s); true" % json.dumps(code)); wait_ms(250)
     ev("flowSelect(%s); true" % json.dumps(code)); wait_ms(80)
-    t = ev("document.getElementById('flowTip').textContent")
+    t = ev("[document.getElementById('flowMeta').textContent, document.getElementById('flowSpan').textContent, document.getElementById('flowBuyLb').textContent]")
     ev("history.back(); true"); wait_ms(250)
     return t
 
-NOCHG, NOTUPD, D2, D1 = '持股無異動', '尚未有新的 PCF', '本次自動抓取未取得新資料，以下沿用先前保存的資料', '早於異動比較區間'
-def semantic(text, r):
-    """依欄位回傳該文字的問題清單（Detail 與 Flow 共用同一份語意規則）"""
-    bad = []
-    ahead = bool(r.get('flow_to') and r.get('data_date') and r['flow_to'] > r['data_date'])
-    if r.get('fetched') is False:
-        if D2 not in text or ('資料日 %s' % (r.get('data_date') or '-')) not in text: bad.append('D2 缺')
-    if '異常' in text: bad.append('推測異常')
-    if ahead:
-        if D1 not in text: bad.append('D1 缺')
-        if NOCHG in text or NOTUPD in text: bad.append('D1 矛盾')
-    elif r.get('fetched') is not False:
-        if r.get('flow_to') and r.get('data_date') and r['flow_to'] < r['data_date']:
-            if NOCHG not in text or r['data_date'] not in text: bad.append('歷史異動缺')
-            if NOTUPD in text: bad.append('歷史異動疊加')
-        elif r.get('reason') == 'not_updated' and r.get('advanced') is False and NOTUPD not in text: bad.append('not_updated 缺')
-    return bad
+CHG, NOCHG, MISS, D1 = '本期有異動', '無異動', '本次未取得新資料', '早於異動比較區間'
 
 rows = ev("Object.fromEntries(Object.entries(_flowData.etfs).map(([k,e])=>[k,{data_date:e.data_date,flow_from:e.flow_from,flow_to:e.flow_to,price_date:e.price_date,fetched:e.fetched,advanced:e.advanced,reason:e.reason,last_change_date:e.last_change_date}]))")
 dv = {c: detail(c) for c in codes}
 if '--dump' in sys.argv:
     for c in codes: print('DUMP', c, json.dumps(dv[c], ensure_ascii=False))
-bad_sem, bad_fmt, bad_pair = {}, {}, {}
+bad_sem, bad_fmt = {}, {}
 for c in codes:
-    d = dv[c]; r = rows[c]; text = '　'.join(d['notes'])
-    b = semantic(text, r)
-    if b: bad_sem[c] = (b, d['notes'])
+    d = dv[c]; r = rows[c]
+    if not d['st'] or (r['fetched'] is False) != (MISS in d['st']) or (NOCHG in d['st'] and r['fetched'] is not True): bad_sem[c] = d['st']
+    old = bool(r.get('flow_to') and r['flow_to'] < r['data_date'])
+    if old != ('上次加碼／減碼' in d['rows']) or bool(r.get('flow_to')) != ('比較區間' in d['rows']): bad_sem[c] = d['rows']
     pd = d['rows'].get('金額換算日')
     if r.get('price_date') and (pd is None or not re.fullmatch(r'\d{4}-\d{2}-\d{2}', pd)): bad_fmt[c] = pd
-check('Detail 持股：%d 檔提示依欄位語意正確（D1／D2／歷史異動／not_updated，互斥不矛盾）' % len(codes), not bad_sem, bad_sem)
+check('Detail 持股：%d 檔狀態／上次／比較區間與欄位一致' % len(codes), not bad_sem, bad_sem)
 check('Detail 持股：金額換算日皆為 YYYY-MM-DD', not bad_fmt, bad_fmt)
-check('Detail 持股：資料日／最近持股異動日照原始欄位', all(dv[c]['rows'].get('資料日') == (rows[c]['data_date'] or '--') and
-      (not rows[c]['last_change_date'] or dv[c]['rows'].get('最近持股異動日') == rows[c]['last_change_date']) for c in codes))
-for c in ('00403A', '00996A'):
-    if c not in codes: print('   SKIP 入口一致性 %s：正式資料已無此檔' % c); continue
-    ft = flowtip(c); dt = '　'.join(dv[c]['notes'])
-    print('   %s Detail：%s\n   %s Flow  ：%s' % (c, dt, c, ft))
-    check('入口一致 %s：Detail 與持股異動頁都通過同一套語意規則' % c, not semantic(dt, rows[c]) and not semantic(ft, rows[c]), (semantic(dt, rows[c]), semantic(ft, rows[c])))
+same = [c for c in codes if not re.fullmatch(r'\d{5}D', c)][:12] + [c for c in ('00990A', '00993A') if c in codes]
+bad_pair = {}
+for c in same:
+    m, sp, bl = flowhead(c); d = dv[c]
+    if m != d['st'] or sp.replace('比較區間 ', '') != d['rows'].get('比較區間', '') or (bl == '上次加碼') != ('上次加碼／減碼' in d['rows']): bad_pair[c] = (m, sp, bl, d['st'], d['rows'])
+check('入口一致：Detail 與持股異動頁的狀態、區間、「上次」相同（%d 檔）' % len(same), not bad_pair, bad_pair)
 
 # ── 合成情境：借一檔真的主動式 ETF，暫時改它的 _flowData 欄位（不碰 JSON），測完還原
 host = codes[0]
 orig = ev("JSON.stringify(_flowData.etfs[%s])" % json.dumps(host))
-BASE_E = {'name': '測試', 'issuer': '測試', 'holdings': 10, 'data_date': '2026-10-08', 'advanced': True, 'reason': 'ok', 'fetched': True,
+BASE_E = {'name': '測試', 'issuer': '測試', 'holdings': 10, 'data_date': '2026-10-08', 'advanced': True, 'reason': 'ok', 'fetched': True, 'first_seen': '2026-09-01',
           'flow_from': '2026-10-07', 'flow_to': '2026-10-08', 'price_date': '20261008', 'no_price': [], 'scale_pct': None,
           'buy': 3e8, 'sell': -2e8, 'changed': 2, 'last_change_date': '2026-10-08',
           'flow': [{'code': '2330', 'name': '台積電', 'amount': 3e8}, {'code': '2317', 'name': '鴻海', 'amount': -2e8}]}
@@ -79,24 +64,25 @@ def synth(**kw):
     for k in [k for k, v in e.items() if v is None and k in ('data_date', 'flow_from', 'flow_to', 'price_date')]: e.pop(k)
     ev("_flowData.etfs[%s] = %s; true" % (json.dumps(host), json.dumps(e, ensure_ascii=False)))
     return detail(host), e
+ev("window.__u=_flowData.updated; _flowData.updated='2026-10-08 15:00'; true")
 cases = [
-    ('一般抓取成功', {}, lambda t, d: '⚠' not in t and d['rows'].get('金額換算日') == '2026-10-08'),
-    ('真正抓取失敗（舊資料）', dict(fetched=False, data_date='2026-09-30', flow_from='2026-09-29', flow_to='2026-09-30', advanced=False, reason='not_updated'),
-     lambda t, d: D2 in t and '資料日 2026-09-30' in t and NOTUPD not in t and NOCHG not in t and '異常' not in t),
-    ('歷史異動', dict(data_date='2026-10-08', flow_from='2026-10-01', flow_to='2026-10-02', advanced=False, reason='not_updated', price_date='20261002'),
-     lambda t, d: '最新 PCF（資料日 2026-10-08）持股無異動' in t and NOTUPD not in t and d['rows'].get('金額換算日') == '2026-10-02'),
-    ('一般 not_updated', dict(advanced=False, reason='not_updated'), lambda t, d: '2026-10-08 之後尚未有新的 PCF' in t and NOCHG not in t),
-    ('日期矛盾（D1）', dict(data_date='2026-10-07', flow_from='2026-10-07', flow_to='2026-10-08', advanced=False, reason='not_updated'),
-     lambda t, d: '投信公告的資料日（2026-10-07）早於異動比較區間（2026-10-07 → 2026-10-08）' in t and NOCHG not in t and NOTUPD not in t),
-    ('抓取失敗＋日期矛盾', dict(fetched=False, data_date='2026-10-07', flow_from='2026-10-07', flow_to='2026-10-08'), lambda t, d: D2 in t and D1 in t and NOCHG not in t),
-    ('缺 data_date', dict(data_date=None, fetched=False), lambda t, d: D2 in t and '資料日 -' in t and d['rows'].get('資料日') == '--'),
-    ('缺 flow_to／flow_from', dict(flow_to=None, flow_from=None, advanced=False, reason='not_updated'), lambda t, d: NOTUPD in t and D1 not in t),
+    ('最新有異動', {}, lambda t, d: d['st'] == '持股資料 10/08・本期有異動' and '⚠' not in t and d['rows'].get('比較區間') == '10/07→10/08' and '加碼／減碼' in d['rows'] and d['rows'].get('金額換算日') == '2026-10-08'),
+    ('抓取失敗', dict(fetched=False, flow_from='2026-10-01', flow_to='2026-10-02'), lambda t, d: d['st'] == '持股資料 10/08・本次未取得新資料' and NOCHG not in t and '上次加碼／減碼' in d['rows']),
+    ('這輪沒出新的', dict(flow_from='2026-10-01', flow_to='2026-10-02', advanced=False, reason='not_updated'), lambda t, d: d['st'] == '持股資料 10/08・目前沒有新異動紀錄' and '上次加碼／減碼' in d['rows']),
+    ('已確認無異動', dict(flow_from='2026-10-01', flow_to='2026-10-02', price_date='20261002'),
+     lambda t, d: d['st'] == '持股資料 10/08・已更新，本期無異動' and '上次加碼／減碼' in d['rows'] and d['rows'].get('比較區間') == '10/01→10/02'),
+    ('跨年區間', dict(flow_from='2025-12-31', flow_to='2026-01-02'), lambda t, d: d['rows'].get('比較區間') == '2025/12/31→2026/01/02'),
+    ('初始無基準', dict(reason='no_basis', advanced=False, flow_from=None, flow_to=None, flow=[], buy=0, sell=0, first_seen='2026-10-08'), lambda t, d: '尚無法比較' in d['st'] and '比較區間' not in d['rows'] and NOCHG not in t),
+    ('日期矛盾（D1）', dict(data_date='2026-10-07', advanced=False, reason='not_updated'), lambda t, d: '日期不一致' in d['st'] and D1 in t and NOCHG not in t + d['st']),
+    ('缺 data_date', dict(data_date=None), lambda t, d: '持股資料日不明' in d['st'] and NOCHG not in d['st']),
+    ('缺 flow_to／flow_from', dict(flow_to=None, flow_from=None, advanced=False, reason='not_updated'), lambda t, d: '待確認' in d['st'] and d['rows'].get('比較區間') == '日期不明'),
     ('缺 price_date', dict(price_date=None), lambda t, d: '金額換算日' not in d['rows']),
-    ('price_date 已是 YYYY-MM-DD', dict(price_date='2026-10-08'), lambda t, d: d['rows'].get('金額換算日') == '2026-10-08'),
+    ('非股票部位', dict(reason='not_applicable', advanced=False, flow_from=None, flow_to=None, flow=[], buy=0, sell=0, non_equity_changes={'to': '2026-10-07'}), lambda t, d: d['st'] == '官方資料 10/07・不適用股票持股異動' and '持股檔數' not in d['rows'] and '加碼／減碼' not in d['rows']),
 ]
 for name, kw, ok in cases:
     d, e = synth(**kw); t = '　'.join(d['notes'])
-    check('情境 %s' % name, d is not None and d['btn'] and ok(t, d), (d['notes'], d['rows'].get('金額換算日')))
+    check('情境 %s' % name, d is not None and d['btn'] and ok(t, d), (d['st'], d['notes'], d['rows']))
+ev("_flowData.updated=window.__u; true")
 ev("_flowData.etfs[%s] = JSON.parse(%s); true" % (json.dumps(host), json.dumps(orig)))
 
 # ── 快取混用：新 detail.js 配上沒有 _flowYmd 的舊 flow.js（git 73b83734 版本），持股分頁仍要畫得出來

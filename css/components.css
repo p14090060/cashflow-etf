@@ -286,6 +286,7 @@
   .dt-tag { display:inline-block; font-family:var(--sans); font-size:13px; color:var(--dim);
             border:1px solid var(--border); border-radius:6px; padding:1px 6px; margin-left:4px; }
   .dt-note { font-size:14px; color:var(--dim); line-height:1.6; margin:10px 0; }
+  .dt-flow-st { font-size:16px; color:var(--bright); font-weight:700; line-height:1.5; margin:4px 0 8px; }   /* 持股分頁最上方：資料日＋本期狀態 */
   .dt-sec  { font-size:16px; color:var(--bright); font-weight:700; margin:16px 0 6px; }
   .dt-up { color:var(--up); }
   .dt-dn { color:var(--dn); }
