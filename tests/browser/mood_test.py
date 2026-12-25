@@ -100,6 +100,13 @@ for name, at, m, want in (('缺大盤', AT, None, '不是平盤'), ('缺漲跌�
     check('%s：不進漲跌分段' % name, want in a['sub'] and (a['idx'] == '') == name.startswith('缺'), a)
 a, b = boot(AT, mk(1), W('晴'), mfail=True)
 check('市場資料載入失敗：寫明沒取得、不留白也不請求天氣', '不是平盤' in a['sub'] and b['n'] == 0, a)
+# ── mood.js 沒載入、舊 HTML 缺節點：市場資料照常
+boot(AT, mk(0.5), W('晴'))
+for name, brk in (('mood.js 沒載入', "window.__mv=moodView; moodView=undefined"), ('舊 HTML 沒有天氣節點', "moodView=window.__mv; document.getElementById('moodWx').remove()"),
+                  ('舊 HTML 沒有副句節點', "document.getElementById('moodSub').remove()")):
+    ev(brk + "; document.getElementById('waitItems').innerHTML=''; fetchData(); true"); wait_ms(500)
+    r = ev("({t:document.getElementById('moodText').textContent, rows:document.querySelectorAll('#waitItems > *').length, err:document.getElementById('dataError').hidden})")
+    check('%s：排行照常顯示、不報資料載入失敗' % name, r['rows'] > 0 and r['err'] is True and (name != '舊 HTML 沒有天氣節點' or r['t'].startswith('大盤')), r)
 check('頁尾有完整來源標示與授權連結', ev("(()=>{const e=document.getElementById('wxSource');return e.textContent.includes('交通部中央氣象署')&&e.textContent.includes('O-A0003-001')&&!!e.querySelector('a[href=\"https://data.gov.tw/license\"]')&&!!e.querySelector('a[href=\"https://data.gov.tw/dataset/9178\"]')})()") is True)
 
 exc = [e for e in events if e.get('method') == 'Runtime.exceptionThrown']

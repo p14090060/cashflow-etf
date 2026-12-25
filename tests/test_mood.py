@@ -87,6 +87,19 @@ def test_same_day_stable_and_adjacent_trading_days_differ():
     assert js([["moodView", mk(-0.5), now(), "trading", None]])[0]["title"] != a[0]["title"]
 
 
+def test_preopen_and_stale_do_not_repeat_on_adjacent_trading_days():
+    td = trading_days()
+    prev = mk(1, "2025-12-31", None, close_confirmed=True)
+    for hm in ("08:30", "09:01"):
+        got = js([["moodView", prev, now(d, hm), "trading", None] for d in td])
+        assert all(a["title"] != b["title"] for a, b in zip(got, got[1:]))
+
+
+def test_one_percent_wording_true_at_edge():
+    sub = [l[1] for l in BANDS[0][0]["lines"] if "1%" in l[1]]
+    assert sub and all("達 1% 以上" in s for s in sub)                 # 門檻含 1.00%
+
+
 def test_not_today_never_uses_bands():
     prev = dict(day="2026-12-24", hm=None, close_confirmed=True)
     cases = [

@@ -17,17 +17,25 @@ function renderMood(market) {
   // 行情先畫好，天氣再到背景問；同裝置一小時最多一次由 wxRefresh 把關
   if (typeof wxRefresh === 'function' && !_moodTimer) _moodTimer = setTimeout(() => { _moodTimer = null; wxRefresh(drawMood); }, 1500);
 }
+// 標語只是點綴：mood.js 沒載入、舊 HTML 缺節點或任何錯誤，都不得中斷 renderAll（排行、價格區在它後面）
 function drawMood() {
+  try { _drawMood(); } catch (e) {
+    console.warn('[ETF] 標語略過：', e);
+    const t = document.getElementById('moodText'), s = document.getElementById('moodSub');
+    if (t) t.textContent = '大盤標語暫時無法顯示';
+    if (s) s.textContent = '其他資料不受影響';
+  }
+}
+function _drawMood() {
   const now = _twNowSafe();
-  const wx = typeof wxCurrent === 'function' ? wxCurrent() : null;
+  const wx = typeof wxCurrent === 'function' && document.getElementById('moodWxText') ? wxCurrent() : null;   // 標不出來源就不用天氣
   const v = moodView(_moodMarket, now, _twKindSafe(now.ymd), wx);
   document.getElementById('moodEmoji').textContent = v.emoji;
   document.getElementById('moodText').textContent  = v.title;
   document.getElementById('moodSub').textContent   = v.sub;
   document.getElementById('moodCta').textContent   = '往下看價格合理區 ▼';
-  const wxEl = document.getElementById('moodWx');
-  wxEl.hidden = !wx;
-  document.getElementById('moodWxText').textContent = wx ? wx.line : '';
+  const wxEl = document.getElementById('moodWx'), wxText = document.getElementById('moodWxText');
+  if (wxEl && wxText) { wxEl.hidden = !wx; wxText.textContent = wx ? wx.line : ''; }
 
   const idxEl = document.getElementById('moodIdx');
   idxEl.className = 'mood-idx flat';
