@@ -27,6 +27,9 @@
   .mood-sub   { font-size:14px; color:var(--bright); margin-top:3px; line-height:1.5; }
   .mood-cta   { font-size:16px; color:var(--mood-cta); margin-top:5px; font-weight:600; }
   .mood-idx   { font-family:var(--mono); font-size:15px; margin-top:4px; color:var(--dim); }
+  .mood-wx    { font-size:13px; margin-top:2px; color:var(--dim); line-height:1.5; }   /* 天氣觀測：與行情時間分行 */
+  .mood-wx a  { color:inherit; white-space:nowrap; }
+  .mood-main, .mood-sub { word-break:keep-all; overflow-wrap:anywhere; }   /* 只在標點換行，不把「大盤」拆開、不留孤字 */
   /* CP7 Visual Gate：加權漲跌幅＝方向性資料，台股紅漲綠跌（>0 紅、<0 綠、=0 neutral）；label 維持次要字，數值加粗 */
   .mood-idx .mi-val { font-weight:600; }
   .mood-idx.up .mi-val{ color:var(--up); } .mood-idx.dn .mi-val{ color:var(--dn); } .mood-idx.flat .mi-val{ color:var(--bright); }
