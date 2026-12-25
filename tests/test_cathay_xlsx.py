@@ -1,5 +1,6 @@
-"""國泰官網持股權重 Excel 備援（scripts/cathay_xlsx.py、fetch_active_etf.fetch_cathay）測試。
+"""國泰官網持股權重 Excel 備援（scripts/cathay_xlsx.py、fetch_active_etf.fetch_cathay_manual）測試。
 fixtures/cathay/00400A_2026-12-15.xlsx 為 PO 2026-12-16 自國泰投信官網下載的原件（未改動），封網執行。"""
+import datetime
 import io
 import shutil
 import socket
@@ -79,21 +80,49 @@ def test_latest_newer(tmp_path):
     assert cx.latest_newer(str(tmp_path / "nope"), "00400A", None) is None
 
 
-def test_fetch_cathay_fallback(tmp_path, monkeypatch):
-    import datetime
-    import fetch_active_etf as fa
+D = datetime.date
+
+
+def test_any_filename_uses_content_date(tmp_path):
+    (tmp_path / "基金持股權重 (1).xlsx").write_bytes(raw())
+    (tmp_path / "README.md").write_text("x")
+    good, issues = cx.scan(str(tmp_path), "00400A", D(2026, 12, 25))
+    assert [r["data_date"] for r in good] == ["2026-12-15"] and issues == []
+
+
+def test_scan_reports_bad_files_and_keeps_good(tmp_path):
     shutil.copy(F, tmp_path / "00400A_2026-12-15.xlsx")
+    (tmp_path / "a.xlsx").write_bytes(b"not a zip")
+    (tmp_path / "b.xls").write_bytes(b"old")
+    (tmp_path / "c.xlsx").write_bytes(_patch("2026/12/15基金持股權重", "2027/01/05基金持股權重"))   # 未來
+    (tmp_path / "d.xlsx").write_bytes(_patch("00400A", "00878"))                                     # 別檔
+    good, issues = cx.scan(str(tmp_path), "00400A", D(2026, 12, 25))
+    assert [r["data_date"] for r in good] == ["2026-12-15"]
+    assert [x[0] for x in issues] == list("abcd")
+
+
+def test_same_day_conflict_not_adopted(tmp_path):
+    (tmp_path / "a.xlsx").write_bytes(raw())
+    (tmp_path / "b.xlsx").write_bytes(raw())
+    assert len(cx.scan(str(tmp_path), "00400A", D(2026, 12, 25))[0]) == 1        # 重複上傳同一份：沒事
+    (tmp_path / "b.xlsx").write_bytes(_patch("1,378,000", "1,379,000"))
+    good, issues = cx.scan(str(tmp_path), "00400A", D(2026, 12, 25))
+    assert good == [] and "內容不同" in issues[0]
+
+
+def test_fetch_manual_never_connects(tmp_path, monkeypatch):
+    import fetch_active_etf as fa
     monkeypatch.setattr(fa, "CATHAY_MANUAL_DIR", tmp_path)
-    monkeypatch.setattr(fa, "_cathay_get", lambda *a, **k: (_ for _ in ()).throw(OSError("HTTP Error 403: Forbidden")))
-    monkeypatch.setattr(fa.time, "sleep", lambda s: None)
+    monkeypatch.setattr(fa.urllib.request, "urlopen",
+                        lambda *a, **k: (_ for _ in ()).throw(AssertionError("不得連線國泰")))
     snap = {"etfs": {"00400A": {"data_date": "2026-12-09", "holdings": {}}}}
     monkeypatch.setattr(fa, "load_json", lambda p, default=None: snap)
-    out = fa.fetch_cathay(datetime.date(2026, 12, 16))
-    assert out["00400A"]["data_date"] == "2026-12-15" and len(out["00400A"]["holdings"]) == 53
-    assert out["00400A"]["issuer"] == "國泰"
-    # 快照已是 12-15 → 同一份檔不再採用，維持「沒抓到」（告警照常）
+    day = D(2026, 12, 16)
+    assert fa.fetch_cathay_manual(day) == {}                    # 沒有上傳檔
+    shutil.copy(F, tmp_path / "x.xlsx")
+    out = fa.fetch_cathay_manual(day)["00400A"]
+    assert out["data_date"] == "2026-12-15" and len(out["holdings"]) == 53 and out["issuer"] == "國泰"
+    assert fa.fetch_cathay_manual(day, specific=True) == {}
     snap["etfs"]["00400A"]["data_date"] = "2026-12-15"
-    assert fa.fetch_cathay(datetime.date(2026, 12, 17)) == {}
-    # 回補（specific）不讀備援
-    snap["etfs"]["00400A"]["data_date"] = "2026-12-09"
-    assert fa.fetch_cathay(datetime.date(2026, 12, 12), specific=True) == {}
+    assert fa.fetch_cathay_manual(day) == {}                    # 同一份不重複採用
+    assert "cathaysite" not in Path(fa.__file__).read_text(encoding="utf-8")

@@ -1,8 +1,12 @@
-"""00400A 從持股異動下架（PO 2026-12-22）：不連線國泰、不輸出、不告警；其他檔與沿用機制不變。"""
+"""00400A 改人工下載更新（PO 2026-12-25）與下架機制（RETIRED，目前空）：
+不連線國泰；沒新檔不告警、檔案不合格要告警；其他檔與沿用機制不變。"""
 import datetime
 import json
+import shutil
 import sys
 from pathlib import Path
+
+import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import active_holdings_coverage as C  # noqa: E402
@@ -22,14 +26,22 @@ def _row(name, **kw):
                  "last_change_date": "2026-12-21"}, **kw)
 
 
+ROOT = Path(__file__).resolve().parents[1]
+
+
+@pytest.fixture
+def retired(monkeypatch):
+    monkeypatch.setitem(C.RETIRED, "00400A", "測試")
+
+
 def test_scope_is_only_00400A():
-    assert set(C.RETIRED) == {"00400A"}
+    assert C.RETIRED == {} and set(C.MANUAL) == {"00400A"}
     assert C.out_of_scope("00400A") and C.out_of_scope("00986D")
     assert not C.out_of_scope("00981A") and not C.is_active_bond("00400A")
-    assert F.fetch_cathay not in F.ADAPTERS
+    assert F.fetch_cathay_manual in F.ADAPTERS
 
 
-def test_main_drops_retired_keeps_others(tmp_path, monkeypatch):
+def test_main_drops_retired_keeps_others(tmp_path, monkeypatch, retired):
     out, snap = tmp_path / "active_flow.json", tmp_path / "_active_snapshot.json"
     out.write_text(json.dumps({"etfs": {"00400A": _row("國泰"), "00405A": _row("甲"), "00982A": _row("乙")}}))
     snap.write_text(json.dumps({"fetched": "x", "etfs": {
@@ -39,9 +51,6 @@ def test_main_drops_retired_keeps_others(tmp_path, monkeypatch):
     monkeypatch.setattr(F, "SNAPSHOT", snap)
     monkeypatch.setattr(F, "closes_on", lambda d, max_lookback=6: ("20261222", {"2330": 1000.0}))
 
-    def boom(*a, **k):
-        raise AssertionError("不得連線國泰")
-    monkeypatch.setattr(F, "_cathay_get", boom)
     # 只有 00405A 抓到，00982A 沒抓到（須沿用）
     monkeypatch.setattr(F, "ADAPTERS", [lambda d, specific=False: {
         "00405A": {"name": "甲", "issuer": "X", "data_date": "2026-12-22", "holdings": _h(2000)}}])
@@ -65,9 +74,40 @@ def _alerts(monkeypatch, tmp_path, code):
     return [x for x in D.check_active_flow(datetime.date(2026, 12, 21)) if code in x]
 
 
-def test_alert_only_silenced_for_retired(tmp_path, monkeypatch):
+def test_alert_only_silenced_for_manual(tmp_path, monkeypatch):
     assert _alerts(monkeypatch, tmp_path, "00400A") == []
     assert _alerts(monkeypatch, tmp_path, "00401A")          # 反向：別檔停更照樣告警
+
+
+def test_bad_upload_and_anomaly_alert(tmp_path, monkeypatch):
+    d = tmp_path / "pcf"
+    d.mkdir()
+    (d / "壞檔.xlsx").write_bytes(b"x")
+    monkeypatch.setattr(D, "MANUAL_PCF", d)
+    got = _alerts(monkeypatch, tmp_path, "00400A")
+    assert len(got) == 1 and "壞檔.xlsx" in got[0]
+
+
+def test_uploaded_file_flows_end_to_end(tmp_path, monkeypatch):
+    """12-15 快照＋上傳 12-21 原件 → 自動算出異動；下一輪沒有新檔 → 沿用、不重算。"""
+    out, snap, d = tmp_path / "f.json", tmp_path / "s.json", tmp_path / "pcf"
+    d.mkdir()
+    old = F.cathay_xlsx.parse((ROOT / "data/manual_pcf/00400A_2026-12-15.xlsx").read_bytes(), "00400A")
+    snap.write_text(json.dumps({"fetched": "x", "etfs": {"00400A": {
+        "name": "主動國泰動能高息", "issuer": "國泰", "data_date": old["data_date"], "holdings": old["holdings"]}}}))
+    shutil.copy(ROOT / "data/manual_pcf/00400A_2026-12-21.xlsx", d / "下載.xlsx")
+    for k, v in (("OUT", out), ("SNAPSHOT", snap), ("CATHAY_MANUAL_DIR", d)):
+        monkeypatch.setattr(F, k, v)
+    monkeypatch.setattr(F, "closes_on", lambda day, max_lookback=6: (day.strftime("%Y%m%d"), {"2330": 1000.0}))
+    other = lambda day, specific=False: {"00405A": {"name": "甲", "issuer": "X", "data_date": "2026-12-21", "holdings": _h(1)}}
+    monkeypatch.setattr(F, "ADAPTERS", [other, F.fetch_cathay_manual])
+    assert F.main() == 0
+    e = json.loads(out.read_text(encoding="utf-8"))["etfs"]["00400A"]
+    assert (e["flow_from"], e["flow_to"], e["data_date"]) == ("2026-12-15", "2026-12-21", "2026-12-21")
+    assert e["manual"] is True and e["fetched"] is True and len(e["flow"]) + len(e["no_price"]) == 20
+    assert F.main() == 0
+    e2 = json.loads(out.read_text(encoding="utf-8"))["etfs"]["00400A"]
+    assert e2["fetched"] is False and e2["manual"] is True and e2["flow"] == e["flow"]
 
 
 def _evaluate(codes, flow_codes, state):

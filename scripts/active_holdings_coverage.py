@@ -15,10 +15,14 @@ def is_active_bond(code):
 
 # PO 2026-12-22 決定從「持股異動」下架的 ETF（代號 → 原因）。只影響持股異動的抓取、輸出與監控，
 # 不影響行情、配息、排行、分類。新增代號須 PO 核准，不可拿來遮掩抓不到的來源。
-RETIRED={'00400A':'國泰投信 2026-12-22 書面回覆：不提供外部網站串接 API 或其他資料索取管道'}
+RETIRED={}
+
+# 投信不提供自動存取、改由 PO 人工下載官網檔案更新的 ETF（PO 2026-12-25）。程式不連線該投信，只讀 data/manual_pcf。
+# 沒有新檔是正常狀態，不列入「抓不到／停更」告警；上傳的檔不合格則一定告警（daily_check）。新增代號須 PO 核准。
+MANUAL={'00400A':'國泰投信 2026-12-22 書面回覆：不提供外部網站串接 API 或其他資料索取管道'}
 
 def out_of_scope(code):
-    return is_active_bond(code) or code in RETIRED
+    return is_active_bond(code) or code in RETIRED or code in MANUAL
 
 STATE_KEYS=('active_gap_rounds','active_gap_first','active_gap_last','active_gap_run','active_gap_notified')
 # R1 F1：完整性監控本身失效（名單縮水、單市場、舊輸出…）的受控追蹤。單一鍵 'monitor'，沿 daily_state {鍵: 數值} 契約。

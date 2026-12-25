@@ -505,7 +505,7 @@ function renderFlow(code) {
     document.getElementById('flowSell').textContent = hasAmt ? '-' + _oku(e.sell || 0) : '—';
     // 各投信 PCF 公告有 1~2 天落差且各檔不同，資料日一定要標出來
     document.getElementById('flowCover').textContent =
-      '資料來源：' + e.issuer + '投信官網公告 PCF（申購買回清單）　最新資料日 ' + (e.data_date || '-') +
+      '資料來源：' + e.issuer + (e.manual === true ? '投信官網「基金持股權重」檔（人工下載更新）' : '投信官網公告 PCF（申購買回清單）') + '　最新資料日 ' + (e.data_date || '-') +
       (e.price_date ? '　金額以 ' + _flowYmd(e.price_date) + ' 收盤價換算' : '') +
       '　PCF 公告通常落後行情 1~2 天';
     const npRows = _npRows(e), np = npRows.length;
@@ -523,7 +523,9 @@ function renderFlow(code) {
     // flow_to 晚於 data_date（統一投信同一天查兩次日期不同，程式保留較早的資料日）：
     // 不能再說「最新 PCF 持股無異動」——下面的異動就是比資料日更新的那份，照原始日期並列。
     const toAhead = !!(e.flow_to && e.data_date && e.flow_to > e.data_date);
-    if (e.fetched === false)
+    if (e.fetched === false && e.manual === true)
+      tips.push('ℹ 這檔由人工下載官網檔案更新，不是每天都有新資料；目前資料日 ' + (e.data_date || '-'));
+    else if (e.fetched === false)
       tips.push('⚠ 本次自動抓取未取得新資料，以下沿用先前保存的資料（資料日 ' + (e.data_date || '-') + '）');
     if (toAhead)
       tips.push('⚠ 投信公告的資料日（' + e.data_date + '）早於異動比較區間（'

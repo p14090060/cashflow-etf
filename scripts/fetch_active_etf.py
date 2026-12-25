@@ -33,7 +33,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import active_holdings_coverage  # RETIRED：PO 核准從持股異動下架的代號
-import cathay_xlsx  # 00400A：國泰 API 403 時讀 PO 下載的官網 Excel（data/manual_pcf）
+import cathay_xlsx  # 00400A：讀 PO 人工下載的官網 Excel（data/manual_pcf）
 import tpex_run_cache  # 櫃買收盤連線失敗時，改用同輪 fetch_etf.py 已取得的同日官方收盤
 import mega_feed   # 00996A 交接檔 contract／驗證／交易日（只讀，不寫正式資料）
 from json_safe import DataInvalid, NON_EQUITY_FORMAT, NON_EQUITY_FUNDS, NON_EQUITY_SECTIONS, check_non_equity_status
@@ -2059,98 +2059,32 @@ def parse_jpm_strict(ticker, raw, today=None):
     return {"name": name, "issuer": "摩根", "data_date": data_date, "holdings": holdings}
 
 # ══════════════════════════════════════════════════════════════
-# Adapter：國泰投信（cwapi.cathaysite.com.tw）
-#   GET api/ETF/GetETFDetailStockList?FundCode=EA&SearchDate=YYYY-MM-DD
-#   完全開放、不用 token。欄位 stockCode / stockName / volumn / weights。
-#   ⚠ 我第一次找錯端點，白白把國泰列成「只有權重不做」——記帳一下免得重蹈：
-#     · `GetIndexStockWeights` 只回 {stockCode,stockName,weights}，**沒有股數**，
-#       但它是「指數成分權重」，不是基金持股，本來就不該拿來用。
-#     · `BuySale/GetStocksList` 回空陣列，因為 00400A 是現金申購買回型，
-#       PCF 沒有股票籃——這也不代表官網沒揭露持股。
-#     · 真正那支要傳 **`SearchDate`**（我一開始傳 `date`，所以回「查無資料」，
-#       被我誤讀成沒資料）。**參數名錯 ≠ 資料不存在。**
-#   ⚠ 欄位名是 `volumn`（他們自己拼錯的，不是 volume）。
-#   資料日：預設取 `GetETFAssets` 的 `preDate`；查歷史直接把日期塞 SearchDate，
-#   非交易日會回空陣列，不會默默給前一天，所以送什麼日期就是什麼日期。
+# Adapter：國泰投信（人工下載官網 Excel，不連線國泰）
+#   國泰 2026-12-22 書面回覆不提供外部網站串接，API 自 12-11 起也回 403 → 不從程式連線，也不換網路出口或偽裝瀏覽器。
+#   PO 用瀏覽器下載「基金持股權重」Excel、上傳到 data/manual_pcf，之後的解析、日期驗證、比對、發布由排程自動完成。
+#   沒有比快照新的檔 → 不輸出，由 main() 的 [KEEP] 沿用上次結果；上傳的檔不合格 → daily_check 發 TG。
 # ══════════════════════════════════════════════════════════════
-CATHAY_API   = "https://cwapi.cathaysite.com.tw/api/"
-CATHAY_FUNDS = {"00400A": ("EA", "主動國泰動能高息")}
-# 2026-12-11 起 cwapi 對 Actions／雲端一律 Akamai 403（真實瀏覽器從雲端開官網也被擋，不繞過）。
-# 備援：PO 從官網下載的「基金持股權重」Excel 放 data/manual_pcf/<代號>_<YYYY-MM-DD>.xlsx。
-# 只在 API 失敗時讀，且只採資料日晚於目前快照的檔——沒有新檔就照舊 fetched=false，告警不被蓋掉。
+CATHAY_FUNDS = {"00400A": "主動國泰動能高息"}
 CATHAY_MANUAL_DIR = ROOT / "data" / "manual_pcf"
 
 
-def _cathay_manual(ticker, name):
-    try:
-        cur = (((load_json(SNAPSHOT) or {}).get("etfs") or {}).get(ticker) or {}).get("data_date")
-        rec = cathay_xlsx.latest_newer(str(CATHAY_MANUAL_DIR), ticker, cur)
-    except Exception as e:                       # 備援本身壞掉不能拖垮其他投信
-        print(f"[國泰-Excel] {ticker} 備援讀取失敗：{type(e).__name__}: {e}")
-        return None
-    if rec is None:
-        print(f"[國泰-Excel] {ticker} 沒有資料日晚於 {cur} 的官網 Excel，不採用")
-        return None
-    holdings = _Holdings()
-    for c, h in rec["holdings"].items():
-        holdings[c] = h
-    print(f"[國泰-Excel] {ticker} {name}：{len(holdings)} 檔，資料日 {rec['data_date']}"
-          f"（官網 Excel，sha256 {rec['sha256'][:12]}…）")
-    return {"name": name, "issuer": "國泰", "data_date": rec["data_date"], "holdings": holdings}
-
-
-def _cathay_get(path, **params):
-    url = CATHAY_API + path + "?" + urllib.parse.urlencode(params)
-    req = urllib.request.Request(url, headers={
-        "User-Agent": UA, "Referer": "https://www.cathaysite.com.tw/"})
-    return json.loads(urllib.request.urlopen(req, timeout=25, context=_SSL)
-                      .read().decode("utf-8"))
-
-
-def fetch_cathay(date_obj, specific=False):
+def fetch_cathay_manual(date_obj, specific=False):
+    if specific:
+        return {}          # 前一份以快照為準，不回補
     out = {}
-    for ticker, (fund_code, name) in CATHAY_FUNDS.items():
-        try:
-            if specific:
-                data_date = date_obj.strftime("%Y-%m-%d")
-            else:
-                pre = str(((_cathay_get("ETF/GetETFAssets", FundCode=fund_code)
-                            .get("result")) or {}).get("preDate") or "")
-                m = re.search(r"(\d{4})[/-](\d{2})[/-](\d{2})", pre)
-                if not m:
-                    print(f"[國泰] {ticker} {name}：GetETFAssets 讀不到 preDate")
-                    continue
-                data_date = f"{m.group(1)}-{m.group(2)}-{m.group(3)}"
-            rows = _cathay_get("ETF/GetETFDetailStockList",
-                               FundCode=fund_code,
-                               SearchDate=data_date).get("result") or []
-        except Exception as e:
-            print(f"[國泰] {ticker} 失敗: {e}")
-            if not specific:
-                got = _cathay_manual(ticker, name)
-                if got:
-                    out[ticker] = got
+    snap = (load_json(SNAPSHOT) or {}).get("etfs") or {}
+    for ticker, name in CATHAY_FUNDS.items():
+        cur = (snap.get(ticker) or {}).get("data_date")
+        rec = cathay_xlsx.latest_newer(str(CATHAY_MANUAL_DIR), ticker, cur)
+        if rec is None:
+            print(f"[國泰-Excel] {ticker} 沒有資料日晚於 {cur} 的上傳檔，沿用上次資料")
             continue
-
         holdings = _Holdings()
-        for r in rows:
-            code = str(r.get("stockCode") or "").strip()
-            if not re.fullmatch(r"\d{4,6}[A-Z]?", code):
-                continue
-            try:
-                share = int(float(str(r.get("volumn") or "").replace(",", "")))
-            except ValueError:
-                continue
-            if share:
-                holdings[code] = {"name": str(r.get("stockName") or "").strip(),
-                                  "shares": share}
-        if holdings:
-            out[ticker] = {"name": name, "issuer": "國泰",
-                           "data_date": data_date, "holdings": holdings}
-            print(f"[國泰] {ticker} {name}：{len(holdings)} 檔，資料日 {data_date}")
-        else:
-            print(f"[國泰] {ticker} {name}：{data_date} 無持股資料")
-        time.sleep(1)
+        for c, h in rec["holdings"].items():
+            holdings[c] = h
+        out[ticker] = {"name": name, "issuer": "國泰", "data_date": rec["data_date"], "holdings": holdings}
+        print(f"[國泰-Excel] {ticker} {name}：{len(holdings)} 檔，資料日 {rec['data_date']}"
+              f"（人工下載官網 Excel，sha256 {rec['sha256'][:12]}…）")
     return out
 
 # ══════════════════════════════════════════════════════════════
@@ -2486,10 +2420,8 @@ def fetch_schdr(date_obj, specific=False):
 ADAPTERS = [fetch_tsit, fetch_sinopac, fetch_kgi, fetch_taishin, fetch_ctbc,
             fetch_capital, fetch_fubon, fetch_nomura, fetch_fuhwa, fetch_allianz,
             fetch_fsitc, fetch_mega, fetch_yuanta, fetch_jpm,
-            fetch_ab, fetch_esun, fetch_allianz_discovered, fetch_nomura_strict, fetch_schdr]
-
-# fetch_cathay 刻意不在 ADAPTERS：國泰 2026-12-22 書面回覆不提供外部網站串接，PO 決定 00400A 從持股異動
-# 下架（active_holdings_coverage.RETIRED），因此不再連線國泰、也不讀手動 Excel。函式保留備查。
+            fetch_ab, fetch_esun, fetch_allianz_discovered, fetch_nomura_strict, fetch_schdr,
+            fetch_cathay_manual]
 
 # NEW_ACTIVE_HOLDINGS：新接兩檔的日期保護（既有其他檔維持原行為）
 STRICT_DATE_GUARD = ("00418A", "00413A", "00412A", "00420A", "00999A", "00419A", "00421A", "00422A")   # 00420A／00999A：較舊／同日矛盾不覆蓋
@@ -3060,6 +2992,8 @@ def main():
             # build_flow 的不變量自檢結果，None = 正常
             "anomaly":   f.get("anomaly"),
         }
+        if code in active_holdings_coverage.MANUAL:
+            row["manual"] = True                     # 前端標明「人工下載更新」，不說成自動抓取失敗
         # 有異動就算數，不能只看 changed —— changed 只計「查得到台股收盤價」的，
         # 全海外持股的 ETF（00983A 中信ARK、00989A 摩根美國科技、00402A 安聯
         # 美國科技，台股持股都是 0 檔）換股時 changed 永遠是 0，連 no_price 都

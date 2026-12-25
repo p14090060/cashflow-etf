@@ -287,7 +287,9 @@ function _dtHoldingsHtml(fe) {
   // 與 flow.js 持股異動頁同一套判斷（D1／D2）：fetched:false 只講得到證實的事；
   // flow_to 晚於 data_date 時不能說「無異動」；其餘條件互斥，避免同一檔疊出互相矛盾的兩則
   const toAhead = !!(fe.flow_to && fe.data_date && fe.flow_to > fe.data_date);
-  if (fe.fetched === false) {
+  if (fe.fetched === false && fe.manual === true) {
+    notes.push('這檔由人工下載官網檔案更新，不是每天都有新資料；目前資料日 ' + (fe.data_date || '-'));
+  } else if (fe.fetched === false) {
     notes.push('本次自動抓取未取得新資料，以下沿用先前保存的資料（資料日 ' + (fe.data_date || '-') + '）');
   }
   if (toAhead) {

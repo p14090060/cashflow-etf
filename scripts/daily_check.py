@@ -84,6 +84,7 @@ FETCH_ETF          = ROOT / "fetch_etf.py"
 STALE_PENDING_DAYS = 90
 
 ACTIVE_FLOW      = ROOT / "data" / "active_flow.json"
+MANUAL_PCF = ROOT / "data" / "manual_pcf"   # PO 人工下載的官網持股檔
 ACTIVE_MIN_ETFS  = 26    # 目前接 31 檔；本次實抓掉到 26 以下 = 約兩家投信的 adapter 壞了
                          # （少 3 檔以內由下面的 kept 檢查負責，這條是整批掛掉的後盾）
 ACTIVE_STALE_ALL = 1     # 全部 ETF 的最新資料日都落後「最後交易日」超過這幾個交易日 → 整條抓取停擺
@@ -225,7 +226,15 @@ def check_active_flow(today=None) -> list:
     if not data:
         return ["• active_flow.json 讀取失敗或不存在"]
 
-    from active_holdings_coverage import out_of_scope
+    from active_holdings_coverage import out_of_scope, MANUAL
+    # 人工下載更新的 ETF：沒有新檔是正常的，不算「抓不到／停更」；但上傳的檔不合格、或異動自檢不過一定要講，
+    # 否則 PO 以為傳了就會更新（PO 2026-12-25）
+    import cathay_xlsx
+    for code in MANUAL:
+        e = (data.get("etfs") or {}).get(code) or {}
+        if e.get("anomaly"):
+            issues.append(f"• 🐛 {code} {e.get('name','')}：{e['anomaly']}")
+        issues += [f"• {code} 上傳的 Excel {x}" for x in cathay_xlsx.scan(str(MANUAL_PCF), code, today)[1]]
     etfs = {c: e for c, e in (data.get("etfs") or {}).items() if not out_of_scope(c)}
     # 只算「本次真的抓到」的。輸出會保留抓不到的 ETF（fetched:false）避免它從畫面
     # 消失，所以 len(etfs) 只增不減——拿總數當警戒線的話，全部投信掛掉也不會叫。

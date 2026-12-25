@@ -10,7 +10,7 @@ from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from active_holdings_coverage import RETIRED  # noqa: E402  PO 核准下架持股異動的代號
+from active_holdings_coverage import MANUAL, RETIRED  # noqa: E402  PO 核准下架／改人工下載的代號
 from rank_visibility import hidden_with_volume  # noqa: E402  pure function, no writer/network
 
 
@@ -107,14 +107,14 @@ def audit(root, previous_root=None):
             add('market_member_missing_from_base', code)
 
     for code, row in sorted(records.get('active_flow.json', {}).items()):
-        if row.get('fetched') is False:
+        if row.get('fetched') is False and code not in MANUAL:
             add('holdings_fetch_failed', code, data_date=row.get('data_date'), reason=row.get('reason'))
         elif not isinstance(row.get('fetched'), bool):
             add('holdings_fetch_status_unknown', code, data_date=row.get('data_date'))
     # A missing active-flow row is a coverage lead, not proof an adapter is absent.
     if 'active_flow.json' in records:
         for code, row in sorted(records.get('_base.json', {}).items()):
-            if str(row.get('name', '')).startswith('主動') and code not in records['active_flow.json'] and code not in RETIRED:
+            if str(row.get('name', '')).startswith('主動') and code not in records['active_flow.json'] and code not in RETIRED and code not in MANUAL:
                 add('active_coverage_needs_check', code, name=row.get('name'))
 
     return {'schema_version': 1, 'mode': 'read_only_triage', 'snapshots': snapshots,

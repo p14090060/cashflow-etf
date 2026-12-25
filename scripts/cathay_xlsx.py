@@ -1,11 +1,9 @@
 # -*- coding: utf-8 -*-
 """國泰投信官網「基金持股權重」Excel（PO 手動下載、存進 repo）的解析與備援讀取。
 
-起因（2026-12-16）：國泰 cwapi 自 12-11 起對 GitHub Actions 與雲端一律回 Akamai 403，
-00400A 持股停在 12-09。官網同一份資料可由一般瀏覽器下載成 Excel，PO 下載後放進
-data/manual_pcf/<代號>_<YYYY-MM-DD>.xlsx。fetch_cathay 在 API 失敗時才讀，
-且只採「資料日晚於目前快照」的檔案——同一份檔不會被當成每天都有抓到，
-API 沒恢復、也沒有新檔時仍是 fetched=false，既有告警照常觸發。
+國泰不提供自動存取（2026-12-11 起 API 回 403；12-22 書面回覆不提供串接），所以下載由 PO 用瀏覽器完成，
+上傳到 data/manual_pcf 之後的解析、日期驗證、比對、發布全部自動（PO 2026-12-25）。
+檔名不限：代號與資料日一律以檔案內容為準；檔名若寫成 <代號>_<YYYY-MM-DD>.xlsx，則須與內容一致。
 
 只用標準函式庫（zipfile＋xml），不新增套件、不動 workflow。
 解析失敗或任何核對不過 → ValueError，不採用該檔。
@@ -103,26 +101,46 @@ def parse(raw, code):
             "sha256": hashlib.sha256(raw).hexdigest()}
 
 
-def latest_newer(dir_path, code, after_date):
-    """dir_path 內 <code>_<日期>.xlsx 中，資料日嚴格晚於 after_date（ISO 字串或 None）的最新一份 → parse 結果＋path；沒有 → None。
-    檔名日期須與檔內資料日一致；解析失敗的檔案略過並印原因。"""
+def scan(dir_path, code, today=None):
+    """讀 dir_path 內所有上傳檔 → (合格清單（資料日舊→新，含 path）, 不合格說明 list)。
+    不合格：不是 xlsx、內容核對不過、檔名日期與內容不符、資料日在未來、同一資料日有內容不同的檔（該日全部不採用）。"""
     if not dir_path or not os.path.isdir(dir_path):
-        return None
-    cands = []
-    for n in os.listdir(dir_path):
-        m = FILE_RE.fullmatch(n)
-        if m and m.group(1) == code and (after_date is None or m.group(2) > after_date):
-            cands.append((m.group(2), n))
-    for d, n in sorted(cands, reverse=True):
+        return [], []
+    today = today or datetime.datetime.now(datetime.timezone(datetime.timedelta(hours=8))).date()
+    by_day, issues = {}, []
+    for n in sorted(os.listdir(dir_path)):
         p = os.path.join(dir_path, n)
+        if n.startswith((".", "~$")) or n.lower().endswith(".md") or not os.path.isfile(p):
+            continue
         try:
+            if not n.lower().endswith(".xlsx"):
+                raise ValueError("不是 .xlsx 檔")
             with open(p, "rb") as f:
                 rec = parse(f.read(), code)
-            if rec["data_date"] != d:
-                raise ValueError("檔名日期 %s 與檔內資料日 %s 不符" % (d, rec["data_date"]))
-        except (ValueError, KeyError, OSError, zipfile.BadZipFile, ET.ParseError) as e:
-            print("[國泰-Excel] %s 不採用：%s" % (n, e))
+            m = FILE_RE.fullmatch(n)
+            if m and (m.group(1), m.group(2)) != (code, rec["data_date"]):
+                raise ValueError("檔名 %s %s 與檔內 %s %s 不符" % (m.group(1), m.group(2), code, rec["data_date"]))
+            if rec["data_date"] > today.isoformat():
+                raise ValueError("資料日 %s 晚於今天" % rec["data_date"])
+        except Exception as e:                       # 上傳檔什麼內容都可能，一份壞檔不能影響其他檔
+            issues.append("%s 不採用：%s" % (n, e if isinstance(e, ValueError) else "無法讀取（%s）" % type(e).__name__))
             continue
         rec["path"] = p
-        return rec
-    return None
+        by_day.setdefault(rec["data_date"], []).append(rec)
+    good = []
+    for d, recs in sorted(by_day.items()):
+        if any(r["holdings"] != recs[0]["holdings"] for r in recs):
+            issues.append("資料日 %s 有 %d 份內容不同的檔，都不採用：%s"
+                          % (d, len(recs), "、".join(os.path.basename(r["path"]) for r in recs)))
+        else:
+            good.append(recs[0])
+    return good, issues
+
+
+def latest_newer(dir_path, code, after_date, today=None):
+    """資料日嚴格晚於 after_date（ISO 字串或 None）的最新一份合格檔；沒有 → None。不合格的檔印出原因。"""
+    good, issues = scan(dir_path, code, today)
+    for x in issues:
+        print("[國泰-Excel] " + x)
+    good = [r for r in good if after_date is None or r["data_date"] > after_date]
+    return good[-1] if good else None
