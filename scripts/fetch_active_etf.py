@@ -84,6 +84,17 @@ def _plain(html):
     return re.sub(r"\s+", " ", t).strip()
 
 
+def _page_hint(tag, html, marks):
+    """抓到頁面卻解不出持股時，印出頁面特徵，分辨「暫時回空／被擋／改版」。
+
+    只寫 log，不影響採用與否；marks 是正常頁面才會有的字樣。
+    """
+    html = html or ""
+    found = "、".join(f"{k}×{html.count(k)}" for k in marks)
+    print(f"[{tag}] 頁面特徵：{len(html)} 字元；{found}")
+    print(f"[{tag}] 頁面文字前 200 字：{_plain(html)[:200]}")
+
+
 def _ms_date(v):
     """PCF 回傳的日期 -> "2026-09-22"；解析不出來回 None。
 
@@ -503,6 +514,7 @@ def fetch_kgi(date_obj, specific=False):
             # fail closed：沒有唯一可信的資料日就整檔不交出去 → main() 走既有 KEEP，
             # 快照與 Flow 都不會被碰到，也不會寫入 null 日期
             print(f"[凱基] {ticker} 讀不到唯一的資料日（括號日期 {sorted(paren) or '無'}），本次不採用")
+            _page_hint("凱基", page, ("<tr", "DataDate", "淨值", "查無"))
             time.sleep(1)
             continue
 
@@ -1915,6 +1927,7 @@ def fetch_yuanta(date_obj, specific=False):
             print(f"[元大] {ticker} {name}：抓到 {len(holdings)} 檔但讀不到交易日期，略過")
         else:
             print(f"[元大] {ticker} {name}：__NUXT__ 裡解不到 StockWeights")
+            _page_hint("元大", h, ("window.__NUXT__", "StockWeights", "qty:", "交易日期", ticker))
         time.sleep(1)
     return out
 
