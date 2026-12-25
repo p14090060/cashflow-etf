@@ -101,6 +101,11 @@ def test_scan_reports_bad_files_and_keeps_good(tmp_path):
     assert [x[0] for x in issues] == list("abcd")
 
 
+def test_reason_is_truncated(tmp_path):
+    (tmp_path / "a.xlsx").write_bytes(_patch("1,378,000", "9" * 9000 + "x"))
+    assert len(cx.scan(str(tmp_path), "00400A", D(2026, 12, 25))[1][0]) < 300
+
+
 def test_same_day_conflict_not_adopted(tmp_path):
     (tmp_path / "a.xlsx").write_bytes(raw())
     (tmp_path / "b.xlsx").write_bytes(raw())

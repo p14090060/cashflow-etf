@@ -507,7 +507,7 @@ function renderFlow(code) {
     document.getElementById('flowCover').textContent =
       '資料來源：' + e.issuer + (e.manual === true ? '投信官網「基金持股權重」檔（人工下載更新）' : '投信官網公告 PCF（申購買回清單）') + '　最新資料日 ' + (e.data_date || '-') +
       (e.price_date ? '　金額以 ' + _flowYmd(e.price_date) + ' 收盤價換算' : '') +
-      '　PCF 公告通常落後行情 1~2 天';
+      (e.manual === true ? '' : '　PCF 公告通常落後行情 1~2 天');
     const npRows = _npRows(e), np = npRows.length;
     const tips = [];
     // 「以下為…」這種話只有在下面真的有東西時才能講。沿用的舊紀錄可能根本

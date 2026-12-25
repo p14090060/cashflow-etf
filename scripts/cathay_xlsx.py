@@ -123,7 +123,8 @@ def scan(dir_path, code, today=None):
             if rec["data_date"] > today.isoformat():
                 raise ValueError("資料日 %s 晚於今天" % rec["data_date"])
         except Exception as e:                       # 上傳檔什麼內容都可能，一份壞檔不能影響其他檔
-            issues.append("%s 不採用：%s" % (n, e if isinstance(e, ValueError) else "無法讀取（%s）" % type(e).__name__))
+            why = str(e) if isinstance(e, ValueError) else "無法讀取（%s）" % type(e).__name__
+            issues.append("%s 不採用：%s" % (n[:80], why[:200]))   # 原因可能帶整格內容，過長會讓整則 TG 送不出去
             continue
         rec["path"] = p
         by_day.setdefault(rec["data_date"], []).append(rec)
