@@ -66,10 +66,34 @@ def is_trading_hour(now=None):
 HOLIDAY_URL      = "https://openapi.twse.com.tw/v1/holidaySchedule/holidaySchedule"
 _TRADING_DAY_KW  = ("開始交易", "最後交易")
 
+_STATIC_CAL       = ROOT / "js" / "trading-calendar.js"   # 前端同一份已核官方休市表（逐年保存）
+
+def static_holiday_schedule():
+    """讀 js/trading-calendar.js 的 {date: 名稱}。任何一處不完整（缺 years／days、日期不合法、
+    年度與 years 不符、名稱空白）→ 整份不用，回 {}。"""
+    try:
+        text  = _STATIC_CAL.read_text(encoding="utf-8")
+        years = json.loads(re.search(r"^\s*years:\s*(\[[^\]]*\])", text, re.M).group(1))
+        days  = json.loads(re.search(r"^\s*days:\s*(\{[^}]*\})", text, re.M).group(1))
+        out = {}
+        for k, name in days.items():
+            if not isinstance(name, str) or not name.strip():
+                raise ValueError(f"bad name {k!r}")
+            out[datetime.date.fromisoformat(k)] = name.strip()
+        if not out or {d.year for d in out} != set(years):
+            raise ValueError("years 與 days 不符")
+        return out
+    except Exception as e:
+        print(f"[HOLIDAY] 靜態休市表不可用: {type(e).__name__}: {e}", file=sys.stderr)
+        return {}
+
 def fetch_holiday_schedule():
-    """回傳 {date: 名稱}（只含當年度表列日期）。
-    抓不到、不是 list、或任何一列缺 Date／Name、日期不合法 → 整份不用，回 None（fail-safe：
-    寧可當作「不知道」交給 MIS 日期檢查，也不能因欄位缺漏把交易日判成休市）。"""
+    """回傳 {date: 名稱}；官方 OpenAPI 有的年度以官方為準，沒有的年度用靜態表補。
+    OpenAPI 只給一個年度，且年底前就換成隔年（2026-12-25 實測只剩 116 年）→ 當年最後的
+    行憲紀念日會查不到，整天被當成交易日並誤發「行情缺漏」。
+    OpenAPI 抓不到、不是 list、或任何一列缺 Date／Name、日期不合法 → 官方那份整份不用。
+    兩份都不可用 → None（寧可當作「不知道」交給 MIS 日期檢查，也不能把交易日判成休市）。"""
+    official = {}
     try:
         rows = _fetch_url(HOLIDAY_URL)
         if not isinstance(rows, list) or not rows:
@@ -81,10 +105,13 @@ def fetch_holiday_schedule():
             if len(roc) != 7 or not roc.isdigit() or not name:
                 raise ValueError(f"bad row {r!r}")
             out[datetime.date(int(roc[:3]) + 1911, int(roc[3:5]), int(roc[5:]))] = name
-        return out
+        official = out
     except Exception as e:
-        print(f"[HOLIDAY] 休市表不可用: {e}", file=sys.stderr)
-        return None
+        print(f"[HOLIDAY] 官方休市表不可用: {e}", file=sys.stderr)
+    covered = {d.year for d in official}
+    merged  = {d: n for d, n in static_holiday_schedule().items() if d.year not in covered}
+    merged.update(official)
+    return merged or None
 
 def classify_day(day, schedule):
     """weekend／holiday／trading／unknown。
