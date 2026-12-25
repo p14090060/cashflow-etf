@@ -1,0 +1,134 @@
+// mood.js — 首頁大盤標語：行情狀態判斷、文案與每日輪替（純函式，不連網、不碰 DOM）
+// ⚠ 一律用傳統 <script> 載入，順序在 trading-calendar.js 之後、render.js 之前。
+//
+// 文案規則（PO 2026-12-25）：天氣與行情是兩件獨立的事，不寫因果；不提供買賣指示、不預測後續；
+//   不拿大盤漲跌推論資金進出。行情句一律「大盤＋述語」，述語要能直接接在「卻」後面（反差用），所以不寫「今天」。
+// 輪替：行情句依「行情日期」、天氣句與休市句依台北日期選句；同日同狀態重新整理不變，跨分段才換。
+//   每段 11 組：2026～2027 官方交易日曆的相鄰交易日間隔是 1～5、10、12 天，都不是 11 的倍數 → 相鄰交易日不會同句
+//   （春節 2027-02-01 → 02-11 剛好隔 10 天，用 10 組會撞）。
+
+// 五個區間沿用原門檻（漲跌幅 %）
+const MOOD_BANDS = [
+  { min: 1.0, id: 'surge', emoji: '😄', lines: [
+    ['腳步邁得特別大', '漲幅超過 1%，先泡杯茶，慢慢看數字'],
+    ['一口氣爬了好幾階', '爬得快的日子，更要看清楚腳下'],
+    ['精神好得像喝了雙份咖啡', '熱鬧歸熱鬧，自己的步調還是自己的'],
+    ['火力全開', '數字很亮眼，心情記得保持常溫'],
+    ['像搭上了快速電梯', '在電梯裡站穩就好，不用跟著跳'],
+    ['嗓門特別大', '聲音大的時候，更適合靜下來看細節'],
+    ['跑出了漂亮的衝刺', '看人衝刺很過癮，自己的呼吸也要顧'],
+    ['整個熱了起來', '溫度高的日子，幫自己留點清醒'],
+    ['把音量轉到了最大', '黑盒子照常記錄，不跟著大聲'],
+    ['走路都帶風', '風大的時候，帽子先抓好'],
+    ['笑得合不攏嘴', '開心歸開心，筆記還是照寫'],
+  ] },
+  { min: 0.3, id: 'up', emoji: '🙂', lines: [
+    ['踩著小碎步往上', '小幅上揚，適合邊喝咖啡邊看'],
+    ['心情還不錯', '不吵不鬧，剛剛好的熱度'],
+    ['輕輕哼起了歌', '旋律輕快，音量剛好'],
+    ['往上挪了一小格', '一小格也是一格，照實記下來'],
+    ['伸了個舒服的懶腰', '筋骨鬆開了，看數字也放鬆一點'],
+    ['散步散出了好心情', '慢慢走，沿路風景看得比較清楚'],
+    ['微微揚起了嘴角', '淺淺的笑，最耐看'],
+    ['像剛出爐的麵包，溫溫的', '熱度適中，不燙手'],
+    ['腳步很輕快', '輕快不等於要趕路'],
+    ['默默加了一點糖', '微甜就好，不用全糖'],
+    ['開著小火慢慢燉', '火候不大，香氣剛好'],
+  ] },
+  { min: -0.3, id: 'flat', emoji: '😐', lines: [
+    ['幾乎原地踏步', '漲跌都很小，難得安靜的一天'],
+    ['正在發呆', '讓它發呆，我們看看別的'],
+    ['像一杯放涼的白開水', '平平淡淡，也是一種日常'],
+    ['話很少', '話少的日子，適合整理筆記'],
+    ['打了個小盹', '黑盒子放低音量，繼續記錄'],
+    ['在原地轉圈圈', '轉了一圈，差不多回到原點'],
+    ['走的是極簡風', '數字變化不大，畫面很清爽'],
+    ['像等紅燈一樣安靜', '停一下，剛好喘口氣'],
+    ['把手插在口袋裡', '一派悠閒，沒什麼大動作'],
+    ['翻到了一頁空白', '空白頁也照樣編號存檔'],
+    ['坐在蹺蹺板的正中間', '兩邊差不多重，還看不出誰高誰低'],
+  ] },
+  { min: -1.0, id: 'down', emoji: '😕', lines: [
+    ['踩了一下煞車', '小幅回落，先把數字看清楚'],
+    ['有點沒睡飽', '精神差了一點，給它一杯溫水'],
+    ['往下挪了一小格', '挪了多少，就照實記多少'],
+    ['腳步有點沉', '走得慢的日子，也有慢的看法'],
+    ['打了個小噴嚏', '披件外套，數字慢慢看'],
+    ['悄悄皺了一下眉頭', '表情有點悶，先別急著下結論'],
+    ['降了一點溫', '體感微涼，看數字不用憋氣'],
+    ['嘆了一小口氣', '陪它坐一下，不急著說話'],
+    ['把音量調小了', '安靜一點，細節反而聽得清楚'],
+    ['往下走了幾級階梯', '扶好扶手，一階一階看'],
+    ['有點低氣壓', '悶悶的日子，適合把步調放慢'],
+  ] },
+  { min: -Infinity, id: 'drop', emoji: '😟', lines: [
+    ['跌得比較深', '跌幅超過 1%，先深呼吸，再看數字'],
+    ['往下走了一大段', '路有點陡，看清楚每一步'],
+    ['情緒有點重', '心情受影響很正常，先照顧好自己'],
+    ['重重地坐了下來', '先坐一會兒，把數字看完整'],
+    ['晃得比較厲害', '抓穩扶手，一個數字一個數字看'],
+    ['連下了好幾級階梯', '幅度不小，慢慢看才看得清楚'],
+    ['臉色不太好', '不用跟著板起臉，喝口水再看'],
+    ['吹起了強風', '風大的時候，先站穩再說'],
+    ['安靜不下來', '外面很吵，黑盒子照常記錄'],
+    ['把燈光調暗了', '暗一點沒關係，數字還是看得見'],
+    ['特別需要一杯熱茶', '茶先泡好，再回來慢慢看數字'],
+  ] },
+];
+
+// 不是「今天的行情」時的句子：不進漲跌分段。{d}＝最近可確認行情的日期（時間）
+const MOOD_STATES = {
+  holiday: { emoji: '🌙', who: '股市', lines: ['今天放假', '今天休息一天', '把鐵門拉下來了', '今天不開工', '掛上了公休牌', '今天睡到自然醒', '關燈休息中'],
+             sub: '今日休市，下方是最近可確認的交易日 {d}' },
+  preopen: { emoji: '🌅', who: '大盤', lines: ['還沒開盤', '還在暖身', '還沒打卡上班'], sub: '09:00 開盤，下方是最近可確認的交易日 {d}' },
+  stale:   { emoji: '⏳', who: '大盤', lines: ['今天的數字還在路上', '今天的行情還沒送到'], sub: '下方是 {d} 的資料，不是今天的狀況' },
+  aged:    { emoji: '⏳', who: '大盤', lines: ['的最新數字還在路上', '的更新慢了一點'], sub: '目前只收到 {d}，之後的變化還不知道' },
+  unknown: { emoji: '🗓️', who: '大盤', lines: ['今天有沒有開盤，還在確認'], sub: '下方是最近可確認的行情 {d}' },
+  missing: { emoji: '📡', who: '大盤', lines: ['資料暫時沒取得', '數字還沒送到'], sub: '不是平盤，是還沒收到資料，晚點再看看' },
+};
+const MOOD_AGED_MIN = 30;   // 盤中行情落後超過這麼多分鐘就不當成「現在」（正常每 10 分鐘更新，含發布與快取約 20 分鐘內）
+
+function _moodDay(s) {                       // 合法 YYYY-MM-DD → 1970 起算的天數；其餘 null
+  if (typeof s !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(s)) return null;
+  const t = Date.parse(s + 'T00:00:00Z');
+  return isFinite(t) && new Date(t).toISOString().slice(0, 10) === s ? t / 864e5 : null;
+}
+function _moodMin(hm) {
+  const m = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(hm || '');
+  return m ? +m[1] * 60 + +m[2] : null;
+}
+function moodBand(pct) { return MOOD_BANDS.find(b => pct >= b.min); }
+
+// market＋台北現在 {ymd, min}＋今天的日曆分類（trading／holiday／weekend／unknown）→ 狀態
+function moodState(market, now, kind) {
+  const m = market || {}, qd = _moodDay(m.quote_date), today = _moodDay(now.ymd);
+  const ok = typeof m.change_pct === 'number' && isFinite(m.change_pct) && typeof m.change_pt === 'number' && isFinite(m.change_pt)
+    && typeof m.price === 'number' && m.price > 0 && qd !== null && qd <= today;
+  const closed = kind === 'holiday' || kind === 'weekend';
+  if (!ok) return { id: closed ? 'holiday' : 'missing', ok: false };
+  const min = _moodMin(m.mis_time);
+  const when = m.quote_date.slice(5).replace('-', '/') + (m.close_confirmed === true ? ' 收盤' : min !== null ? ' ' + m.mis_time : '');
+  if (closed) return { id: 'holiday', ok: true, when: when };
+  if (qd < today) return { id: kind !== 'trading' ? 'unknown' : now.min < 540 ? 'preopen' : 'stale', ok: true, when: when };
+  // 今天的行情，但盤中停在很久以前（或不知道幾點）→ 不當成現在；收盤後以 13:30 為準
+  if (m.close_confirmed !== true && (min === null || min > now.min + 5 || Math.min(now.min, 810) - min > MOOD_AGED_MIN)) return { id: 'aged', ok: true, when: when };
+  return { id: moodBand(m.change_pct).id, ok: true, when: when };
+}
+
+// 組成畫面文字。wx＝有效天氣（mood-weather.js 的 {cls, clause, emoji}）或 null
+function moodView(market, now, kind, wx) {
+  const st = moodState(market, now, kind), day = _moodDay(now.ymd) || 0;
+  const band = MOOD_BANDS.find(b => b.id === st.id);
+  let emoji, body, sub;
+  if (band) {
+    const l = band.lines[_moodDay(market.quote_date) % band.lines.length];
+    // 晴天遇跌、雨天遇漲：只加一個「卻」字表示反差，不說誰影響誰
+    const contrast = wx && ((wx.cls === 'clear' && (band.id === 'down' || band.id === 'drop')) || (wx.cls === 'rain' && (band.id === 'up' || band.id === 'surge')));
+    emoji = band.emoji; body = '大盤' + (contrast ? '卻' : '') + l[0]; sub = l[1];
+  } else {
+    const s = MOOD_STATES[st.id];
+    emoji = s.emoji; body = s.who + s.lines[day % s.lines.length];
+    sub = st.id === 'holiday' && !st.ok ? '今日休市，最近交易日的大盤資料暫時沒取得' : s.sub.replace('{d}', st.when || '');
+  }
+  return { state: st.id, ok: st.ok, when: st.when || '', emoji: wx ? wx.emoji : emoji, title: (wx ? wx.clause + '，' : '') + body, sub: sub };
+}

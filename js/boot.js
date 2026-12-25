@@ -45,6 +45,7 @@ function showDataError(err) {
       : '⚠ 資料暫時無法取得。<br>可能是網路問題或資料來源暫時中斷，請稍後按右上角 ↻ 重新整理。';
     box.hidden = false;
   }
+  if (!_statusArgs) drawMood();   // 從沒載入成功：標語寫「還沒取得」，不留空白
   console.warn('[ETF] market.json 載入失敗：', err);
   Router.onDataError();
 }
@@ -76,4 +77,6 @@ function fetchData() {
 }
 // 跨日／跨 09:00：每 30 秒只用已載入的資料重算徽章（不發請求）；載入失敗時不動錯誤徽章
 setInterval(renderStatusBadge, 30 * 1000);
+// 標語同樣定時重算：跨日、行情或天氣過期時，即使之後都抓不到新資料也不會停在舊說法
+setInterval(() => { if (_statusArgs) drawMood(); }, 30 * 1000);
 fetchData();

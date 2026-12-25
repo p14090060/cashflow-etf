@@ -8,46 +8,37 @@ function fmtQuoteTime(t) {
   return t ? t.slice(5, 7) + '/' + t.slice(8, 10) + t.slice(10) : '';
 }
 
-// meta：market.json 的 market_state／quote_date／quote_time；舊版檔沒有 meta.market_state
-function renderMood(market, meta) {
-  const pct = market ? market.change_pct : 0;
-  const pt  = market ? market.change_pt  : 0;
-  const pr  = market ? market.price      : 0;
+// 標語與狀態判斷在 mood.js，天氣在 mood-weather.js（背景取用，失敗就沒有天氣句）。
+// 只有「今天的行情」才進漲跌分段；休市、未開盤、過期、缺資料各有自己的說法，不當成盤整。
+let _moodMarket = null, _moodTimer = null;
+function renderMood(market) {
+  _moodMarket = market;
+  drawMood();
+  // 行情先畫好，天氣再到背景問；同裝置一小時最多一次由 wxRefresh 把關
+  if (typeof wxRefresh === 'function' && !_moodTimer) _moodTimer = setTimeout(() => { _moodTimer = null; wxRefresh(drawMood); }, 1500);
+}
+function drawMood() {
+  const now = _twNowSafe();
+  const wx = typeof wxCurrent === 'function' ? wxCurrent() : null;
+  const v = moodView(_moodMarket, now, _twKindSafe(now.ymd), wx);
+  document.getElementById('moodEmoji').textContent = v.emoji;
+  document.getElementById('moodText').textContent  = v.title;
+  document.getElementById('moodSub').textContent   = v.sub;
+  document.getElementById('moodCta').textContent   = '往下看價格合理區 ▼';
+  const wxEl = document.getElementById('moodWx');
+  wxEl.hidden = !wx;
+  document.getElementById('moodWxText').textContent = wx ? wx.line : '';
 
-  const MOODS = [
-    { min:  1.0, emoji:'🚀', main:'大盤狂奔中',     sub:'追的人開心、沒上車的焦慮',     cta:'⚠️ 越漲越要冷靜，看看你想買的還合理嗎 ▼' },
-    { min:  0.3, emoji:'😊', main:'大盤微微暖',     sub:'存股族笑笑看，跟風族先別急',   cta:'🔥 熱門排行更新囉 ▼' },
-    { min: -0.3, emoji:'😐', main:'大盤裝睡中',     sub:'不漲不跌，適合慢慢挑',         cta:'🎯 來看看哪些 ETF 處於甜蜜點 ▼' },
-    { min: -1.0, emoji:'🍂', main:'大盤小休息',     sub:'存股族的撿便宜時機到了？',     cta:'💧 合理價清單 ▼' },
-    { min: -999, emoji:'🌧️', main:'大盤下雨天',     sub:'新聞會嚇人，但便宜貨可能來了', cta:'💎 跌出機會了嗎？來看合理價 ▼' },
-  ];
-
-  const m = MOODS.find(x => pct >= x.min) || MOODS[MOODS.length-1];
-  document.getElementById('moodEmoji').textContent = m.emoji;
-  document.getElementById('moodText').textContent  = m.main;
-  document.getElementById('moodSub').textContent   = m.sub;
-  document.getElementById('moodCta').textContent   = m.cta;
-
-  const sign  = pt >= 0 ? '▲' : '▼';
-  const cls   = pct > 0 ? 'up' : pct < 0 ? 'dn' : 'flat';   // CP7 Visual Gate：紅漲綠跌只看正負，0 為 neutral
-  const arrow = pt >= 0 ? '+' : '';
   const idxEl = document.getElementById('moodIdx');
-  idxEl.className = `mood-idx ${cls}`;
+  idxEl.className = 'mood-idx flat';
   idxEl.textContent = '';
-  if (pr > 0) {
-    const val = document.createElement('span');
-    val.className = 'mi-val';
-    val.textContent = `${pct === 0 ? '' : sign + ' '}${arrow}${pt.toFixed(1)} (${arrow}${pct.toFixed(2)}%)`;
-    idxEl.append('加權 ', val);
-    // 大盤與個股時效各自判斷：大盤不是本次即時報價時，標出大盤自己的資料時間（不明就寫不明），
-    // 不讓個股 LIVE 掩蓋過期的指數；和頁面徽章同一個時間、或已休市時不重複標
-    const st = meta && meta.market_state;
-    if (st && st !== 'holiday' && market.is_live === false) {
-      const mt = market.quote_date ? market.quote_date + (market.mis_time ? ' ' + market.mis_time : '') : '';
-      if (!mt) idxEl.append(' · 大盤資料時間未知');
-      else if (mt !== (meta.quote_time || '')) idxEl.append(' · 大盤資料 ' + fmtQuoteTime(mt));
-    }
-  }
+  if (!v.ok) return;
+  const pct = _moodMarket.change_pct, pt = _moodMarket.change_pt;
+  idxEl.className = 'mood-idx ' + (pct > 0 ? 'up' : pct < 0 ? 'dn' : 'flat');   // CP7 Visual Gate：紅漲綠跌只看正負，0 為 neutral
+  const val = document.createElement('span'), plus = pt >= 0 ? '+' : '';
+  val.className = 'mi-val';
+  val.textContent = `${pct === 0 ? '' : pt >= 0 ? '▲ ' : '▼ '}${plus}${pt.toFixed(1)} (${plus}${pct.toFixed(2)}%)`;
+  idxEl.append('加權 ', val, '・' + v.when);      // 行情時間一律標出，和天氣的觀測時間分開
 }
 
 // ── 配息日曆列 → Detail（CP6c，PHASE5_PLAN §3.5）：覆蓋整列的 .cal-hit 按鈕；delegated，renderAll 重畫後仍有效 ──
@@ -301,7 +292,7 @@ function renderAll(etfs, cal, updatedAt, market, isClosed, isHoliday, meta) {
   CALENDAR = cal;
   _statusArgs = { updatedAt: updatedAt, isClosed: isClosed, isHoliday: isHoliday, meta: meta || null };
   renderStatusBadge();
-  renderMood(market, meta);
+  renderMood(market);
 
   const sigOf = e => sigView(e) || { label: '偏貴', cls: 'sig-dear' };
 

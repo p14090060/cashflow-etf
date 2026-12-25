@@ -41,7 +41,7 @@
 </script>
 <title>ETF 存股雷達 v2</title>
 <link rel="stylesheet" href="css/base.css?v=20261215nhi2">
-<link rel="stylesheet" href="css/components.css?v=20261225fs1">
+<link rel="stylesheet" href="css/components.css?v=20261225mw1">
 <link rel="stylesheet" href="css/pages.css?v=20261225fs1">
 <link rel="stylesheet" href="css/category.css?v=20261216nhic">
 <link rel="stylesheet" href="css/watch.css?v=20261008a">
@@ -106,12 +106,13 @@
   <div class="page active" id="page-today">
 
     <div class="mood-card">
-      <div class="mood-emoji" id="moodEmoji">😊</div>
+      <div class="mood-emoji" id="moodEmoji">⏳</div>
       <div style="flex:1">
         <div class="mood-main" id="moodText">—</div>
         <div class="mood-sub"  id="moodSub">—</div>
         <div class="mood-cta"  id="moodCta"></div>
         <div class="mood-idx"  id="moodIdx"></div>
+        <div class="mood-wx"   id="moodWx" hidden><span id="moodWxText"></span>・<a href="https://data.gov.tw/dataset/9178" target="_blank" rel="noopener">中央氣象署</a></div>
       </div>
     </div>
 
@@ -469,6 +470,7 @@
 <footer class="site-footer">
   本站 ETF 配息資料來源：🏛️ <a href="https://openapi.twse.com.tw" target="_blank" rel="noopener">TWSE OpenAPI</a>（政府開放資料，data.gov.tw/license）｜📊 各投信公告（手動更新）<br>
   完整配息行事曆請參考 TWSE 官方：<a href="https://www.twse.com.tw/zh/ETFortune/dividendCalendar" target="_blank" rel="noopener">twse.com.tw/zh/ETFortune/dividendCalendar</a>
+  <div id="wxSource">首頁天氣：交通部中央氣象署「<a href="https://data.gov.tw/dataset/9178" target="_blank" rel="noopener">氣象觀測站－10分鐘綜觀氣象資料</a>」（O-A0003-001，臺北站）。此開放資料依<a href="https://data.gov.tw/license" target="_blank" rel="noopener">政府資料開放授權條款－第1版</a>進行公眾釋出，使用者於遵守本條款各項規定之前提下，得利用之。天氣只搭配標語，與行情無關。</div>
   <details>
     <summary>流量統計說明與設定</summary>
     <p>本站使用 Google Analytics 統計瀏覽與工具入口使用情況。Google 可能透過 Cookie 辨識瀏覽器及處理裝置、網站互動等資料；本站關閉 Google Signals 與廣告個人化，不自行傳送自選清單、搜尋文字或試算金額。</p>
@@ -523,7 +525,9 @@
 <script src="js/format.js?v=20261128dr2"></script>
 <script src="js/trading-calendar.js?v=20261215ut2"></script>
 <script src="js/risk.js?v=20261224dd2"></script>
-<script src="js/render.js?v=20261224dd2"></script>
+<script src="js/mood.js?v=20261225mw1"></script>
+<script src="js/mood-weather.js?v=20261225mw1"></script>
+<script src="js/render.js?v=20261225mw1"></script>
 <script src="js/rank.js?v=20261224dd2"></script>
 <script src="js/yield-rank.js?v=20261224dd2"></script>
 <script src="js/nhi.js?v=20261216nhi6"></script>
@@ -534,7 +538,7 @@
 <script src="js/detail.js?v=20261225fs1"></script>
 <script src="js/watch.js?v=20261224dd2"></script>
 <script src="js/router.js?v=20261215nhi1"></script>
-<script src="js/boot.js?v=20261027rf1"></script>
+<script src="js/boot.js?v=20261225mw1"></script>
 
 </body>
 </html>
