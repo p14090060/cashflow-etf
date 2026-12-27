@@ -2255,6 +2255,18 @@ _fm_src.record_source("tpex_official_rows", status="ok" if _TPEX_DATE else "fail
                       date=_TPEX_DATE, rows=len(_TPEX_OFFICIAL_ROWS),
                       reason=None if _TPEX_DATE else "TPEx 上櫃收盤抓取失敗（上櫃 ETF 本輪無官方收盤證據）")
 
+def _official_price_date(code, otc, hist_date):
+    """price_date 的值（2026-12-27 PO item 7 選 C）：本輪有該檔「有成交」的官方收盤證據
+    （上市＝TWSE MI_INDEX、上櫃＝TPEx，報表日期已驗證；status traded）→ 用官方收盤日，
+    與 twse_price_check_date 一致；沒有官方收盤（no_trade＝官方確認當日無成交、報表沒有該檔、
+    或官方來源整批失敗表是空的）→ 退回本輪歷史價來源（FinMind 快取或 yfinance）最後一筆的日期。
+    任何情況都不回空值。"""
+    row = (_TPEX_OFFICIAL_ROWS if otc else _TWSE_OFFICIAL_ROWS).get(code)
+    if row and row.get("status") == "traded" and row.get("date"):
+        return row["date"]
+    return hist_date
+
+
 results = []
 _HIST_SPLITS = {}   # 本輪歷史實際回報的拆分日；沒有歷史的檔不在表內（＝無法確認單位變更）
 for code, name in ALL_ETFS:
@@ -2302,8 +2314,10 @@ for code, name in ALL_ETFS:
         else:
             _HIST_SPLITS[code] = ([d.date() for d, r in hist["Stock Splits"].items() if r and r != 1]
                                   if "Stock Splits" in hist.columns else None)
-        price_date = c.index[-1].date().isoformat()     # 本輪歷史價來源（FinMind 快取或 yfinance）最後一筆的日期（第三方，非收盤證明）
-        price_prev = round(float(c.iloc[-2]), 2)        # 同一序列的前一筆收盤（算漲跌用）
+        # 2026-12-27 PO item 7 選 C：有該檔官方收盤證據（有成交）就用官方收盤日（與 twse_price_check_date
+        # 一致，白天輪不再比官方收盤日落後一天）；沒有官方收盤才退回歷史價來源最後一筆日期（見 _official_price_date）。
+        price_date = _official_price_date(code, code in TWO_CODES, c.index[-1].date().isoformat())
+        price_prev = round(float(c.iloc[-2]), 2)        # 同一序列的前一筆收盤（算漲跌用；語意不變，下游只在無官方證據時使用）
 
         # Adj Close：拆分回溯調整，用於報酬率計算；Close 用於現價/均線/訊號
         adj = hist["Adj Close"].dropna() if "Adj Close" in hist.columns else c
@@ -2510,8 +2524,10 @@ for code, name in ALL_ETFS:
             # 頻率來源標記（人工確認表／dividend_info／舊手動表／SITCA／新檔官方公告／待確認）
             "div_freq_source": div_freq_source,
             # 逐檔資料來源（mis_fetcher 判斷有效日期／收盤證據用）：
-            # price_date／price_prev＝本輪歷史價來源（hist_source）最後一筆日期與前一筆收盤；official_close＝逐檔官方收盤證據
-            # （上市取 TWSE MI_INDEX、上櫃取 TPEx，各自驗證報表日期；status traded／no_trade；表內沒有＝None）
+            # price_date＝官方收盤日（本輪有該檔有成交的官方收盤證據時；與 twse_price_check_date 一致；
+            # 2026-12-27 PO item 7 選 C），無官方收盤（no_trade／報表沒有／官方來源失敗）＝本輪歷史價來源
+            # （hist_source）最後一筆日期；price_prev＝歷史價來源序列的前一筆收盤（下游只在無官方證據時拿它算漲跌）；
+            # official_close＝逐檔官方收盤證據（上市取 TWSE MI_INDEX、上櫃取 TPEx，各自驗證報表日期；status traded／no_trade；表內沒有＝None）
             "price_date": price_date, "price_prev": safe(price_prev),
             "official_close": (_TPEX_OFFICIAL_ROWS if code in TWO_CODES else _TWSE_OFFICIAL_ROWS).get(code),
         })
