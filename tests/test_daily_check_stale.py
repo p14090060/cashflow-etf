@@ -158,5 +158,84 @@ class HistoryStale(unittest.TestCase):
                         src.index("dedupe_today(issues"))
 
 
+class FinMindCacheStale(unittest.TestCase):
+    """2026-12-27 起（PO item 7 選 C）price_date 有官方收盤證據時＝官方收盤日，
+    逐檔 price_date 恆等於 twse_price_check_date、看不出歷史價來源停住——
+    整批停住改看 fetch_sources 的 FinMind 快取最後日。"""
+    DAYS = {D(2026, 12, d) for d in (17, 18, 21, 22, 23)}
+
+    def setUp(self):
+        self.saved = DC._fmtqik_trading_days
+        DC._fmtqik_trading_days = calendar_from(self.DAYS)
+
+    def tearDown(self):
+        DC._fmtqik_trading_days = self.saved
+
+    def run_check(self, last, cache_last, stale_global=0, per_file=None, with_cache=True):
+        """per_file=None：全部檔都有官方證據（新語意：price_date＝最後交易日）。"""
+        if per_file is None:
+            per_file = [(last, 209)]
+        etfs = [{"code": f"{d}-{i}", "price_date": d} for d, n in per_file for i in range(n)]
+        base = {"twse_price_check_date": last, "etfs": etfs}
+        if with_cache:
+            base["fetch_sources"] = {
+                "sources": {"finmind_cache": {"last_date": cache_last}},
+                "history_bridge": {"gates": {"stale_global": stale_global}}}
+        with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+            return DC.check_history_stale(base)
+
+    def cache_alerts(self, issues):
+        return [i for i in issues if "FinMind" in i]
+
+    def test_incident_replay_new_semantics_alerts(self):
+        """12-23 事故在新語意下重播：現價有官方收盤覆蓋、price_date 全是官方日，
+        但快取停在 12-21 → 仍要叫（否則就是漏報）。"""
+        got = self.run_check("20261223", "2026-12-21")
+        self.assertEqual(len(self.cache_alerts(got)), 1, got)
+        self.assertIn("2026-12-21", got[0])
+        self.assertIn("2 個交易日", got[0])
+
+    def test_cache_fresh_or_one_day_not_alert(self):
+        """快取跟到最後交易日、或只落後 1 個交易日（15:00 輪正常節奏）→ 不叫。"""
+        self.assertEqual(self.cache_alerts(self.run_check("20261223", "2026-12-23")), [])
+        self.assertEqual(self.cache_alerts(self.run_check("20261223", "2026-12-22")), [])
+
+    def test_bridge_disabled_not_alert(self):
+        """gates.stale_global > 0：橋接整輪停用、歷史價已降 yfinance（fresh）→ 不叫。"""
+        self.assertEqual(self.cache_alerts(self.run_check("20261223", "2026-12-17", stale_global=209)), [])
+
+    def test_cache_newer_than_official_not_alert(self):
+        """快取最後日新於最後交易日（TWSE 抓到較舊日的邊角情況）→ 不叫。"""
+        self.assertEqual(self.cache_alerts(self.run_check("20261221", "2026-12-23")), [])
+
+    def test_missing_cache_record_only_per_file(self):
+        """沒有 finmind_cache 紀錄（FinMind 來源層沒跑）→ 只剩逐檔檢查，不崩潰。"""
+        got = self.run_check("20261223", None, with_cache=False,
+                             per_file=[("2026-12-21", 209), ("2026-12-23", 3)])
+        self.assertEqual(len(got), 1)
+        self.assertIn("209 檔", got[0])
+
+    def test_per_file_part_still_works(self):
+        """快取新鮮＋10 檔無官方證據停在舊日 → 逐檔檢查照叫（只叫一次）。"""
+        got = self.run_check("20261223", "2026-12-23",
+                             per_file=[("2026-12-23", 200), ("2026-12-17", 10)])
+        self.assertEqual(len(got), 1, got)
+        self.assertIn("10 檔", got[0])
+
+    def test_calendar_unavailable_fallback(self):
+        """交易日曆抓不到：退回日曆天 >4 才叫（不在假日誤報）。"""
+        DC._fmtqik_trading_days = lambda y, m: None
+        self.assertEqual(self.cache_alerts(self.run_check("20261223", "2026-12-20")), [])
+        got = self.cache_alerts(self.run_check("20261223", "2026-12-17"))
+        self.assertEqual(len(got), 1, got)
+        self.assertIn("日曆天", got[0])
+
+    def test_bad_cache_date_ignored(self):
+        """快取最後日格式壞掉 → 當沒有這個訊號，不崩潰。"""
+        self.assertEqual(self.cache_alerts(self.run_check("20261223", "abc")), [])
+        self.assertEqual(self.cache_alerts(self.run_check("20261223", "")), [])
+        self.assertEqual(self.cache_alerts(self.run_check("20261223", "2026-13-99")), [])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

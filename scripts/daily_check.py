@@ -165,16 +165,23 @@ def _trading_lag(newest, base):
 
 HIST_STALE_LAG   = 2     # 歷史價落後幾個交易日才叫。落後 1 日是正常節奏：15:00 輪只有當日官方收盤，
                          # 歷史價要等當晚夜間輪。2026-12-24 以 59 版 _base.json 回放：2 只命中真的漏抓
-                         # （12-12、12-21、12-23），正常日零誤報。
+                         # （12-12、12-21、12-23），正常日零誤報。2026-12-27 起 price_date 有官方收盤證據
+                         # 時用官方收盤日（PO item 7 選 C），歷史價來源整批停住改看 fetch_sources 的
+                         # FinMind 快取最後日（check_history_stale），門檻沿用。
 HIST_STALE_MIN   = 10    # 至少幾檔同時落後才叫（單檔停牌／暫停交易不算來源停擺）
 HIST_STALE_FALLBACK_DAYS = 4   # 交易日曆抓不到時的日曆天門檻（寧可晚叫，不在假日誤報）
 
 
 def check_history_stale(base) -> list:
-    """_base.json 的歷史價（price_date）是否整批停住。
+    """_base.json 的歷史價是否整批停住。
 
     5 日漲幅／RSI／均線／訊號都由歷史價計算；它停住時現價仍正常更新，畫面看不出異狀
     （2026-12-23：209 檔停在 12-21、過熱多標 90 檔，沒有任何提醒）。只通知，不改資料。
+
+    2026-12-27 起（PO item 7 選 C）有官方收盤證據的檔 price_date＝官方收盤日（沒有官方收盤
+    才退回歷史價來源最後日），逐檔 price_date 看不出歷史價來源的鮮度——整批停住改由
+    fetch_sources 的 FinMind 快取最後日判斷（_finmind_cache_stale）；逐檔分組保留，
+    覆蓋沒有官方證據的檔（無成交／報表沒有／上櫃官方來源失敗）。
     """
     if not isinstance(base, dict):
         return []
@@ -183,6 +190,7 @@ def check_history_stale(base) -> list:
     except ValueError:
         print("[HIST-STALE] 沒有最後交易日，本輪無法檢查歷史價是否落後", file=sys.stderr)
         return []
+    issues = []
     groups = {}
     for e in base.get("etfs") or []:
         try:
@@ -196,10 +204,46 @@ def check_history_stale(base) -> list:
             hit[day] = codes
     n = sum(len(c) for c in hit.values())
     print(f"[HIST-STALE] 最後交易日 {last}，歷史價落後 {n} 檔（門檻 {HIST_STALE_MIN}）")
-    if n < HIST_STALE_MIN:
+    if n >= HIST_STALE_MIN:
+        main_day = max(hit, key=lambda d: len(hit[d]))
+        issues.append(f"• {n} 檔歷史價落後（多數停在 {main_day}，最後交易日 {last}），"
+                      f"5 日漲幅、RSI、均線與訊號可能不準；現價不受影響，請查夜間輪是否漏抓")
+    issues.extend(_finmind_cache_stale(base, last))
+    return issues
+
+
+def _finmind_cache_stale(base, last):
+    """FinMind 歷史價來源整批停住：fetch_sources 記的快取最後日落後最後交易日 ≥2 個交易日。
+
+    price_date 改用官方收盤日優先後，逐檔 price_date 反映的是官方收盤日（現價也有官方收盤覆蓋），
+    歷史價來源（FinMind 快取橋接）停住只能由快取最後日看到。gates.stale_global > 0 代表橋接整輪
+    已停用（快取落後超過 GLOBAL_FRESH_DAYS），歷史價已降 yfinance 備援（fresh），不報。
+    """
+    src = base.get("fetch_sources")
+    src = src if isinstance(src, dict) else {}
+    cache = (src.get("sources") or {}).get("finmind_cache") if isinstance(src.get("sources"), dict) else None
+    if not isinstance(cache, dict):
         return []
-    main_day = max(hit, key=lambda d: len(hit[d]))
-    return [f"• {n} 檔歷史價落後（多數停在 {main_day}，最後交易日 {last}），"
+    try:
+        cache_last = datetime.date.fromisoformat(str(cache.get("last_date") or ""))
+    except ValueError:
+        return []
+    lag = _trading_lag(cache_last, last)
+    if lag is not None:
+        stale, lag_txt = lag >= HIST_STALE_LAG, f"落後 {lag} 個交易日"
+    else:
+        stale, lag_txt = (last - cache_last).days > HIST_STALE_FALLBACK_DAYS, \
+                         f"落後 {(last - cache_last).days} 個日曆天（交易日曆不可用）"
+    gates = src.get("history_bridge", {}).get("gates") if isinstance(src.get("history_bridge"), dict) else None
+    try:
+        bridge_off = int((gates or {}).get("stale_global") or 0) > 0
+    except (TypeError, ValueError):
+        bridge_off = False
+    print(f"[HIST-STALE] FinMind 快取最後日 {cache_last}，{lag_txt}（閾值 {HIST_STALE_LAG}）"
+          + ("；橋接已停用、降 yfinance，不報" if bridge_off else ""))
+    if not stale or bridge_off:
+        return []
+    return [f"• FinMind 歷史價快取整批停住（停在 {cache_last}，最後交易日 {last}，{lag_txt}），"
             f"5 日漲幅、RSI、均線與訊號可能不準；現價不受影響，請查夜間輪是否漏抓"]
 
 
