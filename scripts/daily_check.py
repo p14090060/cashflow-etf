@@ -182,6 +182,9 @@ def check_history_stale(base) -> list:
     才退回歷史價來源最後日），逐檔 price_date 看不出歷史價來源的鮮度——整批停住改由
     fetch_sources 的 FinMind 快取最後日判斷（_finmind_cache_stale）；逐檔分組保留，
     覆蓋沒有官方證據的檔（無成交／報表沒有／上櫃官方來源失敗）。
+
+    2026-12-28 起逐檔分組優先看 hist_date（歷史價來源真正的最後日）：橋接停用、改用 yfinance 而
+    yfinance 也停住時，快取判斷不報，只有它看得到。舊資料沒有這欄就照舊看 price_date。
     """
     if not isinstance(base, dict):
         return []
@@ -194,7 +197,7 @@ def check_history_stale(base) -> list:
     groups = {}
     for e in base.get("etfs") or []:
         try:
-            groups.setdefault(datetime.date.fromisoformat(str(e.get("price_date"))), []).append(e.get("code"))
+            groups.setdefault(datetime.date.fromisoformat(str(e.get("hist_date") or e.get("price_date"))), []).append(e.get("code"))
         except ValueError:
             continue
     hit = {}
@@ -208,8 +211,9 @@ def check_history_stale(base) -> list:
         main_day = max(hit, key=lambda d: len(hit[d]))
         issues.append(f"• {n} 檔歷史價落後（多數停在 {main_day}，最後交易日 {last}），"
                       f"5 日漲幅、RSI、均線與訊號可能不準；現價不受影響，請查夜間輪是否漏抓")
-    issues.extend(_finmind_cache_stale(base, last))
-    return issues
+    cache_issues = _finmind_cache_stale(base, last)
+    # 逐檔已經叫了就不再為同一件事多叫一則
+    return issues or cache_issues
 
 
 def _finmind_cache_stale(base, last):
