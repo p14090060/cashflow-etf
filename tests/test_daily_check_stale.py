@@ -237,5 +237,53 @@ class FinMindCacheStale(unittest.TestCase):
         self.assertEqual(self.cache_alerts(self.run_check("20261223", "2026-13-99")), [])
 
 
+
+class HistDateStale(unittest.TestCase):
+    """2026-12-28：price_date 被官方收盤日蓋掉後，逐檔改看 hist_date。"""
+    DAYS = {D(2026, 12, d) for d in (16, 17, 18, 21, 22, 23)}
+
+    def setUp(self):
+        self.saved = DC._fmtqik_trading_days
+        DC._fmtqik_trading_days = calendar_from(self.DAYS)
+
+    def tearDown(self):
+        DC._fmtqik_trading_days = self.saved
+
+    def run_check(self, hist_date, cache_last, stale_global=0, n=209):
+        etfs = [{"code": str(i), "price_date": "2026-12-23", "hist_date": hist_date} for i in range(n)]
+        base = {"twse_price_check_date": "20261223", "etfs": etfs, "fetch_sources": {
+            "sources": {"finmind_cache": {"last_date": cache_last}},
+            "history_bridge": {"gates": {"stale_global": stale_global}}}}
+        with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+            return DC.check_history_stale(base)
+
+    def test_bridge_off_and_yfinance_stale_alerts(self):
+        got = self.run_check("2026-12-17", "2026-12-16", stale_global=209)
+        self.assertEqual(len(got), 1, got)
+        self.assertIn("209 檔", got[0])
+        self.assertIn("2026-12-17", got[0])
+
+    def test_bridge_off_and_yfinance_fresh_silent(self):
+        self.assertEqual(self.run_check("2026-12-23", "2026-12-16", stale_global=209), [])
+        self.assertEqual(self.run_check("2026-12-22", "2026-12-16", stale_global=209), [])
+
+    def test_same_cause_alerts_once(self):
+        self.assertEqual(len(self.run_check("2026-12-21", "2026-12-21")), 1)
+
+    def test_few_stale_silent(self):
+        self.assertEqual(self.run_check("2026-12-17", "2026-12-23", n=9), [])
+
+    def test_missing_hist_date_uses_price_date(self):
+        self.assertEqual(self.run_check(None, "2026-12-23"), [])
+
+    def test_wired_end_to_end(self):
+        """fetch_etf 寫出 hist_date、json_safe 驗格式、mis_fetcher 不帶進 market.json。"""
+        root = Path(DC.__file__).resolve().parent.parent
+        self.assertIn('"hist_date": hist_date', (root / "fetch_etf.py").read_text(encoding="utf-8"))
+        self.assertIn('_opt_str(code, e, "hist_date", date=True)',
+                      (root / "scripts/json_safe.py").read_text(encoding="utf-8"))
+        self.assertIn('e.pop("hist_date", None)', (root / "scripts/mis_fetcher.py").read_text(encoding="utf-8"))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

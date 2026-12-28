@@ -2316,7 +2316,8 @@ for code, name in ALL_ETFS:
                                   if "Stock Splits" in hist.columns else None)
         # 2026-12-27 PO item 7 選 C：有該檔官方收盤證據（有成交）就用官方收盤日（與 twse_price_check_date
         # 一致，白天輪不再比官方收盤日落後一天）；沒有官方收盤才退回歷史價來源最後一筆日期（見 _official_price_date）。
-        price_date = _official_price_date(code, code in TWO_CODES, c.index[-1].date().isoformat())
+        hist_date = c.index[-1].date().isoformat()     # 歷史價來源真正的最後日（指標用到哪天；daily_check 判斷歷史價是否停住）
+        price_date = _official_price_date(code, code in TWO_CODES, hist_date)
         price_prev = round(float(c.iloc[-2]), 2)        # 同一序列的前一筆收盤（算漲跌用；語意不變，下游只在無官方證據時使用）
 
         # Adj Close：拆分回溯調整，用於報酬率計算；Close 用於現價/均線/訊號
@@ -2528,7 +2529,8 @@ for code, name in ALL_ETFS:
             # 2026-12-27 PO item 7 選 C），無官方收盤（no_trade／報表沒有／官方來源失敗）＝本輪歷史價來源
             # （hist_source）最後一筆日期；price_prev＝歷史價來源序列的前一筆收盤（下游只在無官方證據時拿它算漲跌）；
             # official_close＝逐檔官方收盤證據（上市取 TWSE MI_INDEX、上櫃取 TPEx，各自驗證報表日期；status traded／no_trade；表內沒有＝None）
-            "price_date": price_date, "price_prev": safe(price_prev),
+            # hist_date＝歷史價來源序列最後一筆日期（不被官方收盤日蓋掉），只供監控，不進 market.json
+            "price_date": price_date, "hist_date": hist_date, "price_prev": safe(price_prev),
             "official_close": (_TPEX_OFFICIAL_ROWS if code in TWO_CODES else _TWSE_OFFICIAL_ROWS).get(code),
         })
         # 2026-11-17 00662：一年日線混了拆分前後兩種單位（或現價與歷史單位不同）→ 依歷史的指標／訊號不可信，

@@ -735,7 +735,7 @@ def _check_price_unit(code, e, market):
 
 
 def validate_base(obj):
-    """_base.json：etfs 非空；每檔必要數值有限；新欄位（price_date／price_prev／official_close）可缺省，
+    """_base.json：etfs 非空；每檔必要數值有限；新欄位（price_date／hist_date／price_prev／official_close）可缺省，
     存在就須合法；market 三個數值有限。"""
     if not isinstance(obj, dict):
         raise DataInvalid("_base.json 不是物件")
@@ -752,6 +752,7 @@ def validate_base(obj):
             for k in _BASE_NUM_REQUIRED:
                 _req_num(code, e, k, 0)
         _opt_str(code, e, "price_date", date=True)
+        _opt_str(code, e, "hist_date", date=True)
         _check_official(code, e.get("official_close"))
         if e.get("indicator_status") is not None:
             _check_insufficient_history(code, e)

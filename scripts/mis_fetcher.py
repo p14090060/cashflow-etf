@@ -1087,6 +1087,7 @@ def main():
         e = dict(b)
         e.pop("official_close", None)
         e.pop("price_date", None)
+        e.pop("hist_date", None)
         e.pop("price_prev", None)
         off = _official(b)
         off_today = off if off and off["date"] == today_iso else None
