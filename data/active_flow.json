@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-25 15:03",
+  "updated": "2026-12-28 09:03",
   "note": "加減碼以兩份公開 PCF 快照相減推估，不等同基金實際成交；各投信 PCF 公告日不同（實測落後行情 1~2 天），資料日以每檔的 data_date 為準",
   "etfs": {
     "00986D": {
@@ -53,139 +53,6 @@
         ],
         "funds": null
       }
-    },
-    "00990A": {
-      "name": "主動元大AI新經濟",
-      "issuer": "元大",
-      "holdings": 33,
-      "data_date": "2026-12-23",
-      "advanced": true,
-      "reason": "ok",
-      "fetched": false,
-      "first_seen": "2026-09-24",
-      "anomaly": null,
-      "last_change_date": "2026-12-22",
-      "flow_from": "2026-12-21",
-      "flow_to": "2026-12-22",
-      "price_date": "20261222",
-      "no_price": [
-        {
-          "code": "U US",
-          "name": "UNITY SOFTWARE INC",
-          "delta_shares": 151100
-        },
-        {
-          "code": "RBLX US",
-          "name": "ROBLOX CORP -CLASS A",
-          "delta_shares": 104700
-        },
-        {
-          "code": "CLS US",
-          "name": "CELESTICA INC",
-          "delta_shares": -49560
-        },
-        {
-          "code": "6324 JP",
-          "name": "HARMONIC DRIVE SYSTEMS INC",
-          "delta_shares": 31400
-        },
-        {
-          "code": "AMD US",
-          "name": "ADVANCED MICRO DEVICES",
-          "delta_shares": -8080
-        },
-        {
-          "code": "MU US",
-          "name": "MICRON TECHNOLOGY INC",
-          "delta_shares": -5110
-        },
-        {
-          "code": "APP US",
-          "name": "APPLOVIN CORP-CLASS A",
-          "delta_shares": 3280
-        }
-      ],
-      "scale_pct": null,
-      "buy": 0,
-      "sell": 0,
-      "changed": 0,
-      "flow": []
-    },
-    "00407A": {
-      "name": "主動凱基台灣",
-      "issuer": "凱基",
-      "holdings": 50,
-      "data_date": "2026-12-24",
-      "advanced": true,
-      "reason": "ok",
-      "fetched": false,
-      "first_seen": "2026-09-30",
-      "anomaly": null,
-      "flow_from": "2026-12-23",
-      "flow_to": "2026-12-24",
-      "price_date": "20261224",
-      "no_price": [],
-      "scale_pct": null,
-      "buy": 239139000.0,
-      "sell": -651368000.0,
-      "changed": 9,
-      "flow": [
-        {
-          "code": "6223",
-          "name": "旺矽",
-          "delta_shares": -51000,
-          "amount": -150705000.0
-        },
-        {
-          "code": "3037",
-          "name": "欣興",
-          "delta_shares": -248000,
-          "amount": -139128000.0
-        },
-        {
-          "code": "3665",
-          "name": "貿聯-KY",
-          "delta_shares": -98000,
-          "amount": -112700000.0
-        },
-        {
-          "code": "6187",
-          "name": "萬潤",
-          "delta_shares": -152000,
-          "amount": -92720000.0
-        },
-        {
-          "code": "2345",
-          "name": "智邦",
-          "delta_shares": 51000,
-          "amount": 81090000.0
-        },
-        {
-          "code": "2313",
-          "name": "華通",
-          "delta_shares": 450000,
-          "amount": 80325000.0
-        },
-        {
-          "code": "8046",
-          "name": "南電",
-          "delta_shares": -170000,
-          "amount": -78115000.0
-        },
-        {
-          "code": "2383",
-          "name": "台光電",
-          "delta_shares": -24000,
-          "amount": -78000000.0
-        },
-        {
-          "code": "3711",
-          "name": "日月光投控",
-          "delta_shares": 153000,
-          "amount": 77724000.0
-        }
-      ],
-      "last_change_date": "2026-12-24"
     },
     "00981A": {
       "name": "主動統一台股增長",
@@ -444,6 +311,82 @@
           "name": "欣興",
           "delta_shares": 20000,
           "amount": 11720000.0
+        }
+      ]
+    },
+    "00407A": {
+      "name": "主動凱基台灣",
+      "issuer": "凱基",
+      "holdings": 50,
+      "data_date": "2026-12-24",
+      "advanced": false,
+      "reason": "not_updated",
+      "fetched": true,
+      "first_seen": "2026-09-30",
+      "anomaly": null,
+      "last_change_date": "2026-12-24",
+      "flow_from": "2026-12-23",
+      "flow_to": "2026-12-24",
+      "price_date": "20261224",
+      "no_price": [],
+      "scale_pct": null,
+      "buy": 239139000.0,
+      "sell": -651368000.0,
+      "changed": 9,
+      "flow": [
+        {
+          "code": "6223",
+          "name": "旺矽",
+          "delta_shares": -51000,
+          "amount": -150705000.0
+        },
+        {
+          "code": "3037",
+          "name": "欣興",
+          "delta_shares": -248000,
+          "amount": -139128000.0
+        },
+        {
+          "code": "3665",
+          "name": "貿聯-KY",
+          "delta_shares": -98000,
+          "amount": -112700000.0
+        },
+        {
+          "code": "6187",
+          "name": "萬潤",
+          "delta_shares": -152000,
+          "amount": -92720000.0
+        },
+        {
+          "code": "2345",
+          "name": "智邦",
+          "delta_shares": 51000,
+          "amount": 81090000.0
+        },
+        {
+          "code": "2313",
+          "name": "華通",
+          "delta_shares": 450000,
+          "amount": 80325000.0
+        },
+        {
+          "code": "8046",
+          "name": "南電",
+          "delta_shares": -170000,
+          "amount": -78115000.0
+        },
+        {
+          "code": "2383",
+          "name": "台光電",
+          "delta_shares": -24000,
+          "amount": -78000000.0
+        },
+        {
+          "code": "3711",
+          "name": "日月光投控",
+          "delta_shares": 153000,
+          "amount": 77724000.0
         }
       ]
     },
@@ -1161,97 +1104,55 @@
       "name": "主動復華全球50",
       "issuer": "復華",
       "holdings": 50,
-      "data_date": "2026-12-23",
-      "advanced": false,
-      "reason": "not_updated",
+      "data_date": "2026-12-24",
+      "advanced": true,
+      "reason": "ok",
       "fetched": true,
       "first_seen": "2026-09-23",
       "anomaly": null,
-      "last_change_date": "2026-12-23",
-      "flow_from": "2026-12-22",
-      "flow_to": "2026-12-23",
-      "price_date": "20261223",
+      "flow_from": "2026-12-23",
+      "flow_to": "2026-12-24",
+      "price_date": "20261224",
       "no_price": [
         {
-          "code": "LYC AU",
-          "name": "萊納斯稀土有限公司",
-          "delta_shares": 330000
+          "code": "ANT US",
+          "name": "Anthropic公司",
+          "delta_shares": 11000
         },
         {
-          "code": "COHR US",
-          "name": "高意公司",
-          "delta_shares": -12000
+          "code": "BE US",
+          "name": "布魯姆能源公司",
+          "delta_shares": 6300
         },
         {
-          "code": "AMZN US",
-          "name": "亞馬遜公司",
-          "delta_shares": 10000
+          "code": "ANET US",
+          "name": "Arista網路公司",
+          "delta_shares": 5880
         },
         {
-          "code": "GOOGL US",
-          "name": "Alphabet公司",
-          "delta_shares": 10000
+          "code": "FTNT US",
+          "name": "防特網公司",
+          "delta_shares": 5500
         },
         {
-          "code": "SHOP US",
-          "name": "Shopify公司",
-          "delta_shares": 8000
-        },
-        {
-          "code": "MRNA US",
-          "name": "莫德納公司",
-          "delta_shares": 7000
-        },
-        {
-          "code": "CSCO US",
-          "name": "思科",
-          "delta_shares": 7000
-        },
-        {
-          "code": "RBRK US",
-          "name": "Rubrik公司",
-          "delta_shares": 6000
-        },
-        {
-          "code": "MANE US",
-          "name": "VeraDermics公司",
-          "delta_shares": 5000
-        },
-        {
-          "code": "APP US",
-          "name": "AppLovin公司",
+          "code": "P US",
+          "name": "愛惠浦公司",
           "delta_shares": 3000
-        },
-        {
-          "code": "META US",
-          "name": "Meta平台公司",
-          "delta_shares": 1800
         }
       ],
       "scale_pct": null,
       "buy": 0,
-      "sell": -332470000.0,
-      "changed": 3,
+      "sell": -78375000.0,
+      "changed": 1,
       "flow": [
         {
-          "code": "2345",
-          "name": "智邦科技",
-          "delta_shares": -132000,
-          "amount": -197340000.0
-        },
-        {
-          "code": "3653",
-          "name": "健策精密",
-          "delta_shares": -16000,
-          "amount": -71680000.0
-        },
-        {
-          "code": "3017",
-          "name": "奇鋐科技",
-          "delta_shares": -30000,
-          "amount": -63450000.0
+          "code": "3661",
+          "name": "世芯-KY",
+          "delta_shares": -19000,
+          "amount": -78375000.0
         }
-      ]
+      ],
+      "last_change_date": "2026-12-24"
     },
     "00418A": {
       "name": "主動復華台灣新星",
@@ -2238,6 +2139,63 @@
         }
       ]
     },
+    "00990A": {
+      "name": "主動元大AI新經濟",
+      "issuer": "元大",
+      "holdings": 33,
+      "data_date": "2026-12-23",
+      "advanced": false,
+      "reason": "not_updated",
+      "fetched": true,
+      "first_seen": "2026-09-24",
+      "anomaly": null,
+      "last_change_date": "2026-12-22",
+      "flow_from": "2026-12-21",
+      "flow_to": "2026-12-22",
+      "price_date": "20261222",
+      "no_price": [
+        {
+          "code": "U US",
+          "name": "UNITY SOFTWARE INC",
+          "delta_shares": 151100
+        },
+        {
+          "code": "RBLX US",
+          "name": "ROBLOX CORP -CLASS A",
+          "delta_shares": 104700
+        },
+        {
+          "code": "CLS US",
+          "name": "CELESTICA INC",
+          "delta_shares": -49560
+        },
+        {
+          "code": "6324 JP",
+          "name": "HARMONIC DRIVE SYSTEMS INC",
+          "delta_shares": 31400
+        },
+        {
+          "code": "AMD US",
+          "name": "ADVANCED MICRO DEVICES",
+          "delta_shares": -8080
+        },
+        {
+          "code": "MU US",
+          "name": "MICRON TECHNOLOGY INC",
+          "delta_shares": -5110
+        },
+        {
+          "code": "APP US",
+          "name": "APPLOVIN CORP-CLASS A",
+          "delta_shares": 3280
+        }
+      ],
+      "scale_pct": null,
+      "buy": 0,
+      "sell": 0,
+      "changed": 0,
+      "flow": []
+    },
     "00401A": {
       "name": "主動摩根台灣鑫收",
       "issuer": "摩根",
@@ -2294,9 +2252,9 @@
       "name": "主動摩根美國科技",
       "issuer": "摩根",
       "holdings": 68,
-      "data_date": "2026-12-23",
-      "advanced": false,
-      "reason": "not_updated",
+      "data_date": "2026-12-24",
+      "advanced": true,
+      "reason": "ok",
       "fetched": true,
       "first_seen": "2026-09-29",
       "anomaly": null,
@@ -2426,9 +2384,9 @@
       "name": "主動摩根日本鑫收",
       "issuer": "摩根",
       "holdings": 124,
-      "data_date": "2026-12-23",
-      "advanced": false,
-      "reason": "not_updated",
+      "data_date": "2026-12-24",
+      "advanced": true,
+      "reason": "ok",
       "fetched": true,
       "first_seen": "2026-12-10",
       "anomaly": null,
@@ -3071,9 +3029,9 @@
       "name": "主動野村亞洲科技",
       "issuer": "野村",
       "holdings": 28,
-      "data_date": "2026-12-23",
-      "advanced": false,
-      "reason": "not_updated",
+      "data_date": "2026-12-24",
+      "advanced": true,
+      "reason": "ok",
       "fetched": true,
       "first_seen": "2026-11-23",
       "anomaly": null,
