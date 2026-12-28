@@ -90,5 +90,93 @@ class Event0053(unittest.TestCase):
         self.assertNotRegex(src, r'"0053"\s*:\s*"年配"')
 
 
+SRC = (ROOT / "fetch_etf.py").read_text(encoding="utf-8")
+
+
+def published(**kw):
+    """2026-12-28 09:02 已發布的 0053（官方重建成功）；hist_date 欄位由 #105 起寫出。"""
+    e = {"code": "0053", "name": "元大科技市值", "price": 24.42, "ma60": 27.81, "ma20": 24.67, "low52": 17.49,
+         "high52": 32.89, "rsi": 45.4, "ret5d": -1.09, "ret1m": 1.0, "ret1y": 39.2,
+         "ret_months": [-0.4, -0.7, 2.7, 1.1, -16.3, 1.0], "new_listing": False, "avg_vol": 7894036.05,
+         "cur_vol": 3022207.0, "vol_ratio": 0.38, "heat": 39.26, "score_cont": 6, "signal": "fair", "maD": -12.2,
+         "hist_date": "2026-12-24", "price_prev": 23.81}
+    e.update(kw)
+    return e
+
+
+def mixed(**kw):
+    """2026-12-28 15:04 那輪：重建逾時，本輪列是混尺度歷史算出來的。"""
+    e = published(price=24.4, ma60=185.57, ma20=86.62, low52=23.04, high52=263.1, price_date="2026-12-28")
+    e.update(kw)
+    return e
+
+
+class CarryOnTemporaryFailure(unittest.TestCase):
+    def carry(self, prev, row=None, end="2026-12-28"):
+        return P.carry_indicators(prev, row or mixed(), end)
+
+    def test_temporary_failure_classification(self):
+        F = T.FetchFailed
+        self.assertTrue(P.temporary_failure(F("商品頁", "network", reason="TimeoutError")))
+        self.assertTrue(P.temporary_failure(F("商品頁", "http_status", status=503)))
+        for ex in (F("商品頁", "rejected"), F("驗證", "rejected"), F("商品頁", "http_status", status=307),
+                   F("商品頁", "http_status", status=404), F("月報2026-12", "budget"), F("商品頁", "response"),
+                   T.Unusable("x"), ValueError("x")):
+            self.assertFalse(P.temporary_failure(ex), ex)
+
+    def test_carries_last_rebuilt_indicators(self):
+        got, _ = self.carry(published())
+        self.assertEqual((got["ma60"], got["ma20"], got["ret1y"], got["hist_date"]), (27.81, 24.67, 39.2, "2026-12-24"))
+        self.assertNotIn("price", got)
+        self.assertNotIn("price_date", got)
+
+    def test_range_includes_current_price(self):
+        got, _ = self.carry(published(), mixed(price=17.0))
+        self.assertEqual((got["low52"], got["high52"]), (17.0, 32.89))
+
+    def test_refuses(self):
+        bad = {"缺上一份": None, "名稱不同": published(name="別檔"), "代號不同": published(code="00662"),
+               "上一份待確認": published(price_unit_status="unverified"),
+               "歷史不足": published(indicator_status="insufficient_history"),
+               "沒有歷史末日": published(hist_date=None), "末日在未來": published(hist_date="2026-12-29"),
+               "超過期限": published(hist_date="2026-12-23"), "指標缺值": published(ma60=None),
+               "RSI 缺值": published(rsi=None), "單位不同": published(price=195.0, ma60=222.0, ma20=197.0)}
+        for why, prev in bad.items():
+            self.assertIsNone(self.carry(prev)[0], why)
+        self.assertIsNone(self.carry(published(hist_date="2026-12-07"), end="2026-12-09")[0], "復牌前")
+        self.assertIsNone(self.carry(published(code="0050"), mixed(code="0050"))[0], "非已核事件")
+
+    def test_repeated_carry_does_not_extend_deadline(self):
+        first, _ = self.carry(published())
+        self.assertIsNone(self.carry(dict(published(), **first), end="2026-12-29")[0])
+
+    def run_unit_block(self, temp_fail, prev):
+        """抽出 fetch_etf 迴圈內「單位待確認／沿用」那段實際程式執行。"""
+        import ast
+        tree = ast.parse(SRC)
+        loop = next(n for n in tree.body if isinstance(n, ast.For) and "_HIST_SPLITS[code]" in ast.unparse(n))
+        body = next(n for n in loop.body if isinstance(n, ast.Try)).body
+        i = next(k for k, n in enumerate(body) if ast.unparse(n).startswith("_carry = None"))
+        fns = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name in ("calc_signal", "is_bond_etf", "is_high_div")]
+        ns = {"_price_unit": P, "code": "0053", "name": "元大科技市值", "price": 24.4, "yld": 0.0, "signal": "cheap",
+              "results": [mixed()], "_unit_bad": True, "_unit_brk": RESUME, "_hist_end_iso": "2026-12-28",
+              "_SPLIT_TEMP_FAIL": temp_fail, "_SPLIT_PREV": {"0053": prev}, "safe": lambda x: x, "HIGH_DIV_KEYWORDS": []}
+        exec(compile(ast.Module(body=fns + body[i:i + 3], type_ignores=[]), "fetch_etf.py", "exec"), ns)
+        return ns["results"][0]
+
+    def test_fetch_etf_carries_and_recomputes_signal(self):
+        e = self.run_unit_block({"0053"}, published())
+        self.assertNotIn("price_unit_status", e)
+        self.assertEqual((e["price"], e["price_date"], e["ma60"], e["maD"], e["signal"]),
+                         (24.4, "2026-12-28", 27.81, -12.3, "fair"))
+        self.assertFalse(P.market_problem(dict(e), e, "2026-12-28"))
+
+    def test_fetch_etf_still_unverified_otherwise(self):
+        for fail, prev in ((set(), published()), ({"0053"}, published(hist_date="2026-12-01"))):
+            e = self.run_unit_block(fail, prev)
+            self.assertEqual((e["price_unit_status"], e["signal"], e["rsi"]), ("unverified", None, None))
+            J._check_price_unit("0053", e, market=False)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

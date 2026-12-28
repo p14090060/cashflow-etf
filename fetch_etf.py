@@ -2032,6 +2032,9 @@ def _write_official_history():
         return False
 
 
+_SPLIT_TEMP_FAIL = set()   # 本輪官方拆分重建因來源暫時失敗（連線／HTTP 5xx）未完成的代號；內容被拒用的不算
+
+
 def _twse_split_rebuild(code, name, hist):
     """已核官方拆分（price_unit.EVENTS：00662 1拆5、0053 1拆8）且 Yahoo 一年日線被原 price_unit 判為單位不一致時，
     改用既有 TWSE 官方一年月報（同 15 GET 上限、每輪最多 SPLIT_SLOTS 檔、失敗不重試）重建同單位序列，交回原公式計算。
@@ -2075,6 +2078,8 @@ def _twse_split_rebuild(code, name, hist):
         TWSE_GET_USED += getattr(ex, "requests", _est)
         print("[SPLIT-TWSE] %s 官方拆分重建未完成（%s：%s）→ 維持待確認" % (code, type(ex).__name__, str(ex)[:150]))
         _twse_fail_diag("SPLIT-TWSE", code, ex)
+        if _price_unit.temporary_failure(ex):
+            _SPLIT_TEMP_FAIL.add(code)
         _rn = getattr(ex, "retain_note", None)
         if _rn:
             print("[SPLIT-TWSE-HIST] %s %s（%s）未完成，保存檔不更新%s" % (code, "全量核對" if _rn["full"] else "暖檔", _rn["why"],
@@ -2266,6 +2271,12 @@ def _official_price_date(code, otc, hist_date):
         return row["date"]
     return hist_date
 
+
+try:      # 上一份已發布的已核拆分檔（只供官方重建暫時失敗時沿用指標，見 price_unit.carry_indicators）
+    _SPLIT_PREV = {e["code"]: e for e in json.loads(OUT_BASE.read_text(encoding="utf-8")).get("etfs", [])
+                   if e.get("code") in _price_unit.EVENTS}
+except Exception:
+    _SPLIT_PREV = {}
 
 results = []
 _HIST_SPLITS = {}   # 本輪歷史實際回報的拆分日；沒有歷史的檔不在表內（＝無法確認單位變更）
@@ -2538,10 +2549,19 @@ for code, name in ALL_ETFS:
         _vcol = hist["Volume"] if "Volume" in hist.columns else None
         _unit_rows = [(d.date(), float(x), float(_vcol[d]) if _vcol is not None and d in _vcol.index else 0.0)
                       for d, x in hist["Close"].items() if x == x]
-        _unit_bad, _unit_brk = _price_unit.base_problem(code, _unit_rows, price, ma60,
-                                                         as_of=(f"{_TWSE_PRICE_DATE[:4]}-{_TWSE_PRICE_DATE[4:6]}-{_TWSE_PRICE_DATE[6:]}"
-                                                                if _TWSE_PRICE_DATE else price_date))
-        if _unit_bad:
+        _hist_end_iso = (f"{_TWSE_PRICE_DATE[:4]}-{_TWSE_PRICE_DATE[4:6]}-{_TWSE_PRICE_DATE[6:]}"
+                         if _TWSE_PRICE_DATE else price_date)
+        _unit_bad, _unit_brk = _price_unit.base_problem(code, _unit_rows, price, ma60, as_of=_hist_end_iso)
+        _carry = None
+        if _unit_bad and code in _SPLIT_TEMP_FAIL:
+            _carry, _carry_why = _price_unit.carry_indicators(_SPLIT_PREV.get(code), results[-1], _hist_end_iso)
+            print(f"[SPLIT-CARRY] {code} {name}：官方重建暫時失敗 → {_carry_why}" + ("" if _carry else "，不沿用"))
+        if _carry:
+            results[-1].update(_carry)
+            signal, maD = calc_signal(price, _carry["ma20"], _carry["ma60"], _carry["low52"], _carry["high52"],
+                                      _carry["ret5d"], _carry["vol_ratio"], _carry["rsi"], yld, name, code)
+            results[-1].update(signal=signal, maD=safe(maD))
+        elif _unit_bad:
             _price_unit.apply_base(results[-1], _unit_bad, _unit_brk)
             signal = None
             print(f"[UNIT] {code} {name}：歷史價格單位不一致（斷點 {_unit_brk or '現價對歷史'}）→ 指標／訊號待確認，不輸出")

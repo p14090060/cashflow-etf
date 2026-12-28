@@ -140,6 +140,53 @@ def apply_base(row, problem, brk):
     return row
 
 
+CARRY_MAX_DAYS = 4      # 沿用上次重建指標的上限：歷史末日距官方收盤日最多 4 個日曆日（一般週末＋1 天）
+_CARRY_KEYS = ("ma60", "ma20", "low52", "high52", "rsi", "ret5d", "ret1m", "ret1y", "ret_months", "new_listing",
+               "avg_vol", "cur_vol", "vol_ratio", "heat", "score_cont", "hist_date", "price_prev")
+
+
+def temporary_failure(ex):
+    """官方重建失敗是否屬「來源暫時失敗」：連線層失敗或 HTTP 5xx。內容被拒用（rejected）、轉址、4xx、額度用完都不算。"""
+    d = getattr(ex, "diag", None)
+    if not isinstance(d, dict):
+        return False
+    return d.get("kind") == "network" or (d.get("kind") == "http_status" and (d.get("status") or 0) >= 500)
+
+
+def carry_indicators(prev, row, end):
+    """2026-12-28（0053：TWSE 商品頁逾時一次 → 指標／訊號整組變空白）：已核事件代號的官方重建「暫時失敗」時，
+    取上一份已發布、當時已重建成同單位的指標。回傳要覆蓋到 row 的欄位；任何條件不符 → (None, 原因)，照舊標待確認。
+
+    hist_date 一併沿用舊值，所以期限從真正的歷史末日起算，連續沿用不會展期。signal／maD 由呼叫端用本輪現價重算。
+    """
+    code = row.get("code")
+    if not event_active(code, end):
+        return None, "非已核事件期間"
+    if not isinstance(prev, dict) or prev.get("code") != code or prev.get("name") != row.get("name"):
+        return None, "上一份沒有同一檔"
+    if "price_unit_status" in prev or prev.get("indicator_status") is not None:
+        return None, "上一份本身就是待確認"
+    try:
+        age = (datetime.date.fromisoformat(_iso(end)) - datetime.date.fromisoformat(prev["hist_date"])).days
+    except (KeyError, TypeError, ValueError):
+        return None, "上一份沒有有效的歷史末日"
+    if not 0 <= age <= CARRY_MAX_DAYS:
+        return None, "上一份歷史末日 %s 距今 %d 天，超過期限" % (prev["hist_date"], age)
+    if prev["hist_date"] < EVENTS[code]["resume"]:
+        return None, "上一份歷史末日早於復牌日"
+    price = row.get("price")
+    if any(k not in prev for k in _CARRY_KEYS) or not all(
+            _pos(prev[k]) for k in ("price", "ma60", "ma20", "low52", "high52", "avg_vol")) or not _pos(price) or not all(
+            isinstance(prev[k], (int, float)) and not isinstance(prev[k], bool) and math.isfinite(prev[k])
+            for k in ("rsi", "ret5d", "vol_ratio")):
+        return None, "上一份指標不完整"
+    if any(jump(price, prev[k]) for k in ("price", "ma60", "ma20")):
+        return None, "現價與上一份指標單位不同"
+    out = {k: prev[k] for k in _CARRY_KEYS}
+    out["low52"], out["high52"] = min(prev["low52"], price), max(prev["high52"], price)
+    return out, "沿用歷史末日 %s 的指標" % prev["hist_date"]
+
+
 def market_problem(e, b, as_of=None):
     """mis_fetcher 用：基線已標待確認 → True；否則只有事件代號（期間內）才比較最終價格與基線 60MA／價格。"""
     if b.get("price_unit_status") == UNVERIFIED:
