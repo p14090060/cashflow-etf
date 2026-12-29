@@ -1280,7 +1280,8 @@ RESULT_SCHEMA = 1
 RESULT_MAX_PERIODS, RESULT_MAX_UNLINKED, RESULT_MAX_CONFLICTS, RESULT_MAX_TEXT = 6, 4, 4, 8000
 RESULT_CAL_SOURCE = "TWSE 收益分配公告（實際配發金額）"
 ESTIMATE_CAL_SOURCE = "TWSE 收益分配公告（投信預估）"      # 2026-11-30：市場日曆 amount_state=official_estimate 的來源字串
-NOTICE_PARSER_VERSION = 3                                  # 1＝僅評價型句型；2＝加一般 ETF 預估句型與元整 actual；3＝DEC01 再加三種評價日句型、預估金額句與第9項公布日一致性
+NOTICE_PARSER_VERSION = 4                                  # 1＝僅評價型句型；2＝加一般 ETF 預估句型與元整 actual；3＝DEC01 再加三種評價日句型、預估金額句與第9項公布日一致性；4＝再加中信預估句型
+V4_REJUDGE_COMPANIES = {26}                                # 第4版只多認中信（A00026）句型：版本3讀過的其他投信公告不重讀，免得占滿每輪 4 份額度
 REJUDGE_MAX_AGE_DAYS = 60                                  # 舊版本讀過的同一份公告只在公告日 60 天內重判
 URGENT_EX_DAYS = 7                                         # R1：日曆已有官方除息日、今天起 7 日內、尚無官方正額 → 該檔待讀公告優先
 URGENT_SLOTS = 3                                           # R1：每輪 4 份單篇中近期缺額最多占 3 份，至少留 1 份給最久未查的主佇列／回補
@@ -1326,11 +1327,14 @@ _GEN_VAL_FORMS = (
     ("fund_nav_ymd", re.compile(r"本基金以" + _RY + r"淨資產價值進行收益分配之評價結果")),                                  # 例：富邦 00900／00730
     ("valuation_date_nav", re.compile(r"以評價日" + _R + r"淨資產價值進行收益分配之評價")),                                   # 例：兆豐 00921／00943
     ("fund_valuation_paren_nav", re.compile(r"本基金以評價日\(" + _R + r"\)淨資產價值進行收益分配之評價結果")),             # 例：大華 00918
+    # 2026-12-29 真原件（tests/fixtures/twse_estimate_notices_20261229）：與同投信 actual 第1項同句型
+    ("valuation_paren_nav", re.compile(r"於評價日\(" + _R + r"\)依本基金淨資產價值進行收益分配之評價")),                       # 例：中信 00406A／00963
 )
 _GEN_ACT_VAL = re.compile(r"於評價日\(" + _R + r"\)依本基金淨資產價值進行收益分配之評價")                                   # 中信 00406A actual
 _EST_AMT_FORMS = (re.compile(r"預估配發金額為新臺幣" + _AMT + r"元"), re.compile(r"預計配發金額每受益權單位為新臺幣" + _AMT + r"元"),
                   re.compile(r"每受益權單位為預估新臺幣" + _AMT + r"元"))                                               # DEC01：第1項預估金額句（例：富邦）
-_ITEM9_PUBLISH = re.compile(r"實際每受益權單位可分配金額將於(?:" + _R + r"|" + _RY + r")公告")          # DEC01：第9項預告的實際金額公布日
+_ITEM9_PUBLISH = re.compile(r"(?:實際每受益權單位可分配金額將於(?:" + _R + r"|" + _RY + r")公告"           # DEC01：第9項預告的實際金額公布日
+                            r"|每受益權單位實際配發金額，經理公司將於(?:" + _R + r"|" + _RY + r")計算並公布)")   # 中信句型：同樣須等於第2項
 _ITEM9_DATE_FORMS = (re.compile(r"依(?:" + _R + r"|" + _RY + r")止之"), re.compile(r"經(?:" + _R + r"|" + _RY + r")收益分配評價後"))
 
 
@@ -2074,7 +2078,10 @@ def recover_distribution_decisions(etfs, info_map, state, statement, today, now_
     maps["distribution_scan"]["offset"] = cursor
     def rejudge(c):
         """同一份公告（queue＝checked）在舊解析版本下讀過、未進紀錄、仍在近期 → 新版本重讀一次（不新增請求額度）。"""
-        if maps["distribution_parser_version"].get(c, 0) >= NOTICE_PARSER_VERSION:
+        seen = maps["distribution_parser_version"].get(c, 0)
+        if seen >= NOTICE_PARSER_VERSION:
+            return False
+        if seen == 3 and maps["distribution_queue_company"].get(c) not in V4_REJUDGE_COMPANIES:
             return False
         try:
             qd = datetime.datetime.strptime(str(int(maps["distribution_queue_date"][c])), "%Y%m%d").date()
