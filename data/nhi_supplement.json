@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "updated": "2026-12-29T15:30:11+08:00",
+  "updated": "2026-12-30T14:56:34+08:00",
   "rule": {
     "threshold_twd": 20000,
     "rate_pct": "2.11",
@@ -112,10 +112,10 @@
         "amount": "0.138",
         "dividend_pct": "0.00",
         "interest_pct": "0.00",
-        "ex_dividend_date": "2026-12-02",
-        "pay_date": "2026-12-29",
-        "announced_date": "2026-11-30",
-        "date1": 20261130,
+        "ex_dividend_date": "2027-01-04",
+        "pay_date": "2027-01-28",
+        "announced_date": "2026-12-30",
+        "date1": 20261230,
         "seq": 1,
         "url": "https://mopsov.twse.com.tw/mops/web/ajax_t108sb19",
         "request_params": {
@@ -125,11 +125,11 @@
           "TYPEK": "pub",
           "SKIND": "F",
           "COMP": "A00026",
-          "DATE1": "20261130",
+          "DATE1": "20261230",
           "SEQ_NO": "1"
         },
-        "sha256": "61d1a10319aa77d0c1d3bf3c9c8ce6f2dbecf0faf90e1c65e31a685d2e5f2c1b",
-        "checked_at": "2026-12-15T10:42:21+08:00"
+        "sha256": "4dc0aefbb39cbb5450116b53e54193332f25051ddb5e9cb42d7e3bed529ce380",
+        "checked_at": "2026-12-30T14:56:34+08:00"
       },
       "category": "主動式ETF",
       "category_source": {
@@ -2255,13 +2255,13 @@
     "00939": {
       "period": {
         "amount": "0.15",
-        "dividend_pct": "23.33",
+        "dividend_pct": "24.00",
         "interest_pct": "0.00",
-        "ex_dividend_date": "2026-12-01",
-        "pay_date": "2026-12-23",
-        "announced_date": "2026-11-27",
-        "date1": 20261127,
-        "seq": 1,
+        "ex_dividend_date": "2027-01-04",
+        "pay_date": "2027-01-26",
+        "announced_date": "2026-12-30",
+        "date1": 20261230,
+        "seq": 2,
         "url": "https://mopsov.twse.com.tw/mops/web/ajax_t108sb19",
         "request_params": {
           "step": "2",
@@ -2270,11 +2270,11 @@
           "TYPEK": "pub",
           "SKIND": "F",
           "COMP": "A00009",
-          "DATE1": "20261127",
-          "SEQ_NO": "1"
+          "DATE1": "20261230",
+          "SEQ_NO": "2"
         },
-        "sha256": "4c5bce850d0490e26ba7ad3616fa6a89e535bf1929f2ff1789b6085255061162",
-        "checked_at": "2026-12-15T10:42:21+08:00"
+        "sha256": "e7de23d17bce362907f4523cb16b571eb9c50c4d600ee6ba6556c1cb45c048ad",
+        "checked_at": "2026-12-30T14:56:34+08:00"
       },
       "category": "台股ETF",
       "category_source": {
@@ -3445,10 +3445,10 @@
         "amount": "0.085",
         "dividend_pct": "0.00",
         "interest_pct": "100.00",
-        "ex_dividend_date": "2026-12-01",
-        "pay_date": "2026-12-23",
-        "announced_date": "2026-11-27",
-        "date1": 20261127,
+        "ex_dividend_date": "2027-01-04",
+        "pay_date": "2027-01-26",
+        "announced_date": "2026-12-30",
+        "date1": 20261230,
         "seq": 1,
         "url": "https://mopsov.twse.com.tw/mops/web/ajax_t108sb19",
         "request_params": {
@@ -3458,11 +3458,11 @@
           "TYPEK": "pub",
           "SKIND": "F",
           "COMP": "A00018",
-          "DATE1": "20261127",
+          "DATE1": "20261230",
           "SEQ_NO": "1"
         },
-        "sha256": "0e0c07bfa1b35fe60527994cd977d978b7c11faca366e5378832cb69ef83e887",
-        "checked_at": "2026-12-15T10:42:21+08:00"
+        "sha256": "bd85cdd49ccee77f782a76455128db9a4a0faf734ee36d57e7e7a7f960a9d6e1",
+        "checked_at": "2026-12-30T14:56:34+08:00"
       },
       "category": "主動式ETF",
       "category_source": {
