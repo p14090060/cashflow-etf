@@ -44,7 +44,7 @@
       "report_month": "202611",
       "report_updated": "2026-12-14",
       "codes": 354,
-      "verified": 9,
+      "verified": 15,
       "absent": 0,
       "conflict": 0,
       "mismatch": []
@@ -133,27 +133,19 @@
       ]
     },
     "estimate_round": {
-      "at": "2026-12-31T15:45:57+08:00",
-      "finished_at": "2026-12-31T15:46:17+08:00",
+      "at": "2026-12-31T21:41:29+08:00",
+      "finished_at": "2026-12-31T21:42:08+08:00",
       "sources_enabled": [
         "Yahoo股市",
         "MoneyDJ"
       ],
       "budget": 20,
-      "requests": 12,
+      "requests": 20,
       "per_call_limit_note": "上限為每次 writer 呼叫；workflow 重來時每次各自計算",
-      "queue": 6,
+      "queue": 12,
       "attempted": [
         {
-          "code": "00401A",
-          "ex_dividend_date": "2027-01-15",
-          "results": [
-            "Yahoo股市:absent",
-            "MoneyDJ:absent"
-          ]
-        },
-        {
-          "code": "00944",
+          "code": "00701",
           "ex_dividend_date": "2027-01-19",
           "results": [
             "Yahoo股市:absent",
@@ -161,10 +153,66 @@
           ]
         },
         {
+          "code": "00927",
+          "ex_dividend_date": "2027-01-19",
+          "results": [
+            "Yahoo股市:found",
+            "MoneyDJ:absent"
+          ]
+        },
+        {
+          "code": "00943",
+          "ex_dividend_date": "2027-01-19",
+          "results": [
+            "Yahoo股市:absent",
+            "MoneyDJ:absent"
+          ]
+        },
+        {
+          "code": "00996A",
+          "ex_dividend_date": "2027-01-19",
+          "results": [
+            "Yahoo股市:absent",
+            "MoneyDJ:absent"
+          ]
+        },
+        {
+          "code": "00730",
+          "ex_dividend_date": "2027-01-20",
+          "results": [
+            "Yahoo股市:absent",
+            "MoneyDJ:absent"
+          ]
+        },
+        {
+          "code": "00900",
+          "ex_dividend_date": "2027-01-20",
+          "results": [
+            "Yahoo股市:absent",
+            "MoneyDJ:absent"
+          ]
+        },
+        {
+          "code": "00401A",
+          "ex_dividend_date": "2027-01-15",
+          "results": [
+            "Yahoo股市:found",
+            "MoneyDJ:absent"
+          ]
+        },
+        {
+          "code": "00944",
+          "ex_dividend_date": "2027-01-19",
+          "results": [
+            "Yahoo股市:found",
+            "MoneyDJ:found"
+          ]
+        },
+        {
           "code": "0056",
           "ex_dividend_date": "2027-01-22",
           "results": [
-            "Yahoo股市:absent",
+            "Yahoo股市:found",
             "MoneyDJ:absent"
           ]
         },
@@ -175,25 +223,12 @@
             "Yahoo股市:found",
             "MoneyDJ:found"
           ]
-        },
-        {
-          "code": "00400A",
-          "ex_dividend_date": "2027-01-07",
-          "results": [
-            "Yahoo股市:found",
-            "MoneyDJ:found"
-          ]
-        },
-        {
-          "code": "00946",
-          "ex_dividend_date": "2027-01-06",
-          "results": [
-            "Yahoo股市:found",
-            "MoneyDJ:found"
-          ]
         }
       ],
-      "deferred": [],
+      "deferred": [
+        "00400A",
+        "00946"
+      ],
       "official": [
         "00406A",
         "00939",
@@ -249,7 +284,6 @@
         "00690",
         "00692",
         "00700",
-        "00701",
         "00702",
         "00703",
         "00709",
@@ -257,7 +291,6 @@
         "00714",
         "00717",
         "00728",
-        "00730",
         "00731",
         "00733",
         "00735",
@@ -295,7 +328,6 @@
         "00897",
         "00898",
         "00899",
-        "00900",
         "00901",
         "00902",
         "00903",
@@ -318,7 +350,6 @@
         "00923",
         "00924",
         "00926",
-        "00927",
         "00928",
         "00929",
         "00930",
@@ -328,7 +359,6 @@
         "00936",
         "00938",
         "00941",
-        "00943",
         "00947",
         "00949",
         "00951",
@@ -399,7 +429,6 @@
         "00993A",
         "00994A",
         "00995A",
-        "00996A",
         "00997A",
         "00998A",
         "00999A"
@@ -415,12 +444,134 @@
       "code": "0056",
       "name": "元大高股息",
       "ex_dividend_date": "2027-01-22",
-      "amount": null,
+      "amount": 1.72,
       "record_date": "2027-01-30",
       "pay_date": "2027-02-23",
+      "amount_source": "第三方預估",
+      "estimate_check": {
+        "last_attempt": "2026-12-31T21:42:04+08:00",
+        "attempts": 2,
+        "last_result": "found",
+        "last_success": "2026-12-31T21:42:04+08:00"
+      },
+      "amount_period": "2027-01-22",
+      "amount_state": "estimate",
+      "estimate": {
+        "code": "0056",
+        "ex_dividend_date": "2027-01-22",
+        "value": 1.72,
+        "expires_at": "2027-01-03T21:42:01+08:00",
+        "evidence": [
+          {
+            "source": "Yahoo股市",
+            "url": "https://tw.stock.yahoo.com/quote/0056.TW/dividend",
+            "source_term": "現金股利",
+            "value": 1.72,
+            "checked_at": "2026-12-31T21:42:01+08:00",
+            "sha256": "f65b0885734678b26d29881c014a7d591c36b767561a229d855c4de5e346c542",
+            "record": {
+              "symbol": "0056",
+              "recordType": "SUB",
+              "exDate": "2027-01-22T00:00:00+08:00",
+              "period": "Q4",
+              "cash": "1.72"
+            }
+          }
+        ]
+      }
+    },
+    "00730": {
+      "code": "00730",
+      "name": "富邦臺灣優質高息",
+      "ex_dividend_date": "2027-01-20",
+      "amount": null,
+      "record_date": "2027-01-26",
+      "pay_date": "2027-02-19",
       "amount_source": null,
       "estimate_check": {
-        "last_attempt": "2026-12-31T15:46:07+08:00",
+        "last_attempt": "2026-12-31T21:41:48+08:00",
+        "attempts": 1,
+        "last_result": "absent"
+      }
+    },
+    "00900": {
+      "code": "00900",
+      "name": "富邦特選高股息30",
+      "ex_dividend_date": "2027-01-20",
+      "amount": null,
+      "record_date": "2027-01-26",
+      "pay_date": "2027-02-19",
+      "amount_source": null,
+      "estimate_check": {
+        "last_attempt": "2026-12-31T21:41:52+08:00",
+        "attempts": 1,
+        "last_result": "absent"
+      }
+    },
+    "00701": {
+      "code": "00701",
+      "name": "國泰股利精選30",
+      "ex_dividend_date": "2027-01-19",
+      "amount": null,
+      "record_date": "2027-01-25",
+      "pay_date": "2027-02-19",
+      "amount_source": null,
+      "estimate_check": {
+        "last_attempt": "2026-12-31T21:41:33+08:00",
+        "attempts": 1,
+        "last_result": "absent"
+      }
+    },
+    "00927": {
+      "code": "00927",
+      "name": "群益半導體收益",
+      "ex_dividend_date": "2027-01-19",
+      "amount": 0.5,
+      "record_date": "2027-01-25",
+      "pay_date": "2027-02-23",
+      "amount_source": "第三方預估",
+      "estimate_check": {
+        "last_attempt": "2026-12-31T21:41:37+08:00",
+        "attempts": 1,
+        "last_result": "found",
+        "last_success": "2026-12-31T21:41:37+08:00"
+      },
+      "amount_period": "2027-01-19",
+      "amount_state": "estimate",
+      "estimate": {
+        "code": "00927",
+        "ex_dividend_date": "2027-01-19",
+        "value": 0.5,
+        "expires_at": "2027-01-03T21:41:34+08:00",
+        "evidence": [
+          {
+            "source": "Yahoo股市",
+            "url": "https://tw.stock.yahoo.com/quote/00927.TW/dividend",
+            "source_term": "現金股利",
+            "value": 0.5,
+            "checked_at": "2026-12-31T21:41:34+08:00",
+            "sha256": "066dfb16fcdac8d40aea2d500b72bc69e3de63aeba0337a4c10d6d9e1328d51e",
+            "record": {
+              "symbol": "00927",
+              "recordType": "SUB",
+              "exDate": "2027-01-19T00:00:00+08:00",
+              "period": "Q4",
+              "cash": "0.50"
+            }
+          }
+        ]
+      }
+    },
+    "00943": {
+      "code": "00943",
+      "name": "兆豐電子高息等權",
+      "ex_dividend_date": "2027-01-19",
+      "amount": null,
+      "record_date": "2027-01-25",
+      "pay_date": "2027-02-16",
+      "amount_source": null,
+      "estimate_check": {
+        "last_attempt": "2026-12-31T21:41:41+08:00",
         "attempts": 1,
         "last_result": "absent"
       }
@@ -429,12 +580,67 @@
       "code": "00944",
       "name": "野村趨勢動能高息",
       "ex_dividend_date": "2027-01-19",
-      "amount": null,
+      "amount": 0.109,
       "record_date": "2027-01-25",
       "pay_date": "2027-02-19",
+      "amount_source": "第三方預估",
+      "estimate_check": {
+        "last_attempt": "2026-12-31T21:42:00+08:00",
+        "attempts": 2,
+        "last_result": "found",
+        "last_success": "2026-12-31T21:42:00+08:00"
+      },
+      "amount_period": "2027-01-19",
+      "amount_state": "estimate",
+      "estimate": {
+        "code": "00944",
+        "ex_dividend_date": "2027-01-19",
+        "value": 0.109,
+        "expires_at": "2027-01-03T21:41:57+08:00",
+        "evidence": [
+          {
+            "source": "MoneyDJ",
+            "url": "https://www.moneydj.com/etf/x/basic/basic0005.xdjhtm?etfid=00944.tw",
+            "source_term": "配息總額",
+            "value": 0.109,
+            "checked_at": "2026-12-31T21:41:59+08:00",
+            "sha256": "558ba9d91deca754d1cf0e7c7a7bbb1c1c89d662cd893d4c08e04b194a672f9e",
+            "record": {
+              "code": "00944",
+              "base_date": "2027/01/18",
+              "ex_date": "2027-01-19",
+              "currency": "台幣",
+              "amount": "0.109000"
+            }
+          },
+          {
+            "source": "Yahoo股市",
+            "url": "https://tw.stock.yahoo.com/quote/00944.TW/dividend",
+            "source_term": "現金股利",
+            "value": 0.109,
+            "checked_at": "2026-12-31T21:41:57+08:00",
+            "sha256": "c967f67ec8f059b9d937326dcf869e2d2f11ba89b2c8ebcfc88a357d5eb9f3ef",
+            "record": {
+              "symbol": "00944",
+              "recordType": "SUB",
+              "exDate": "2027-01-19T00:00:00+08:00",
+              "period": "M12",
+              "cash": "0.109"
+            }
+          }
+        ]
+      }
+    },
+    "00996A": {
+      "code": "00996A",
+      "name": "主動兆豐台灣豐收",
+      "ex_dividend_date": "2027-01-19",
+      "amount": null,
+      "record_date": "2027-01-25",
+      "pay_date": "2027-02-16",
       "amount_source": null,
       "estimate_check": {
-        "last_attempt": "2026-12-31T15:46:03+08:00",
+        "last_attempt": "2026-12-31T21:41:44+08:00",
         "attempts": 1,
         "last_result": "absent"
       }
@@ -443,14 +649,40 @@
       "code": "00401A",
       "name": "主動摩根台灣鑫收",
       "ex_dividend_date": "2027-01-15",
-      "amount": null,
+      "amount": 0.133,
       "record_date": "2027-01-23",
       "pay_date": "2027-02-16",
-      "amount_source": null,
+      "amount_source": "第三方預估",
       "estimate_check": {
-        "last_attempt": "2026-12-31T15:46:00+08:00",
-        "attempts": 1,
-        "last_result": "absent"
+        "last_attempt": "2026-12-31T21:41:56+08:00",
+        "attempts": 2,
+        "last_result": "found",
+        "last_success": "2026-12-31T21:41:56+08:00"
+      },
+      "amount_period": "2027-01-15",
+      "amount_state": "estimate",
+      "estimate": {
+        "code": "00401A",
+        "ex_dividend_date": "2027-01-15",
+        "value": 0.133,
+        "expires_at": "2027-01-03T21:41:53+08:00",
+        "evidence": [
+          {
+            "source": "Yahoo股市",
+            "url": "https://tw.stock.yahoo.com/quote/00401A.TW/dividend",
+            "source_term": "現金股利",
+            "value": 0.133,
+            "checked_at": "2026-12-31T21:41:53+08:00",
+            "sha256": "82287d84bda04f7f31d4c8268fa98902d6f9f4f9ea6a8287ab616874df9677b5",
+            "record": {
+              "symbol": "00401A",
+              "recordType": "SUB",
+              "exDate": "2027-01-15T00:00:00+08:00",
+              "period": "M12",
+              "cash": "0.133"
+            }
+          }
+        ]
       }
     },
     "00400A": {
@@ -517,10 +749,10 @@
       "pay_date": "2027-02-01",
       "amount_source": "第三方預估",
       "estimate_check": {
-        "last_attempt": "2026-12-31T15:46:10+08:00",
-        "attempts": 33,
+        "last_attempt": "2026-12-31T21:42:08+08:00",
+        "attempts": 34,
         "last_result": "found",
-        "last_success": "2026-12-31T15:46:10+08:00"
+        "last_success": "2026-12-31T21:42:08+08:00"
       },
       "amount_period": "2027-01-07",
       "amount_state": "estimate",
@@ -528,15 +760,15 @@
         "code": "00940",
         "ex_dividend_date": "2027-01-07",
         "value": 0.06,
-        "expires_at": "2027-01-03T15:46:08+08:00",
+        "expires_at": "2027-01-03T21:42:05+08:00",
         "evidence": [
           {
             "source": "MoneyDJ",
             "url": "https://www.moneydj.com/etf/x/basic/basic0005.xdjhtm?etfid=00940.tw",
             "source_term": "配息總額",
             "value": 0.06,
-            "checked_at": "2026-12-31T15:46:10+08:00",
-            "sha256": "f4f3a692926d5361d4b2050cdf05a0b91981a8369d8ffbc87954eb2e6a0df3a7",
+            "checked_at": "2026-12-31T21:42:07+08:00",
+            "sha256": "6cb21c384c456b6d8581cb27293cbf5939ae4b3b60017d8dd3f6fdf8ff128335",
             "record": {
               "code": "00940",
               "base_date": "2027/01/06",
@@ -550,8 +782,8 @@
             "url": "https://tw.stock.yahoo.com/quote/00940.TW/dividend",
             "source_term": "現金股利",
             "value": 0.06,
-            "checked_at": "2026-12-31T15:46:08+08:00",
-            "sha256": "ecb6f961b0821e8a5f0c96c46ab454e42e29bab979fdf516ed00abee261ec175",
+            "checked_at": "2026-12-31T21:42:05+08:00",
+            "sha256": "e73c0b4b4746d8767ed4d3624063d51a33aa7e7c0919369a6b7cf9a9ca5a0c08",
             "record": {
               "symbol": "00940",
               "recordType": "SUB",
