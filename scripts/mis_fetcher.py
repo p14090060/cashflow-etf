@@ -1079,6 +1079,15 @@ def main():
                 e["change_pct"] = round((e["price"] - pv) / pv * 100, 2)
             e["quote_date"], e["quote_src"] = b_qd, b_src
 
+    def _prev_confirmed_today(p, e):
+        """本輪抓不到今天的官方收盤，但上一份 market.json 已確認過「今天有成交」、且 _reference 沿用的正是那一筆
+        → 確認狀態一起沿用，不因重跑時來源逾時就退回未確認（2026-12-31 15:49：櫃買逾時，21 檔上櫃 212/212 → 191/212）。
+        只認同一天、同來源、同價格的 traded；no_trade 列的 quote_date 是參考價日期，無法證明是哪天的確認，不沿用。"""
+        return bool(p and p.get("close_status") == "traded" and p.get("close_confirmed") is True
+                    and p.get("quote_src") in OFFICIAL_SRCS and p.get("quote_date") == today_iso
+                    and _fin(p.get("price")) and p["price"] > 0
+                    and all(e.get(k) == p.get(k) for k in ("price", "quote_date", "quote_src")))
+
     # ── 合併 ETF ──
     # 先決定最終價格與來源，再算所有依賴價格的衍生欄位
     # （signal、maD、新上市 ret1y、Plan C 殖利率），避免價格與衍生欄位來自不同來源
@@ -1127,6 +1136,8 @@ def main():
                 _vol_heat(e, b, m["vol"], m.get("change_pct", 0))
         else:
             _reference(e, b, off)
+            if _prev_confirmed_today(prev_map.get(code), e):
+                e["close_status"] = "traded"
         e["close_confirmed"] = e["close_status"] is not None
 
         # D-044: unknown volume must not delete required explicit-null indicators.
