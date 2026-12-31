@@ -1,0 +1,435 @@
+{
+ "updated": "2026-12-31 15:45",
+ "market": {
+  "price": 38835.27,
+  "change_pt": -240.64,
+  "change_pct": -0.62,
+  "quote_date": "2026-12-31",
+  "quote_src": "TWSE_MI_INDEX",
+  "is_live": false,
+  "close_confirmed": true,
+  "index_close": {
+   "source": "TWSE_MI_INDEX",
+   "date": "2026-12-31",
+   "price": 38835.27,
+   "prev_close": 39075.91,
+   "change_pt": -240.64,
+   "change_pct": -0.62
+  }
+ },
+ "etfs": [
+  {
+   "code": "0050",
+   "name": "元大台灣50",
+   "curated": true,
+   "otc": false,
+   "hist_source": "finmind",
+   "price": 90.9,
+   "ma60": 98.59,
+   "ma20": 90.66,
+   "low52": 65.6,
+   "high52": 116.5,
+   "rsi": 48.9,
+   "yld": 1.32,
+   "yld_verified": true,
+   "yld_pending": false,
+   "days": 20,
+   "yld_trailing": 1.76,
+   "yld_source": "finmind",
+   "est": 0.6,
+   "div_next": "2027-01-21",
+   "signal": "fair",
+   "maD": -7.8,
+   "ret5d": 1.16,
+   "ret1m": -5.6,
+   "ret1y": 42.3,
+   "ret_months": [
+    -3.9,
+    -0.0,
+    6.4,
+    -2.9,
+    -13.8,
+    -5.6
+   ],
+   "new_listing": false,
+   "avg_vol": 145373038.35,
+   "cur_vol": 77849291.0,
+   "vol_ratio": 0.54,
+   "heat": 24.41,
+   "score_cont": 6,
+   "aum": 2490038850000.0,
+   "aum_source": "mis_all_etf",
+   "div_freq": "半年配",
+   "nav": 90.91,
+   "premium": -0.01,
+   "div_freq_source": "dividend_info",
+   "price_date": "2026-12-31",
+   "hist_date": "2026-12-30",
+   "price_prev": 90.8,
+   "official_close": {
+    "date": "2026-12-31",
+    "src": "TWSE_MI_INDEX",
+    "status": "traded",
+    "price": 90.9,
+    "change_pt": -0.6,
+    "prev_close": 91.5,
+    "vol_shares": 53969696
+   },
+   "yield_basis": {
+    "method": "trailing_12m",
+    "as_of": "2026-12-31",
+    "window_start": "2026-01-01",
+    "listing_date": "2003-06-30",
+    "source_sha256": "70b9c0d28763dd1119ab6c156ff7f23296d0abfd45a84a60a9f05bc0fa0529e0",
+    "frequency": "半年配",
+    "periods_per_year": 2,
+    "annual_cash": "1.6",
+    "events": [
+     {
+      "ex_date": "2026-01-22",
+      "pay_date": "2026-02-11",
+      "amount": "1.0",
+      "source": "TWSE ETFortune",
+      "source_name": "元大台灣50",
+      "future": false
+     },
+     {
+      "ex_date": "2026-07-21",
+      "pay_date": "2026-08-10",
+      "amount": "0.6",
+      "source": "TWSE ETFortune",
+      "source_name": "元大台灣50",
+      "future": false
+     }
+    ],
+    "price": 90.9,
+    "rate": 1.7601760176017602
+   }
+  },
+  {
+   "code": "00928",
+   "name": "中信上櫃ESG 30",
+   "curated": true,
+   "otc": true,
+   "hist_source": "finmind",
+   "price": 21.87,
+   "ma60": 26.2,
+   "ma20": 22.35,
+   "low52": 19.47,
+   "high52": 40.69,
+   "rsi": 45.9,
+   "yld": 25.15,
+   "yld_verified": true,
+   "yld_pending": false,
+   "days": 15,
+   "yld_trailing": 14.86,
+   "yld_source": "finmind",
+   "est": 2.75,
+   "div_next": "2027-01-16",
+   "signal": "cheap",
+   "maD": -16.5,
+   "ret5d": -2.5,
+   "ret1m": -5.2,
+   "ret1y": 20.9,
+   "ret_months": [
+    -19.4,
+    1.4,
+    5.1,
+    -5.8,
+    -31.3,
+    -5.2
+   ],
+   "new_listing": false,
+   "avg_vol": 494271.45,
+   "cur_vol": 94976.0,
+   "vol_ratio": 0.19,
+   "heat": 17.54,
+   "score_cont": 6,
+   "aum": 1128804880.0,
+   "aum_source": "mis_all_etf",
+   "div_freq": "半年配",
+   "nav": 22.07,
+   "premium": -0.32,
+   "div_freq_source": "dividend_info",
+   "price_date": "2026-12-28",
+   "hist_date": "2026-12-30",
+   "price_prev": 22.04,
+   "official_close": {
+    "date": "2026-12-28",
+    "src": "TPEX_OTC",
+    "status": "traded",
+    "price": 21.23,
+    "change_pt": 0.06,
+    "prev_close": 21.17,
+    "vol_shares": 156000
+   },
+   "yield_basis": {
+    "method": "trailing_12m",
+    "as_of": "2026-12-31",
+    "window_start": "2026-01-01",
+    "listing_date": "2023-05-24",
+    "source_sha256": "420ebfdfc4509455640f34444811ed5f1b73f2694b5d8674daac0784a31cdb1a",
+    "frequency": "半年配",
+    "periods_per_year": 2,
+    "annual_cash": "3.25",
+    "events": [
+     {
+      "ex_date": "2026-01-19",
+      "pay_date": "2026-02-23",
+      "amount": "0.5",
+      "source": "TPEx ETF InfoHub",
+      "source_name": "中信上櫃ESG30",
+      "future": false
+     },
+     {
+      "ex_date": "2026-07-16",
+      "pay_date": "2026-08-11",
+      "amount": "2.75",
+      "source": "TPEx ETF InfoHub",
+      "source_name": "中信上櫃ESG30",
+      "future": false
+     }
+    ],
+    "price": 21.87,
+    "rate": 14.860539551897576
+   }
+  },
+  {
+   "code": "00411A",
+   "name": "主動統一前沿科技",
+   "curated": false,
+   "otc": true,
+   "hist_source": "finmind",
+   "price": 9.88,
+   "ma60": 9.41,
+   "ma20": 9.25,
+   "low52": 7.94,
+   "high52": 11.23,
+   "rsi": 61.7,
+   "yld": 0.0,
+   "yld_verified": false,
+   "yld_pending": true,
+   "days": 90,
+   "yld_trailing": null,
+   "yld_source": null,
+   "est": 0.3,
+   "div_next": null,
+   "signal": "dear",
+   "maD": 5.0,
+   "ret5d": 2.07,
+   "ret1m": 16.5,
+   "ret1y": -1.2,
+   "ret_months": [
+    null,
+    null,
+    null,
+    -2.6,
+    -17.2,
+    16.5
+   ],
+   "new_listing": true,
+   "avg_vol": 6861852.15,
+   "cur_vol": 3543663.0,
+   "vol_ratio": 0.52,
+   "heat": 29.33,
+   "score_cont": 18,
+   "aum": 4776387720.0,
+   "aum_source": "mis_all_etf",
+   "div_freq": "年配",
+   "nav": 9.94,
+   "premium": 0.7,
+   "div_freq_source": "dividend_info",
+   "price_date": "2026-12-28",
+   "hist_date": "2026-12-30",
+   "price_prev": 9.89,
+   "official_close": {
+    "date": "2026-12-28",
+    "src": "TPEX_OTC",
+    "status": "traded",
+    "price": 9.78,
+    "change_pt": -0.03,
+    "prev_close": 9.81,
+    "vol_shares": 11237000
+   }
+  },
+  {
+   "code": "009825",
+   "name": "聯邦美國金融創新",
+   "curated": false,
+   "otc": true,
+   "hist_source": "finmind",
+   "price": 9.01,
+   "ma60": 9.28,
+   "ma20": 8.95,
+   "low52": 8.6,
+   "high52": 10.31,
+   "rsi": 48.6,
+   "yld": 0.0,
+   "yld_verified": false,
+   "yld_pending": true,
+   "days": 90,
+   "yld_trailing": null,
+   "yld_source": null,
+   "est": 0.3,
+   "div_next": null,
+   "signal": "cheap",
+   "maD": -2.9,
+   "ret5d": 0.11,
+   "ret1m": 0.1,
+   "ret1y": -9.9,
+   "ret_months": [
+    null,
+    2.2,
+    -0.5,
+    -4.5,
+    -5.5,
+    0.1
+   ],
+   "new_listing": true,
+   "avg_vol": 184488.85,
+   "cur_vol": 20426.0,
+   "vol_ratio": 0.11,
+   "heat": 19.21,
+   "score_cont": 6,
+   "aum": 945819920.0,
+   "aum_source": "mis_all_etf",
+   "div_freq": "年配",
+   "nav": 8.97,
+   "premium": -0.89,
+   "div_freq_source": "legacy_manual",
+   "price_date": "2026-12-28",
+   "hist_date": "2026-12-30",
+   "price_prev": 9.11,
+   "official_close": {
+    "date": "2026-12-28",
+    "src": "TPEX_OTC",
+    "status": "traded",
+    "price": 9.08,
+    "change_pt": -0.03,
+    "prev_close": 9.11,
+    "vol_shares": 198000
+   }
+  }
+ ],
+ "calendar": [],
+ "twse_price_check_date": "20261231",
+ "fetch_sources": {
+  "started_at": "2026-12-31 15:44:32",
+  "sources": {
+   "finmind_price": {
+    "status": "skipped",
+    "reason": "日間輪唯讀快取（整表更新在 20:00 輪）",
+    "fetched_at": "2026-12-31 15:44:32"
+   },
+   "finmind_price_adj": {
+    "status": "skipped",
+    "reason": "日間輪唯讀快取（整表更新在 20:00 輪）",
+    "fetched_at": "2026-12-31 15:44:32"
+   },
+   "finmind_stock_info": {
+    "status": "skipped",
+    "reason": "日間輪唯讀快取（整表更新在 20:00 輪）",
+    "fetched_at": "2026-12-31 15:44:32"
+   },
+   "finmind_cache": {
+    "days": 274,
+    "first_date": "2025-11-13",
+    "last_date": "2026-12-30",
+    "load": "loaded",
+    "fetched_at": "2026-12-31 15:44:32"
+   },
+   "mis_all_etf": {
+    "status": "ok",
+    "rows": 376,
+    "date": "20261231",
+    "skipped": 0,
+    "reason": null,
+    "fetched_at": "2026-12-31 15:44:33"
+   },
+   "sitca_etf_statement": {
+    "status": "ok",
+    "report_month": "202611",
+    "codes": 354,
+    "attempts": 1,
+    "reason": null,
+    "fetched_at": "2026-12-31 15:44:37"
+   },
+   "finmind_dividend": {
+    "status": "skipped",
+    "reason": "日間輪唯讀快取（整表更新在 20:00 輪）",
+    "days": 464,
+    "last_date": "2026-12-31",
+    "fetched_at": "2026-12-31 15:44:37"
+   },
+   "twse_official_closes": {
+    "status": "ok",
+    "date": "20261231",
+    "rows": 1406,
+    "reason": null,
+    "fetched_at": "2026-12-31 15:44:45"
+   },
+   "tpex_official_rows": {
+    "status": "ok",
+    "date": "20261228",
+    "rows": 1025,
+    "reason": null,
+    "fetched_at": "2026-12-31 15:44:45"
+   }
+  },
+  "mode": "day",
+  "finmind_calls": {
+   "total": 0,
+   "retry": 0
+  },
+  "token_present": true,
+  "history_bridge": {
+   "gates": {
+    "stale_global": 0,
+    "ramping": 0,
+    "code_stale": 0,
+    "insufficient_rows": 3,
+    "bridge_error": 0
+   },
+   "adj_fallback_rows": 0
+  },
+  "frequency_policy": {
+   "manual_hits": 39,
+   "dividend_info_hits": 164,
+   "sitca_hits": 9,
+   "sitca_report_month": "202611",
+   "tpex_requests": 0,
+   "twse_requests": 0,
+   "unresolved": 0,
+   "pending": [],
+   "conflicts": [
+    {
+     "code": "0053",
+     "name": "元大科技市值",
+     "chosen": "不配息",
+     "chosen_source": "manual_confirmed",
+     "other": "年配",
+     "other_source": "sitca_etf_statement"
+    }
+   ]
+  },
+  "aum_conflicts": [],
+  "mis_all_etf": {
+   "rows": 376,
+   "date": "20261231",
+   "skipped": 0,
+   "premium_mismatch": [
+    {
+     "code": "00931B",
+     "official": 0.15,
+     "self": 0.23
+    },
+    {
+     "code": "00987D",
+     "official": 0.21,
+     "self": 0.31
+    }
+   ],
+   "error": null
+  }
+ }
+}
