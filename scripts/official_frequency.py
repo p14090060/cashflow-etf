@@ -1222,8 +1222,7 @@ def parse_distribution_decision(body, code, full_name, frequency, url, today):
     if len(subjects) != 1:
         raise ValueError("notice subject missing")
     subject = subjects[0]
-    identity = lambda x: _norm(x).replace("證券投資信託", "")
-    if identity(full_name) not in identity(subject):
+    if not _identity_in(full_name, subject):
         raise ValueError("notice full fund name mismatched")
     facts = [r[i + 1] for r in rows.rows for i, c in enumerate(r[:-1]) if c == "事實發生日"]
     ann = datetime.datetime.strptime(p["date"], "%Y%m%d").date()
@@ -1395,9 +1394,26 @@ def _amount(text):
     return float(v)
 
 
+def _umbrella_short_names(ident_name):
+    """傘型子基金的公告簡寫：月報全名「A傘型基金之B」，公告可只寫 B 或「投信名＋B」（真原件 00982D／00972，2026-12-14）。
+    只在 B 自己帶投信名（與 A 開頭至少兩字相同）時接受單獨的 B；否則須由 A 開頭的 2～4 字補在 B 前面。"""
+    m = re.fullmatch(r"(.+?)傘型基金之(.+)", ident_name)
+    if m is None:
+        return set()
+    umbrella, sub = m.groups()
+    if len(umbrella) >= 2 and sub[:2] == umbrella[:2]:
+        return {sub}
+    return {umbrella[:n] + sub for n in range(2, min(4, len(umbrella)) + 1)}
+
+
 def _identity_in(full_name, subject):
     ident = lambda x: _norm(x).replace("證券投資信託", "")
-    return isinstance(full_name, str) and bool(ident(full_name)) and ident(full_name) in ident(subject)
+    if not isinstance(full_name, str) or not ident(full_name):
+        return False
+    if ident(full_name) in ident(subject):
+        return True
+    quoted = re.findall(r"「([^「」]*)」", ident(subject))       # 簡寫只認主旨唯一一個「」內的名稱完全相等，不做部分比對
+    return len(quoted) == 1 and quoted[0] in _umbrella_short_names(ident(full_name))
 
 
 def notice_parts(body, url, code):
