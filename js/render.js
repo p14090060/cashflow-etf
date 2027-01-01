@@ -10,9 +10,10 @@ function fmtQuoteTime(t) {
 
 // 標語與狀態判斷在 mood.js，天氣在 mood-weather.js（背景取用，失敗就沒有天氣句）。
 // 只有「今天的行情」才進漲跌分段；休市、未開盤、過期、缺資料各有自己的說法，不當成盤整。
-let _moodMarket = null, _moodTimer = null;
-function renderMood(market) {
+let _moodUs = null, _moodMarket = null, _moodTimer = null;
+function renderMood(market, us) {
   _moodMarket = market;
+  _moodUs = us || null;
   drawMood();
   // 行情先畫好，天氣再到背景問；同裝置一小時最多一次由 wxRefresh 把關
   if (typeof wxRefresh === 'function' && !_moodTimer) _moodTimer = setTimeout(() => { _moodTimer = null; wxRefresh(drawMood); }, 1500);
@@ -29,7 +30,7 @@ function drawMood() {
 function _drawMood() {
   const now = _twNowSafe();
   const wx = typeof wxCurrent === 'function' && document.getElementById('moodWxText') ? wxCurrent() : null;   // 標不出來源就不用天氣
-  const v = moodView(_moodMarket, now, _twKindSafe(now.ymd), wx);
+  const v = moodView(_moodMarket, now, _twKindSafe(now.ymd), wx, _moodUs);
   document.getElementById('moodEmoji').textContent = v.emoji;
   document.getElementById('moodText').textContent  = v.title;
   document.getElementById('moodSub').textContent   = v.sub;
@@ -300,7 +301,7 @@ function renderAll(etfs, cal, updatedAt, market, isClosed, isHoliday, meta) {
   CALENDAR = cal;
   _statusArgs = { updatedAt: updatedAt, isClosed: isClosed, isHoliday: isHoliday, meta: meta || null };
   renderStatusBadge();
-  renderMood(market);
+  renderMood(market, meta && meta.us_market);
 
   const sigOf = e => sigView(e) || { label: '偏貴', cls: 'sig-dear' };
 

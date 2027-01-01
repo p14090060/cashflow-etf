@@ -855,6 +855,10 @@ def validate_market(obj, ctx=None):
                 isinstance(cc.get(k), int) and not isinstance(cc.get(k), bool) and cc[k] >= 0
                 for k in ("etfs", "traded", "no_trade", "total")) or cc["etfs"] != cc["traded"] + cc["no_trade"]:
             raise DataInvalid(f"close_confirmed 無效：{cc!r}")
+    us = obj.get("us_market")                # 可選：首頁開盤前標語用的美股前一晚漲跌幅（scripts/us_market.py）
+    if us is not None and not (isinstance(us, dict) and set(us) == {"date", "ixic", "sox"} and _is_date(us["date"])
+                               and all(_fin(us[k]) and abs(us[k]) < 30 for k in ("ixic", "sox"))):
+        raise DataInvalid(f"us_market 無效：{us!r}")
     m = obj.get("market")
     _check_market_block("market.json", m)
     _opt_str("market.json.market", m, "quote_date", date=True)

@@ -17,6 +17,7 @@ import mops_distribution as _mops_distribution     # 第 2 批：上櫃 MOPS 分
 sys.path.append(str(Path(__file__).resolve().parent))
 from yield_comparison import refresh_market_entry as _refresh_yield_basis
 import rank_visibility as _rank_vis   # 2026-12-18：有成交量卻會被前端排行排除 → 自動 TG
+import us_market as _us_market     # 首頁開盤前標語：美股前一晚收盤
 import price_unit as _price_unit   # 00662 incident：最終價格與歷史單位不一致 → 指標／訊號如實 null（待確認）
 from json_safe import atomic_write_json, validate_market, validate_market_policy, INSUFFICIENT_HISTORY, confirmed_market_close, yield_verification_problem   # noqa: E402
 from json_safe import EST_SOURCE_LABEL, check_estimate as _check_estimate, DataInvalid as _DataInvalid   # noqa: E402
@@ -1368,6 +1369,14 @@ def main():
         "calendar":          calendar,
         "twse_price_check_date": base.get("twse_price_check_date"),
     }
+
+    try:                                 # 標語只是點綴：任何錯誤都不影響行情發布
+        us = _us_market.fetch(now, day_kind, (prev or {}).get("us_market"))
+    except Exception as ex:
+        us = None
+        print(f"[US] 略過：{type(ex).__name__}: {ex}")
+    if us:
+        output["us_market"] = us
 
     # 休市日內容不會變：只差 updated 就不重寫，免得每 10 分鐘推一個重複 commit
     # （第一次執行仍會寫入，把先前誤標的盤中狀態改正）
