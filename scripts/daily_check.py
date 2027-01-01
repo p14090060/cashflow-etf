@@ -810,12 +810,14 @@ def _twse_announcement_ok(url, code: str, announced: datetime.date) -> bool:
             and not u.fragment and q.get("fund") == [code] and q.get("date") == [announced.strftime("%Y%m%d")])
 
 
-def no_distribution_note(code: str, info: dict, cal: dict, today: datetime.date):
+def no_distribution_note(code: str, info: dict, cal: dict, today: datetime.date, paid_events=()):
     """官方確認「本期收益不分配」紀錄（dividend_info.json 的 distribution_status）。
     回傳 (說明文字, None)＝有效；(None, 原因)＝有紀錄但不能採用（缺值警報照報並附原因）；(None, None)＝沒有紀錄。
     只認格式完整、代號一致、TWSE 公告來源、評價日≤公告日≤今天、在有效期內的紀錄；
     有效期不得跨過下一次收益評價日（每年 9 月最後日曆日，即 9/30），到期就回復原缺值診斷。
-    之後若出現實際配息（配息日曆有除息日晚於評價日、金額 > 0），舊的不分配紀錄不再採用。"""
+    之後若出現實際配息（配息日曆有除息日晚於評價日、金額 > 0），舊的不分配紀錄不再採用。
+    paid_events：已核驗、已除息的事件（[{"ex_date","amount"}]）。日曆只留未來除息日，除息隔天那筆就消失，
+    評價間隔不等的基金（例 7 月／11 月配息）沒有這份證據，舊紀錄會在除息後又變回有效。"""
     st = (info or {}).get("distribution_status")
     if st is None:
         return None, None
@@ -857,6 +859,9 @@ def no_distribution_note(code: str, info: dict, cal: dict, today: datetime.date)
                 return None, f"{ex} 配息金額無法確認（{amt!r}），不採用不分配紀錄"
             if amt > 0:
                 return None, f"已有 {ex} 實際配息，不分配紀錄不再適用"
+    for ev in paid_events:
+        if val < datetime.date.fromisoformat(ev["ex_date"]) <= today and float(ev["amount"]) > 0:
+            return None, f"已有 {ev['ex_date']} 實際配息，不分配紀錄不再適用"
     return f"本期不分配（評價日 {val}）", None
 
 
