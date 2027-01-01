@@ -385,6 +385,14 @@ NO_DIST_YLD_SOURCE = "no_dist_trailing"
 NO_DIST_YLD_LABEL = "近一年實際配息（官方公告本期不分配）"
 
 
+def _paid_events(e, today):
+    """yield_basis 裡已核驗且已除息的事件；沒有或驗證不過 → []（沿用只看日曆的判定）。"""
+    from yield_comparison import refresh_basis
+    b = e.get("yield_basis")
+    b = refresh_basis(e.get("code"), b, e.get("price"), today) if isinstance(b, dict) else None
+    return [x for x in b["events"] if not x["future"]] if b else []
+
+
 def _no_dist_trailing(e, today):
     """近一年已除息實際金額 ÷ 最新價格（%）→ (rate, 是否取自已核除息事件)；無可信分子 → (None, False)。"""
     price = e.get("price")
@@ -1279,7 +1287,7 @@ def main():
             _dcal = div_cal_etfs.get(code)
             if isinstance(_dcal, dict) and _dcal.get("amount_state") in ("estimate", "official_estimate"):
                 _dcal = dict(_dcal, amount=None)        # 預估不是「已有實際配息」，不能拿來讓既有不分配紀錄失效
-            _dn, _ = no_distribution_note(code, div_etfs.get(code), _dcal, today)
+            _dn, _ = no_distribution_note(code, div_etfs.get(code), _dcal, today, _paid_events(e, today))
         except Exception as _ex:
             _dn = None
             print(f"[DIST] {code} 本期不分配判定失敗，不附狀態：{type(_ex).__name__}")
