@@ -48,8 +48,8 @@ def trading_days():
     return out
 
 
-BANDS = json.loads(subprocess.run(["node", "-e", "const vm=require('vm'),fs=require('fs');const c={};vm.createContext(c);vm.runInContext(fs.readFileSync(process.argv[1],'utf8')+';this.o=JSON.stringify([MOOD_BANDS,MOOD_STATES])',c);process.stdout.write(c.o)",
-                                   str(ROOT / "js/mood.js")], capture_output=True, text=True).stdout or "[[],{}]") if shutil.which("node") else [[], {}]
+BANDS = json.loads(subprocess.run(["node", "-e", "const vm=require('vm'),fs=require('fs');const c={};vm.createContext(c);vm.runInContext(fs.readFileSync(process.argv[1],'utf8')+';this.o=JSON.stringify([MOOD_BANDS,MOOD_STATES,MOOD_DAYS.map(d=>d.lines),MOOD_WEEKEND.lines])',c);process.stdout.write(c.o)",
+                                   str(ROOT / "js/mood.js")], capture_output=True, text=True).stdout or "[[],{},[],[]]") if shutil.which("node") else [[], {}, [], []]
 
 
 def test_band_edges():
@@ -64,6 +64,9 @@ def test_copy_count_unique_and_banned_words():
     assert all(len(b["lines"]) == 11 for b in BANDS[0]) and len(lines) == 55
     assert len({a for a, _ in lines}) == 55 and len({b for _, b in lines}) == 55
     states = [x for s in BANDS[1].values() for x in s["lines"] + [s["sub"]]]
+    closed = [x for d in BANDS[2] for x in d] + BANDS[3]
+    assert len(set(closed)) == len(closed) and len(BANDS[3]) == 11
+    states += closed
     wx = re.findall(r"'(台北[^']*)'", (ROOT / "js/mood-weather.js").read_text(encoding="utf-8"))
     text = "\n".join([x for l in lines for x in l] + states + wx)
     # 買賣指示、資金推論、預測、因果
@@ -115,7 +118,7 @@ def test_not_today_never_uses_bands():
     assert [g["state"] for g in got] == [c[3] for c in cases]
     for g in got[:5]:
         assert "12/24 收盤" in g["sub"]
-    assert got[0]["title"].startswith("股市") and "休市中" in got[0]["sub"]
+    assert "股市" in got[0]["title"] and "大盤" not in got[0]["title"] and "休市中" in got[0]["sub"]
     assert "還沒收到新行情" in got[3]["sub"] and "12/28 10:00" in got[6]["sub"]
 
 
@@ -131,6 +134,34 @@ def test_missing_is_not_flat():
 def test_holiday_run_rotates():
     got = js([["moodView", mk(1, "2027-02-01", None, close_confirmed=True), now("2027-02-%02d" % d), "holiday", None] for d in range(2, 11)])
     assert all(a["title"] != b["title"] for a, b in zip(got, got[1:])) and all("02/01 收盤" in g["sub"] for g in got)
+
+
+def test_every_closed_day_2026_2027():
+    """兩年官方日曆每個休市日都跑：相鄰兩天不同句、節日對得到自己的句子、有天氣也不改主標。"""
+    td, d, days = set(trading_days()), D.date(2026, 1, 1), []
+    while d.year < 2028:
+        if d.isoformat() not in td:
+            days.append(d.isoformat())
+        d += D.timedelta(1)
+    kinds = js([["twDayKind", x] for x in days])
+    assert set(kinds) == {"holiday", "weekend"}
+    prev = mk(1, "2025-12-31", None, close_confirmed=True)
+    wx = {"cls": "rain", "clause": "台北下著雨", "emoji": "🌧️"}
+    got = {x: g for x, g in zip(days, js([["moodView", prev, now(x), k, wx] for x, k in zip(days, kinds)]))}
+    for a, b in zip(days, days[1:]):
+        if (D.date.fromisoformat(b) - D.date.fromisoformat(a)).days == 1:
+            assert got[a]["title"] != got[b]["title"], (a, b)
+    assert not [x for x in days if "台北" in got[x]["title"] or "休市中" not in got[x]["sub"]]      # 每天都有專屬句，沒有落到一般句
+    want = {"2026-01-01": "新年第一天", "2027-01-01": "新年第一天", "2027-12-31": "跨年倒數", "2027-02-02": "年前|紅包袋", "2027-02-05": "紅包收好|年菜|走春|親戚|重播|瓜子|褲子",
+            "2027-09-15": "月圓人團圓", "2027-10-11": "煙火", "2027-10-10": "煙火", "2027-06-09": "粽子", "2027-02-28": "和平紀念日", "2027-12-24": "聖誕|襪子"}
+    for x, w in want.items():
+        assert re.search(w, got[x]["title"]), (x, got[x]["title"])
+    assert len({got[x]["title"] for x in days if x[:7] == "2027-02" and "02-04" <= x[5:] <= "02-10"}) == 7
+
+
+def test_unknown_holiday_falls_back():
+    g = js([["moodView", mk(1, "2028-01-03", None, close_confirmed=True), now("2028-01-05"), "holiday", None]])[0]
+    assert g["title"].startswith("股市") and g["emoji"] == "🌙"
 
 
 def test_weather_class():
