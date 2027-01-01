@@ -681,6 +681,21 @@ def check_base_staleness():
             print(f"[STALE ALERT ERROR] {e}", file=sys.stderr)
 
 
+def _signal_yld(e):
+    """自驗 signal 用的殖利率。
+    yld 為正 → 原值。yld 被清成 0 且 yld_source=="none"（年化逾 20% 又無官方金額可核）代表「年化值不採用」，
+    不是「殖利率 0%」→ 改用同檔 yield_basis.rate（畫面實際顯示的配息率，本輪已重新核驗）；沒有就維持 0。
+    2027-01-01：00930 近一年實際 11.1%，被當成 0% 而從 fair 蓋成 dear。訊號公式與門檻不變。"""
+    yld = e.get("yld") or 0
+    if yld > 0 or e.get("yld_source") != "none":
+        return yld
+    basis = e.get("yield_basis")
+    rate = basis.get("rate") if isinstance(basis, dict) else None
+    if isinstance(rate, bool) or not isinstance(rate, (int, float)) or not math.isfinite(rate) or rate <= 0:
+        return yld
+    return rate
+
+
 # ── 自驗：寫完 market.json 後立刻核對並自動修正 signal ──────────────────
 def verify_output(data=None):
     """自驗 signal。data 給了（main 寫檔前）：就地修正、不寫檔，main 只做一次原子寫入；
@@ -724,7 +739,7 @@ def verify_output(data=None):
             e.get("ma20", 0), e.get("ma60", 0),
             e.get("low52", 0), e.get("high52", 0),
             e.get("ret5d", 0), e.get("vol_ratio", 1),
-            e.get("rsi", 50), e.get("yld", 0), e.get("name", ""), code,
+            e.get("rsi", 50), _signal_yld(e), e.get("name", ""), code,
         )
         if expected != stored_sig:
             e["signal"] = expected
