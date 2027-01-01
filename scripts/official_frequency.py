@@ -683,6 +683,22 @@ def sitca_policy(code, name, st, today):
                               "short_name": rows[0][0], "full_name": rows[0][1], "classification": rows[0][2]}
 
 
+def sitca_identity(code, name, st, today):
+    """只取基金身分（基金全名），不判頻率 → 全名或 None。
+    2027-01-01 巡檢：「分配(一年兩次配息)」「分配(其他)」不是 sitca_policy 認得的頻率，整筆回 absent，
+    連已核對相符的代號／簡稱／全名也一起丟掉 → 配息公告永遠 identity_missing、每輪占用詳頁額度。
+    核對與 sitca_policy 相同：月報未過期、每一列簡稱都等於商品名稱；同代號多列時全名與分類都須一致，否則不採用。"""
+    rows = st["rows"].get(code)
+    if not rows:
+        return None
+    y, m = int(st["report_month"][:4]), int(st["report_month"][4:])
+    if (today.year - y) * 12 + today.month - m > SITCA_MAX_AGE_MONTHS:
+        return None
+    if any(_norm(r[0]) != _norm(name) for r in rows) or len({(r[1], r[2]) for r in rows}) != 1:
+        return None
+    return rows[0][1] or None
+
+
 # ── CLOSE_TOP100_RECOVERY（2026-11-12）：兩個已驗明的發行人政策入口（只此兩種，不泛化到其他網站）──
 #   fuhwa_etf_page   ：復華 ETF 商品頁 https://www.fhtrust.com.tw/ETF/etf_detail/ETFnn（代號→頁碼只認下表，表外＝未支援）。
 #                      身分＝頁首 <span class="text-en-9-bold">代號</span><span class="pl-2 text-9-medium">簡稱</span> 恰好一組、
@@ -2148,8 +2164,7 @@ def recover_distribution_decisions(etfs, info_map, state, statement, today, now_
     def identity(code, meta):
         full_name, frequency = None, known_policy(code, meta)
         if statement:
-            s_, _, detail = sitca_policy(code, names[code], statement, today)
-            if s_ == "verified": full_name = detail["full_name"]
+            full_name = sitca_identity(code, names[code], statement, today)   # 只核身分；頻率仍只用已知政策
         if full_name is None and policy_source_problem(code, meta) is None:
             full_name = meta["policy_source"]["full_name"]
         return full_name, frequency
