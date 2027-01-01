@@ -1,5 +1,5 @@
 {
-  "updated": "2027-01-01 09:04",
+  "updated": "2027-01-01 15:03",
   "note": "加減碼以兩份公開 PCF 快照相減推估，不等同基金實際成交；各投信 PCF 公告日不同（實測落後行情 1~2 天），資料日以每檔的 data_date 為準",
   "etfs": {
     "00986D": {
@@ -105,48 +105,6 @@
           "amount": 90750000.0
         }
       ]
-    },
-    "00997A": {
-      "name": "主動群益美國增長",
-      "issuer": "群益",
-      "holdings": 41,
-      "data_date": "2026-12-30",
-      "advanced": false,
-      "reason": "not_updated",
-      "fetched": false,
-      "first_seen": "2026-09-24",
-      "anomaly": null,
-      "last_change_date": "2026-12-28",
-      "flow_from": "2026-12-24",
-      "flow_to": "2026-12-28",
-      "price_date": "20261228",
-      "no_price": [
-        {
-          "code": "PLTR US",
-          "name": "帕蘭提爾科技公司",
-          "delta_shares": 6246
-        },
-        {
-          "code": "WDC US",
-          "name": "WESTERN DIGITAL CORP",
-          "delta_shares": -5464
-        },
-        {
-          "code": "STX US",
-          "name": "希捷科技控股公開有限公司",
-          "delta_shares": -1453
-        },
-        {
-          "code": "LRCX US",
-          "name": "科林研發股份有限公司",
-          "delta_shares": -975
-        }
-      ],
-      "scale_pct": null,
-      "buy": 0,
-      "sell": 0,
-      "changed": 0,
-      "flow": []
     },
     "00981A": {
       "name": "主動統一台股增長",
@@ -766,6 +724,48 @@
           "amount": -14837000.0
         }
       ]
+    },
+    "00997A": {
+      "name": "主動群益美國增長",
+      "issuer": "群益",
+      "holdings": 41,
+      "data_date": "2026-12-30",
+      "advanced": false,
+      "reason": "not_updated",
+      "fetched": true,
+      "first_seen": "2026-09-24",
+      "anomaly": null,
+      "last_change_date": "2026-12-28",
+      "flow_from": "2026-12-24",
+      "flow_to": "2026-12-28",
+      "price_date": "20261228",
+      "no_price": [
+        {
+          "code": "PLTR US",
+          "name": "帕蘭提爾科技公司",
+          "delta_shares": 6246
+        },
+        {
+          "code": "WDC US",
+          "name": "WESTERN DIGITAL CORP",
+          "delta_shares": -5464
+        },
+        {
+          "code": "STX US",
+          "name": "希捷科技控股公開有限公司",
+          "delta_shares": -1453
+        },
+        {
+          "code": "LRCX US",
+          "name": "科林研發股份有限公司",
+          "delta_shares": -975
+        }
+      ],
+      "scale_pct": null,
+      "buy": 0,
+      "sell": 0,
+      "changed": 0,
+      "flow": []
     },
     "00980A": {
       "name": "主動野村臺灣優選",

@@ -1,5 +1,5 @@
 {
-  "updated": "2027-01-01 09:02",
+  "updated": "2027-01-01 15:02",
   "market": {
     "price": 38835.27,
     "change_pt": -240.64,
@@ -18087,29 +18087,29 @@
   ],
   "twse_price_check_date": "20261231",
   "fetch_sources": {
-    "started_at": "2027-01-01 09:01:30",
+    "started_at": "2027-01-01 15:01:33",
     "sources": {
       "finmind_price": {
         "status": "skipped",
         "reason": "日間輪唯讀快取（整表更新在 20:00 輪）",
-        "fetched_at": "2027-01-01 09:01:30"
+        "fetched_at": "2027-01-01 15:01:33"
       },
       "finmind_price_adj": {
         "status": "skipped",
         "reason": "日間輪唯讀快取（整表更新在 20:00 輪）",
-        "fetched_at": "2027-01-01 09:01:30"
+        "fetched_at": "2027-01-01 15:01:33"
       },
       "finmind_stock_info": {
         "status": "skipped",
         "reason": "日間輪唯讀快取（整表更新在 20:00 輪）",
-        "fetched_at": "2027-01-01 09:01:30"
+        "fetched_at": "2027-01-01 15:01:33"
       },
       "finmind_cache": {
         "days": 275,
         "first_date": "2025-11-13",
         "last_date": "2026-12-31",
         "load": "loaded",
-        "fetched_at": "2027-01-01 09:01:30"
+        "fetched_at": "2027-01-01 15:01:33"
       },
       "mis_all_etf": {
         "status": "ok",
@@ -18117,7 +18117,7 @@
         "date": "20261231",
         "skipped": 10,
         "reason": "跳過 10 列：{'bad_prev_nav': 10}",
-        "fetched_at": "2027-01-01 09:01:31"
+        "fetched_at": "2027-01-01 15:01:35"
       },
       "sitca_etf_statement": {
         "status": "ok",
@@ -18125,28 +18125,28 @@
         "codes": 354,
         "attempts": 2,
         "reason": null,
-        "fetched_at": "2027-01-01 09:01:37"
+        "fetched_at": "2027-01-01 15:01:45"
       },
       "finmind_dividend": {
         "status": "skipped",
         "reason": "日間輪唯讀快取（整表更新在 20:00 輪）",
         "days": 465,
         "last_date": "2027-01-01",
-        "fetched_at": "2027-01-01 09:01:37"
+        "fetched_at": "2027-01-01 15:01:45"
       },
       "twse_official_closes": {
         "status": "ok",
         "date": "20261231",
         "rows": 1406,
         "reason": null,
-        "fetched_at": "2027-01-01 09:01:51"
+        "fetched_at": "2027-01-01 15:01:51"
       },
       "tpex_official_rows": {
         "status": "ok",
         "date": "20261231",
         "rows": 1028,
         "reason": null,
-        "fetched_at": "2027-01-01 09:01:51"
+        "fetched_at": "2027-01-01 15:01:51"
       }
     },
     "mode": "day",
