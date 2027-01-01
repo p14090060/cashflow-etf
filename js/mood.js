@@ -143,8 +143,31 @@ function moodState(market, now, kind) {
   return { id: moodBand(m.change_pct).id, ok: true, when: when };
 }
 
+// 開盤前的美股主標（PO 2027-01-01）：只講前一晚漲跌，不寫原因。「昨晚」在週一改成「上週五」。
+// 兩個指數方向相反（各超過 0.3%）→ mixed；其餘用兩者平均，門檻同大盤。
+const MOOD_US = {
+  surge: { emoji: '🤩', lines: ['美股昨晚 sugar high', '美股昨晚開心到睡不著', '美股昨晚心情超好', '美股昨晚笑著下班'] },
+  up:    { emoji: '🙂', lines: ['美股昨晚心情不錯', '美股昨晚小小開心了一下', '美股昨晚順順地收工'] },
+  flat:  { emoji: '😌', lines: ['美股昨晚沒什麼事', '美股昨晚很安靜', '美股昨晚跟前一天差不多'] },
+  down:  { emoji: '😮‍💨', lines: ['美股昨晚有點累', '美股昨晚心情普普', '美股昨晚悶悶地下班'] },
+  drop:  { emoji: '😣', lines: ['美股昨晚不太好過', '美股昨晚跌得比較多', '美股昨晚臉色不太好'] },
+  mixed: { emoji: '🙃', lines: ['美股昨晚意見不合', '美股昨晚有人笑有人悶', '美股昨晚各走各的'] },
+};
+function moodUs(us, ymd) {                   // 日期必須正好是前一晚（週一＝上週五），否則 null → 用原本的開盤前句子
+  const day = _moodDay(ymd), d = us && _moodDay(us.date);
+  const ok = v => typeof v === 'number' && isFinite(v);
+  if (day === null || !us || d === null || !ok(us.ixic) || !ok(us.sox)) return null;
+  const dow = (day + 3) % 7;                 // 0＝週一
+  if (dow > 4 || day - d !== (dow === 0 ? 3 : 1)) return null;
+  const a = us.ixic, b = us.sox, mixed = (a > 0.3 && b < -0.3) || (a < -0.3 && b > 0.3);
+  const s = MOOD_US[mixed ? 'mixed' : moodBand((a + b) / 2).id], f = v => { const r = Math.round(v * 10) / 10 || 0; return (r > 0 ? '+' : '') + r.toFixed(1) + '%'; };
+  const n = Math.floor((day + 3) / 7) * 5 + dow;       // 用平日序號輪替：週五接週一也不同句
+  const t = s.lines[n % s.lines.length];
+  return { emoji: s.emoji, title: dow === 0 ? t.replace('昨晚', '上週五') : t, sub: us.date.slice(5).replace('-', '/') + ' 那斯達克 ' + f(a) + '，費半 ' + f(b) };
+}
+
 // 組成畫面文字。wx＝有效天氣（mood-weather.js 的 {cls, clause, emoji}）或 null
-function moodView(market, now, kind, wx) {
+function moodView(market, now, kind, wx, us) {
   const st = moodState(market, now, kind), day = _moodDay(now.ymd) || 0;
   const band = MOOD_BANDS.find(b => b.id === st.id);
   let emoji, body, sub;
@@ -154,6 +177,8 @@ function moodView(market, now, kind, wx) {
     const contrast = wx && ((wx.cls === 'clear' && (band.id === 'down' || band.id === 'drop')) || (wx.cls === 'rain' && (band.id === 'up' || band.id === 'surge')));
     emoji = band.emoji; body = '大盤' + (contrast ? '卻' : '') + l[0]; sub = l[1];
   } else {
+    const u = st.id === 'preopen' ? moodUs(us, now.ymd) : null;
+    if (u) return { state: st.id, ok: st.ok, when: st.when || '', emoji: u.emoji, title: u.title, sub: u.sub };
     const s = MOOD_STATES[st.id], set = st.id === 'holiday' ? moodClosedSet(now.ymd, kind) : null;
     emoji = s.emoji; body = s.who + s.lines[day % s.lines.length];
     sub = st.id === 'holiday' && !st.ok ? '休市中，大盤資料暫時沒取得' : s.sub.replace('{d}', st.when || '');

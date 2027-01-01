@@ -68,7 +68,7 @@ function fetchData() {
       hideDataError();
       renderAll(d.etfs, d.calendar || [], d.updated, d.market, d.is_closed, d.is_holiday,
                 { market_state: d.market_state, quote_date: d.quote_date, quote_time: d.quote_time,
-                  close_confirmed: d.close_confirmed });
+                  close_confirmed: d.close_confirmed, us_market: d.us_market });
     })
     .catch(showDataError);
   if (!_pollTimer) {
