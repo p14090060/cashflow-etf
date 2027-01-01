@@ -166,11 +166,23 @@ function moodUs(us, ymd) {                   // 日期必須正好是前一晚�
   return { emoji: s.emoji, title: dow === 0 ? t.replace('昨晚', '上週五') : t, sub: us.date.slice(5).replace('-', '/') + ' 那斯達克 ' + f(a) + '，費半 ' + f(b) };
 }
 
+// 聯準會利率會議（PO 2027-01-01）：鍵＝會議第二天（公布利率決定那天），台灣時間為隔天凌晨。只說有這件事，不寫和漲跌的因果。
+// 來源：Fed 2026-11-12 修訂的 2027 暫定日程 federalreserve.gov/newsevents/pressreleases/monetary20261112a.htm（2027-01-01 以 WebSearch 查證）。
+// ⚠ 10/26-27 只談策略、不決定利率，不列；12 月那次已改到 11/16-17。日程是暫定的，改期要同步；2028 年公布後再補。
+const MOOD_FOMC = ['2027-01-27', '2027-03-17', '2027-04-28', '2027-06-09', '2027-07-28', '2027-09-15', '2027-11-17'];
+function moodFomc(st, market, ymd) {         // 開會當天的開盤前與收盤確認後；盤中與休市日（節日句優先）不用
+  if (MOOD_FOMC.indexOf(ymd) < 0) return null;
+  if (st.id !== 'preopen' && !(market && market.close_confirmed === true && market.quote_date === ymd && st.id !== 'holiday' && st.ok)) return null;
+  return { emoji: '🌙', title: '聯準會今晚開會，全球一起熬夜', sub: '台灣時間凌晨公布利率決定' };
+}
+
 // 組成畫面文字。wx＝有效天氣（mood-weather.js 的 {cls, clause, emoji}）或 null
 function moodView(market, now, kind, wx, us) {
   const st = moodState(market, now, kind), day = _moodDay(now.ymd) || 0;
   const band = MOOD_BANDS.find(b => b.id === st.id);
   let emoji, body, sub;
+  const ev = moodFomc(st, market, now.ymd);
+  if (ev) return { state: st.id, ok: st.ok, when: st.when || '', emoji: ev.emoji, title: ev.title, sub: ev.sub };
   if (band) {
     const l = band.lines[_moodDay(market.quote_date) % band.lines.length];
     // 晴天遇跌、雨天遇漲：只加一個「卻」字表示反差，不說誰影響誰

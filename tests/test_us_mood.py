@@ -90,3 +90,26 @@ def test_rotation_and_words():
         text = "".join(norm)
         assert not [w for w in ("買", "賣", "因為", "所以", "明天", "反彈", "今天", "手搖", "躺平", "建議") if w in text]
     assert "美股昨晚 sugar high" in {g["title"] for g in js([["moodUs", {"date": us.expected_date(D.date.fromisoformat(d)).isoformat(), "ixic": 2, "sox": 2}, d] for d in td])}
+
+
+FOMC = "聯準會今晚開會，全球一起熬夜"
+
+
+def test_fomc_days():
+    u = {"date": "2027-01-26", "ixic": 2, "sox": 2}
+    prev, closed = mk(1, "2027-01-26", None, close_confirmed=True), mk(1, "2027-01-27", None, close_confirmed=True)
+    got = js([["moodView", prev, now("2027-01-27", "08:30"), "trading", None, u], ["moodView", closed, now("2027-01-27", "15:30"), "trading", None, None],
+              ["moodView", mk(1, "2027-01-27", "10:50"), now("2027-01-27", "11:00"), "trading", None, None],
+              ["moodView", closed, now("2027-01-28", "08:30"), "trading", None, None],
+              ["moodView", prev, now("2027-01-26", "15:30"), "trading", None, None],
+              ["moodView", None, now("2027-01-27", "15:30"), "trading", None, None]])
+    assert [g["title"] == FOMC for g in got] == [True, True, False, False, False, False]
+    assert got[0]["sub"] == "台灣時間凌晨公布利率決定"
+
+
+def test_fomc_holiday_and_dropped_meetings():
+    p = mk(1, "2027-01-26", None, close_confirmed=True)
+    hol = js([["moodView", p, now(d), "holiday", None, None] for d in ("2027-06-09", "2027-09-15")])
+    assert "粽子" in hol[0]["title"] and "月圓" in hol[1]["title"]                 # 端午、中秋：節日句優先
+    none = js([["moodView", p, now(d, "08:30"), "trading", None, None] for d in ("2027-10-27", "2027-12-08")])
+    assert all(g["title"] != FOMC for g in none)                                    # 10 月不決定利率、12 月已改期
