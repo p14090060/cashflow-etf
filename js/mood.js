@@ -88,6 +88,32 @@ const MOOD_STATES = {
   unknown: { emoji: '🗓️', who: '大盤', lines: ['有沒有開盤，還在確認'], sub: '以下是最近可確認的 {d}' },
   missing: { emoji: '📡', who: '大盤', lines: ['資料暫時沒取得', '數字還沒送到'], sub: '不是平盤，是還沒收到資料，晚點再看看' },
 };
+// 節日與週末主標（PO 2027-01-01）：像朋友聊天、有生活感；只用在休市日，已知原因時不接天氣句（天氣仍在小字行）。
+// re 比對 trading-calendar.js 的官方休市名稱；連續多天的節日至少兩句，相鄰兩天不重複。紀念性的日子用平實的說法。
+const MOOD_DAYS = [
+  { re: /開國紀念日/, on: '01-01', emoji: '🎉', lines: ['新年第一天，昨晚嗨翻了，好好休息'] },
+  { re: /開國紀念日/, emoji: '🎆', lines: ['跨年倒數先卡位，股市提早收工'] },
+  { re: /結算交割/, emoji: '🧹', lines: ['年前大掃除，股市也把桌面收乾淨了', '紅包袋備好了沒？股市先下班了'] },
+  { re: /春節/, emoji: '🧧', lines: ['紅包收好，麻將先打，股市過完年再說', '年菜還沒吃完，股市還在放假', '走春塞在路上，股市在家補眠', '親戚問股市怎麼樣？就說它在放假',
+                                     '電視重播第三遍了，股市還沒開工', '瓜子嗑到停不下來，股市先不管了', '褲子好像變緊了，股市也在消化年菜'] },
+  { re: /和平紀念日/, emoji: '🕊️', lines: ['和平紀念日，股市休息，慢慢過一天', '和平紀念日連假，陪家人走走'] },
+  { re: /兒童節/, emoji: '🌿', lines: ['清明連假，先陪家人，股市晚點再看', '連假回家一趟，股市也放假', '春天正好，股市休息，出門走走'] },
+  { re: /勞動節/, emoji: '🛠️', lines: ['辛苦了，勞動節股市也不上班', '勞動節就是要躺平，股市帶頭示範'] },
+  { re: /端午/, emoji: '🚣', lines: ['粽子吃太飽，股市也躺平消化一下'] },
+  { re: /中秋/, emoji: '🌕', lines: ['股市改天再看，我要月圓人團圓'] },
+  { re: /教師節/, emoji: '🍎', lines: ['教師節快樂，股市也下課了'] },
+  { re: /國慶/, emoji: '🎆', lines: ['股市休息，要去看煙火了沒？', '國慶連假，煙火比數字好看'] },
+  { re: /光復/, emoji: '🍂', lines: ['秋天放個假，股市也出門走走了', '難得多放一天，股市睡到自然醒'] },
+  { re: /行憲/, emoji: '🎄', lines: ['聖誕快樂，股市去拆禮物了', '襪子掛好了，股市先放假'] },
+];
+// 11 句：週六、週日與隔週同一天都不會同句
+const MOOD_WEEKEND = { emoji: '🛋️', lines: ['沒有股市的日子，是不是又想下單了？', '忙了一週，股市也要睡到自然醒', '週末到了，股市已讀不回', '別再刷了，股市週末不開門', '追劇追到一半，股市也在追',
+  '棉被封印中，股市也起不來', '早午餐吃起來，股市還沒起床', '洗衣機在轉，股市沒在轉', '手機放下，股市不會跑掉', '週末限定：股市安靜模式', '咖啡慢慢喝，股市週一再聊'] };
+function moodClosedSet(ymd, kind) {          // 先看官方節日（含落在週末的），再看週末；都對不到 → null，用一般休市句
+  const cal = typeof TW_TRADING_CAL !== 'undefined' && TW_TRADING_CAL.days || {}, name = cal[ymd] || '';
+  const hit = name && !/開始交易|最後交易/.test(name) && MOOD_DAYS.find(d => d.re.test(name) && (!d.on || d.on === String(ymd).slice(5)));
+  return hit || (kind === 'weekend' ? MOOD_WEEKEND : null);
+}
 const MOOD_AGED_MIN = 30;   // 盤中行情落後超過這麼多分鐘就不當成「現在」（正常每 10 分鐘更新，含發布與快取約 20 分鐘內）
 
 function _moodDay(s) {                       // 合法 YYYY-MM-DD → 1970 起算的天數；其餘 null
@@ -128,9 +154,10 @@ function moodView(market, now, kind, wx) {
     const contrast = wx && ((wx.cls === 'clear' && (band.id === 'down' || band.id === 'drop')) || (wx.cls === 'rain' && (band.id === 'up' || band.id === 'surge')));
     emoji = band.emoji; body = '大盤' + (contrast ? '卻' : '') + l[0]; sub = l[1];
   } else {
-    const s = MOOD_STATES[st.id];
+    const s = MOOD_STATES[st.id], set = st.id === 'holiday' ? moodClosedSet(now.ymd, kind) : null;
     emoji = s.emoji; body = s.who + s.lines[day % s.lines.length];
     sub = st.id === 'holiday' && !st.ok ? '休市中，大盤資料暫時沒取得' : s.sub.replace('{d}', st.when || '');
+    if (set) return { state: st.id, ok: st.ok, when: st.when || '', emoji: set.emoji, title: set.lines[day % set.lines.length], sub: sub };
   }
   return { state: st.id, ok: st.ok, when: st.when || '', emoji: wx ? wx.emoji : emoji, title: (wx ? wx.clause + '，' : '') + body, sub: sub };
 }
