@@ -1,5 +1,5 @@
 {
-  "updated": "2027-01-01 15:03",
+  "updated": "2027-01-01 15:41",
   "note": "加減碼以兩份公開 PCF 快照相減推估，不等同基金實際成交；各投信 PCF 公告日不同（實測落後行情 1~2 天），資料日以每檔的 data_date 為準",
   "etfs": {
     "00986D": {
@@ -103,6 +103,52 @@
           "name": "嘉澤",
           "delta_shares": 50000,
           "amount": 90750000.0
+        }
+      ]
+    },
+    "00415A": {
+      "name": "主動群益核心50",
+      "issuer": "群益",
+      "holdings": 50,
+      "data_date": "2026-12-31",
+      "advanced": false,
+      "reason": "not_updated",
+      "fetched": false,
+      "first_seen": "2026-10-19",
+      "anomaly": null,
+      "last_change_date": "2026-12-08",
+      "flow_from": "2026-12-07",
+      "flow_to": "2026-12-08",
+      "price_date": "20261208",
+      "no_price": [],
+      "scale_pct": null,
+      "buy": 80650000.0,
+      "sell": 0,
+      "changed": 4,
+      "flow": [
+        {
+          "code": "6223",
+          "name": "旺矽",
+          "delta_shares": 5000,
+          "amount": 21125000.0
+        },
+        {
+          "code": "3661",
+          "name": "世芯-KY",
+          "delta_shares": 5000,
+          "amount": 20750000.0
+        },
+        {
+          "code": "2383",
+          "name": "台光電",
+          "delta_shares": 5000,
+          "amount": 19900000.0
+        },
+        {
+          "code": "2454",
+          "name": "聯發科",
+          "delta_shares": 5000,
+          "amount": 18875000.0
         }
       ]
     },
@@ -614,52 +660,6 @@
           "name": "洋基工程股份有限公司",
           "delta_shares": -60000,
           "amount": -34020000.0
-        }
-      ]
-    },
-    "00415A": {
-      "name": "主動群益核心50",
-      "issuer": "群益",
-      "holdings": 50,
-      "data_date": "2026-12-31",
-      "advanced": false,
-      "reason": "not_updated",
-      "fetched": true,
-      "first_seen": "2026-10-19",
-      "anomaly": null,
-      "last_change_date": "2026-12-08",
-      "flow_from": "2026-12-07",
-      "flow_to": "2026-12-08",
-      "price_date": "20261208",
-      "no_price": [],
-      "scale_pct": null,
-      "buy": 80650000.0,
-      "sell": 0,
-      "changed": 4,
-      "flow": [
-        {
-          "code": "6223",
-          "name": "旺矽",
-          "delta_shares": 5000,
-          "amount": 21125000.0
-        },
-        {
-          "code": "3661",
-          "name": "世芯-KY",
-          "delta_shares": 5000,
-          "amount": 20750000.0
-        },
-        {
-          "code": "2383",
-          "name": "台光電",
-          "delta_shares": 5000,
-          "amount": 19900000.0
-        },
-        {
-          "code": "2454",
-          "name": "聯發科",
-          "delta_shares": 5000,
-          "amount": 18875000.0
         }
       ]
     },
