@@ -83,7 +83,10 @@ def test_rotation_and_words():
         assert all(got)
         norm = [g["title"].replace("上週五", "昨晚") for g in got]
         near = [(x, y) for x, y, p, q in zip(norm, norm[1:], td, td[1:]) if (D.date.fromisoformat(q) - D.date.fromisoformat(p)).days <= 3]
-        assert all(x != y for x, y in near)
+        if (a, b) == (-.5, -.5):
+            assert set(norm) == {"美股昨晚有跌，但不多"}      # 小跌 PO 指定只用這一句
+        else:
+            assert all(x != y for x, y in near)
         text = "".join(norm)
         assert not [w for w in ("買", "賣", "因為", "所以", "明天", "反彈", "今天", "手搖", "躺平", "建議") if w in text]
     assert "美股昨晚 sugar high" in {g["title"] for g in js([["moodUs", {"date": us.expected_date(D.date.fromisoformat(d)).isoformat(), "ixic": 2, "sox": 2}, d] for d in td])}
